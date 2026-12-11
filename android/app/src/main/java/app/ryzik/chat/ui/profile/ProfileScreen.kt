@@ -158,7 +158,7 @@ fun ProfileScreen(
         )
     }) { padding ->
         Column(
-            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()),
+            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(bottom = 104.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             if (user == null) {

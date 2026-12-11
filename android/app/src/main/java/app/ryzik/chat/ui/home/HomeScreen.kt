@@ -79,7 +79,6 @@ fun HomeScreen(tab: HomeTab, onTab: (HomeTab) -> Unit, content: @Composable (Hom
         Box(
             Modifier
                 .fillMaxSize()
-                .padding(bottom = if (tab == HomeTab.Chats) 0.dp else padding.calculateBottomPadding())
                 // Забираем только низ (там панель вкладок). Верх оставляем экранам,
                 // иначе их заголовки уезжали под строку состояния со шторкой уведомлений.
                 .consumeWindowInsets(PaddingValues(bottom = padding.calculateBottomPadding())),
