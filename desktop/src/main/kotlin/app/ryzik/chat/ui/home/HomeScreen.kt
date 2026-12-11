@@ -1,6 +1,5 @@
 package app.ryzik.chat.ui.home
 
-import app.ryzik.chat.ui.theme.progressiveEdgeBlur
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
@@ -81,7 +80,6 @@ fun HomeScreen(tab: HomeTab, onTab: (HomeTab) -> Unit, content: @Composable (Hom
         Box(
             Modifier
                 .fillMaxSize()
-                .progressiveEdgeBlur(top = false)
                 .padding(bottom = padding.calculateBottomPadding())
                 // Забираем только низ (там панель вкладок). Верх оставляем экранам,
                 // иначе их заголовки уезжали под строку состояния со шторкой уведомлений.
