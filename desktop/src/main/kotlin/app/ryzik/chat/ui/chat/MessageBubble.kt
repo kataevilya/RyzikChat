@@ -216,7 +216,7 @@ fun MessageBubble(
         ) {
             val bubbleModifier = Modifier
                 .clip(shape)
-                .then(if (bare) Modifier else Modifier.background(bubbleColor.copy(alpha = if (app.ryzik.chat.ui.theme.LocalLiquidGlass.current) 0.78f else 1f)).then(app.ryzik.chat.ui.theme.glassEdge(Modifier, shape)))
+                .then(if (bare) Modifier else Modifier.background(bubbleColor).then(app.ryzik.chat.ui.theme.glassEdge(Modifier, shape)))
                 .combinedClickable(
                     onClick = {
                         when {

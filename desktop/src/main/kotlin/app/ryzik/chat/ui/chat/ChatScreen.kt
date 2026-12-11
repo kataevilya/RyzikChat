@@ -1,5 +1,7 @@
 package app.ryzik.chat.ui.chat
 
+import app.ryzik.chat.ui.theme.progressiveEdgeBlur
+
 import androidx.compose.material.icons.rounded.Gavel
 import androidx.compose.material.icons.rounded.EmojiEmotions
 import androidx.compose.material.icons.rounded.HideImage
@@ -412,7 +414,7 @@ fun ChatScreen(
                 LazyColumn(
                     state = listState,
                     reverseLayout = true,
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.fillMaxSize().progressiveEdgeBlur(),
                     contentPadding = PaddingValues(top = topDp + 8.dp, bottom = bottomDp + 8.dp),
                 ) {
                     if (reversed.isEmpty()) {

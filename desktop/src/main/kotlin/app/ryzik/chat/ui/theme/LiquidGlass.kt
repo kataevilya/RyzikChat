@@ -22,17 +22,7 @@ val LocalLiquidGlass = compositionLocalOf { false }
 /** Cached rim lighting; never blurs text or intercepts input. */
 @Composable
 fun glassEdge(modifier: Modifier, shape: Shape): Modifier {
-    if (!LocalLiquidGlass.current) return modifier
-    return modifier.drawWithCache {
-        val outline = shape.createOutline(size, layoutDirection, this)
-        val rim = Brush.linearGradient(listOf(Color.White.copy(alpha = .65f), Color.White.copy(alpha = .08f), Color.White.copy(alpha = .28f)))
-        val sheen = Brush.verticalGradient(listOf(Color.White.copy(alpha = .12f), Color.Transparent))
-        onDrawWithContent {
-            drawContent()
-            drawOutline(outline, sheen)
-            drawOutline(outline, rim, style = Stroke(1.dp.toPx()))
-        }
-    }
+    return modifier
 }
 
 @Composable
@@ -49,7 +39,7 @@ fun GlassSurface(
     val glass = LocalLiquidGlass.current
     androidx.compose.material3.Surface(
         modifier = glassEdge(modifier, shape), shape = shape,
-        color = if (glass && color.alpha > 0f) color.copy(alpha = color.alpha * .82f) else color,
+        color = color,
         contentColor = contentColor, tonalElevation = if (glass) 0.dp else tonalElevation,
         shadowElevation = shadowElevation, border = border, content = content,
     )
@@ -72,7 +62,7 @@ fun GlassSurface(
     val glass = LocalLiquidGlass.current
     androidx.compose.material3.Surface(
         onClick = onClick, enabled = enabled, modifier = glassEdge(modifier, shape), shape = shape,
-        color = if (glass && color.alpha > 0f) color.copy(alpha = color.alpha * .82f) else color,
+        color = color,
         contentColor = contentColor, tonalElevation = if (glass) 0.dp else tonalElevation,
         shadowElevation = shadowElevation, border = border, interactionSource = interactionSource, content = content,
     )
