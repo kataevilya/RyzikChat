@@ -82,7 +82,7 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
-import androidx.compose.material3.Surface
+import app.ryzik.chat.ui.theme.GlassSurface as Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -528,6 +528,7 @@ private fun AppearanceSettings(s: AppSettings, update: ((AppSettings) -> AppSett
             }
         }
     }
+    SwitchRow("Liquid Glass", "Полупрозрачные поверхности, блики и стеклянные края", s.liquidGlass) { v -> update { it.copy(liquidGlass = v) } }
     SwitchRow("Чёрная тема (AMOLED)", "Глубокий чёрный в тёмной теме", s.amoled) { v -> update { it.copy(amoled = v) } }
 
     val season by RyzikApp.instance.repo.season.collectAsState()

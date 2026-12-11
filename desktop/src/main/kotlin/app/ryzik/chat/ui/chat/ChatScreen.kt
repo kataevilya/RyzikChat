@@ -129,7 +129,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.SmallFloatingActionButton
-import androidx.compose.material3.Surface
+import app.ryzik.chat.ui.theme.GlassSurface as Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults

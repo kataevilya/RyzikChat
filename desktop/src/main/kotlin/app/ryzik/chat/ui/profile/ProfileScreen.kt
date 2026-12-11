@@ -14,7 +14,7 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.Surface
+import app.ryzik.chat.ui.theme.GlassSurface as Surface
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.material.icons.rounded.Forum
 import androidx.compose.material.icons.rounded.Shield

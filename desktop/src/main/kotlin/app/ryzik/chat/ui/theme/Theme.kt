@@ -196,6 +196,7 @@ fun RyzikTheme(settings: AppSettings, season: SeasonStyle = SeasonStyle.None, co
         androidx.compose.runtime.CompositionLocalProvider(
             androidx.compose.material3.LocalContentColor provides animated.onSurface,
             LocalSeason provides season,
+            LocalLiquidGlass provides settings.liquidGlass,
             content = content,
         )
     }

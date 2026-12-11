@@ -479,3 +479,13 @@ button:active:not(:disabled) { transform: scale(.98); }
 .ai-row { display: flex; justify-content: flex-start; padding: 0 0 6px; }
 .ai-chip { display: inline-flex; align-items: center; gap: 7px; padding: 8px 14px; border-radius: 999px; background: var(--primary-container); color: var(--on-primary-container); font-weight: 700; font-size: 13px; }
 .ai-chip .ms { font-size: 18px; }
+
+/* Optional Liquid Glass. Semantic foreground colours stay theme-controlled. */
+.glass-enabled .liquid-glass {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--surface) 84%, transparent), color-mix(in srgb, var(--sc-high) 74%, transparent)) !important;
+  border: 1px solid color-mix(in srgb, var(--on-surface) 14%, transparent);
+  box-shadow: inset 0 1px 0 #ffffff70, inset 0 -1px 0 #ffffff18, 0 8px 24px #00000016;
+  backdrop-filter: blur(16px) saturate(1.35);
+  -webkit-backdrop-filter: blur(16px) saturate(1.35);
+}
+.glass-enabled .bubble.mine.liquid-glass { background: color-mix(in srgb, var(--primary-container) 84%, transparent) !important; }

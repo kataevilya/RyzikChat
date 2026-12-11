@@ -3,7 +3,7 @@ package app.ryzik.chat.ui.chats
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.ChatBubble
 import androidx.compose.material.icons.rounded.SearchOff
-import androidx.compose.material3.Surface
+import app.ryzik.chat.ui.theme.GlassSurface as Surface
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.rememberSwipeToDismissBoxState
