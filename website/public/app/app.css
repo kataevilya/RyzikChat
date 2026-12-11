@@ -497,3 +497,13 @@ button:active:not(:disabled) { transform: scale(.98); }
   mask-image: linear-gradient(to top, black, transparent);
   -webkit-mask-image: linear-gradient(to top, black, transparent);
 }
+
+/* All main tabs share the same bottom fade; their headers stay sharp. */
+.glass-enabled .tab-content { position: relative; }
+.glass-enabled .tab-content::after {
+  content: ''; position: absolute; inset: auto 0 0; height: 80px;
+  pointer-events: none; z-index: 3;
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  mask-image: linear-gradient(to top, black, transparent);
+  -webkit-mask-image: linear-gradient(to top, black, transparent);
+}
