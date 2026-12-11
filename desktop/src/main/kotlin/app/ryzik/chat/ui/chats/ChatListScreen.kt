@@ -313,7 +313,7 @@ fun ChatListScreen(
             onRefresh = { scope.launch { repo.refreshChats() } },
             modifier = Modifier.fillMaxSize().padding(padding),
         ) {
-            LazyColumn(state = listState, modifier = Modifier.fillMaxSize().progressiveEdgeBlur(), contentPadding = PaddingValues(top = 4.dp, bottom = 24.dp)) {
+            LazyColumn(state = listState, modifier = Modifier.fillMaxSize().progressiveEdgeBlur(top = false), contentPadding = PaddingValues(top = 4.dp, bottom = 24.dp)) {
                 if (!searching && !showArchive) {
                     item(key = "stories") {
                         StoriesBar(

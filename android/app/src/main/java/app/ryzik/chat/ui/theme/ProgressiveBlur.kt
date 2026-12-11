@@ -1,37 +1,42 @@
-package app.ryzik.chat.ui.theme
+﻿package app.ryzik.chat.ui.theme
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.BlurEffect
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
-import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.unit.dp
 
-/** Blur only the scrolling content. Header and input controls remain crisp. */
+/** A single blurred copy blended over the sharp content with a continuous mask. */
 @Composable
-fun Modifier.progressiveEdgeBlur(): Modifier {
+fun Modifier.progressiveEdgeBlur(top: Boolean = true): Modifier {
     if (!LocalLiquidGlass.current) return this
-    val layer = rememberGraphicsLayer()
-    val blurred = List(8) { rememberGraphicsLayer() }
+    val source = rememberGraphicsLayer()
+    val blurred = rememberGraphicsLayer()
+    val masked = rememberGraphicsLayer()
     return drawWithContent {
-        layer.record { this@drawWithContent.drawContent() }
-        val edge = minOf(72.dp.toPx(), size.height / 4f)
-        clipRect(top = edge, bottom = size.height - edge) { drawLayer(layer) }
-        val steps = blurred.size
-        for (i in 0 until steps) {
-            val start = edge * i / steps
-            val end = edge * (i + 1) / steps
-            val strength = 1f - (i + .5f) / steps
-            val radius = 14.dp.toPx() * strength * strength
-            val band = blurred[i]
-            band.record { drawLayer(layer) }
-            band.renderEffect = BlurEffect(radius, radius, TileMode.Clamp)
-            clipRect(top = start, bottom = end) { drawLayer(band) }
-            clipRect(top = size.height - end, bottom = size.height - start) { drawLayer(band) }
+        if (size.height <= 0f || size.width <= 0f) return@drawWithContent
+        source.record { this@drawWithContent.drawContent() }
+        blurred.record { drawLayer(source) }
+        val radius = 10.dp.toPx()
+        blurred.renderEffect = BlurEffect(radius, radius, TileMode.Clamp)
+        val edge = minOf(64.dp.toPx(), size.height / 4f) / size.height
+        val mask = Brush.verticalGradient(
+            0f to if (top) Color.Black else Color.Transparent,
+            edge to Color.Transparent,
+            (1f - edge) to Color.Transparent,
+            1f to Color.Black,
+        )
+        masked.record {
+            drawLayer(blurred)
+            drawRect(mask, blendMode = BlendMode.DstIn)
         }
-        layer.renderEffect = null
+        drawLayer(source)
+        drawLayer(masked)
     }
 }

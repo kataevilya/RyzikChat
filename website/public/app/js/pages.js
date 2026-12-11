@@ -390,7 +390,7 @@ export function settingsTab() {
 
     const themeTitle = { system: 'Как в системе', light: 'Светлая', dark: 'Тёмная' };
     body.append(section('Оформление',
-      listItem({ leading: 'blur_on', title: 'Liquid Glass', subtitle: 'Стеклянные поверхности и преломление света', trailing: switchEl(settings.liquidGlass === true, (v) => { saveSettings({ liquidGlass: v }); render(); }) }),
+      listItem({ leading: 'blur_on', title: 'Размытие', subtitle: 'Плавное размытие краёв при прокрутке чатов', trailing: switchEl(settings.liquidGlass === true, (v) => { saveSettings({ liquidGlass: v }); render(); }) }),
       listItem({ leading: 'ac_unit', title: 'Сезонное оформление', subtitle: 'Снег и зимние акценты — только у вас', trailing: switchEl(settings.seasonal !== false, (v) => { saveSettings({ seasonal: v }); const snow = document.getElementById('snow-layer'); if (snow) snow.style.display = v ? 'block' : 'none'; render(); }) }),
       listItem({ leading: 'auto_awesome', title: 'AI-помощник', subtitle: settings.aiUrl ? 'Подключён' : 'Ссылка и ключ', onClick: aiSettings }),
       listItem({ leading: 'dark_mode', title: 'Тема', subtitle: themeTitle[settings.theme], onClick: (e) => menu(e, Object.entries(themeTitle).map(([k, v]) => ({ icon: settings.theme === k ? 'radio_button_checked' : 'radio_button_unchecked', label: v, run: () => { saveSettings({ theme: k }); render(); } }))) }),

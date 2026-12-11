@@ -529,7 +529,7 @@ private fun AppearanceSettings(s: AppSettings, update: ((AppSettings) -> AppSett
             }
         }
     }
-    SwitchRow("Liquid Glass", "Полупрозрачные поверхности, блики и стеклянные края", s.liquidGlass) { v -> update { it.copy(liquidGlass = v) } }
+    SwitchRow("Размытие", "Плавное размытие краёв при прокрутке чатов", s.liquidGlass) { v -> update { it.copy(liquidGlass = v) } }
     SwitchRow("Чёрная тема (AMOLED)", "Глубокий чёрный в тёмной теме", s.amoled) { v -> update { it.copy(amoled = v) } }
 
     val season by RyzikApp.instance.repo.season.collectAsState()
