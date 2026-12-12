@@ -1,4 +1,5 @@
 import { setLiquidGlass } from './glass.js';
+import { materialPalette } from './material.js';
 // Общие кусочки интерфейса: DOM, тема Material You, значки, диалоги, форматирование.
 import { api } from './store.js';
 
@@ -132,7 +133,7 @@ export function applyTheme() {
   const dark = isDark();
   const seed = SEEDS[settings.seed]?.[0] ?? SEEDS[0][0];
   const root = document.documentElement;
-  for (const [k, v] of Object.entries(scheme(seed, dark))) root.style.setProperty('--' + k, v);
+  for (const [k, v] of Object.entries(materialPalette(scheme(seed, dark), dark))) root.style.setProperty('--' + k, v);
   root.style.setProperty('--font-scale', settings.fontScale);
   root.style.setProperty('--bubble-r', settings.radius + 'px');
   root.dataset.theme = dark ? 'dark' : 'light';
@@ -465,7 +466,12 @@ export function topBar({ title, subtitle, back, actions = [], leading, onTitle, 
 }
 
 export function listItem({ leading, title, subtitle, trailing, onClick, danger = false, cls = '' }) {
-  return h('div.list-item' + (onClick ? '.clickable' : '') + (danger ? '.danger' : '') + (cls ? '.' + cls : ''), { onclick: onClick, tabindex: onClick ? 0 : null },
+  return h('div.list-item' + (onClick ? '.clickable' : '') + (danger ? '.danger' : '') + (cls ? '.' + cls : ''), {
+    onclick: onClick, tabindex: onClick ? 0 : null, role: onClick ? 'button' : null,
+    onkeydown: onClick ? (e) => {
+      if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onClick(e); }
+    } : null,
+  },
     leading ? h('div.li-lead', null, typeof leading === 'string' ? icon(leading) : leading) : null,
     h('div.li-text', null, h('div.li-title', null, title), subtitle ? h('div.li-sub', null, subtitle) : null),
     trailing ? h('div.li-trail', null, trailing) : null,

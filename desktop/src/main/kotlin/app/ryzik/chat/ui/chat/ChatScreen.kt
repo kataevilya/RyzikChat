@@ -516,7 +516,7 @@ fun ChatScreen(
                         .align(Alignment.TopCenter)
                         .fillMaxWidth()
                         .onSizeChanged { topH = it.height }
-                        .background(Brush.verticalGradient(listOf(wallpaper.first().copy(alpha = 0.92f), wallpaper.first().copy(alpha = 0f))))
+                        .background(if (settings.liquidGlass) Color.Transparent else MaterialTheme.colorScheme.surface)
                         .statusBarsPadding()
                         .padding(horizontal = 8.dp, vertical = 6.dp),
                 ) {
@@ -525,13 +525,13 @@ fun ChatScreen(
                         Spacer(Modifier.width(8.dp))
                         Surface(
                             onClick = onOpenInfo,
-                            shape = RoundedCornerShape(26.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            shadowElevation = 4.dp,
+                            shape = MaterialTheme.shapes.medium,
+                            color = if (settings.liquidGlass) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surface,
+                            shadowElevation = 0.dp,
                             modifier = Modifier.weight(1f).height(52.dp),
                         ) {
                             Row(Modifier.padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                                Column(Modifier.weight(1f), horizontalAlignment = Alignment.Start) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                                         if (chat?.verified == true && peer == null) VerifiedMark(16.dp, Modifier.padding(start = 4.dp))
@@ -577,8 +577,8 @@ fun ChatScreen(
                             Surface(
                                 onClick = { showMenu = true },
                                 shape = CircleShape,
-                                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                shadowElevation = 4.dp,
+                                color = if (settings.liquidGlass) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surface,
+                                shadowElevation = 0.dp,
                                 modifier = Modifier.size(52.dp),
                             ) {
                                 Box(Modifier.padding(3.dp)) {
@@ -670,7 +670,7 @@ fun ChatScreen(
                         Surface(
                             shape = RoundedCornerShape(26.dp),
                             color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            shadowElevation = 4.dp,
+                            shadowElevation = 0.dp,
                             modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                         ) {
                             Row(Modifier.padding(horizontal = 4.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -722,7 +722,7 @@ fun ChatScreen(
                                 },
                                 shape = RoundedCornerShape(26.dp),
                                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                shadowElevation = 4.dp,
+                                shadowElevation = 0.dp,
                                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                             ) {
                                 Row(Modifier.padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -829,7 +829,7 @@ fun ChatScreen(
                             Surface(
                                 shape = RoundedCornerShape(22.dp),
                                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                shadowElevation = 4.dp,
+                                shadowElevation = 0.dp,
                                 modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
                             ) {
                             Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -894,7 +894,7 @@ fun ChatScreen(
                             Surface(
                                 shape = RoundedCornerShape(26.dp),
                                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                shadowElevation = 4.dp,
+                                shadowElevation = 0.dp,
                                 modifier = Modifier.weight(1f),
                             ) {
                             if (recordingVoice) {
@@ -1158,7 +1158,7 @@ private fun SheetItem(text: String, icon: androidx.compose.ui.graphics.vector.Im
 @Composable
 private fun DateChip(t: Long) {
     Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
-        Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.9f)) {
+        Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
             Text(formatDay(t), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp))
         }
     }
@@ -1183,7 +1183,7 @@ private fun ModerationBar(text: String) {
 @Composable
 private fun EmptyChat(saved: Boolean, channel: Boolean = false) {
     Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
-        Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.9f)) {
+        Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
             Column(Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 app.ryzik.chat.ui.components.EmptyIcon(if (saved) Icons.Rounded.Bookmark else if (channel) Icons.Rounded.Campaign else Icons.Rounded.WavingHand)
                 Spacer(Modifier.height(8.dp))
@@ -1213,7 +1213,7 @@ private fun FloatingCircle(onClick: () -> Unit, content: @Composable () -> Unit)
         onClick = onClick,
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        shadowElevation = 4.dp,
+        shadowElevation = 0.dp,
         modifier = Modifier.size(52.dp),
     ) { Box(contentAlignment = Alignment.Center) { content() } }
 }
@@ -1222,7 +1222,7 @@ private fun FloatingCircle(onClick: () -> Unit, content: @Composable () -> Unit)
 @Composable
 private fun BlockedBar(onUnblock: () -> Unit) {
     Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 8.dp, vertical = 6.dp)) {
-        Surface(shape = RoundedCornerShape(26.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, shadowElevation = 4.dp, modifier = Modifier.fillMaxWidth()) {
+        Surface(shape = RoundedCornerShape(26.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, shadowElevation = 0.dp, modifier = Modifier.fillMaxWidth()) {
             Row(Modifier.padding(start = 20.dp, end = 4.dp, top = 2.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.Block, null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
@@ -1236,7 +1236,7 @@ private fun BlockedBar(onUnblock: () -> Unit) {
 @Composable
 private fun ChannelBar(subscribed: Boolean, joinText: String, muted: Boolean, onSubscribe: () -> Unit, onToggleMute: () -> Unit) {
     Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 8.dp, vertical = 6.dp)) {
-        Surface(shape = RoundedCornerShape(26.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, shadowElevation = 4.dp, modifier = Modifier.fillMaxWidth()) {
+        Surface(shape = RoundedCornerShape(26.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, shadowElevation = 0.dp, modifier = Modifier.fillMaxWidth()) {
             AnimatedContent(subscribed, label = "sub", transitionSpec = { (scaleIn(spring(Spring.DampingRatioMediumBouncy)) + fadeIn()) togetherWith fadeOut() }) { sub ->
                 if (!sub) {
                     Button(onClick = onSubscribe, modifier = Modifier.fillMaxWidth().height(48.dp)) {

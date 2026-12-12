@@ -10,7 +10,7 @@ import { go, back } from './nav.js';
 import { dangerItems, joinByLink } from './chats.js';
 import { startCall } from './calls.js';
 
-const WEB_VERSION = '1.0';
+const WEB_VERSION = '0.8.47';
 const subs = (...offs) => () => offs.forEach((f) => f());
 
 // =====================================================================

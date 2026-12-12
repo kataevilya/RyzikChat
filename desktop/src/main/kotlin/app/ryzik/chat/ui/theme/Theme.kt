@@ -138,7 +138,7 @@ private fun nunito(weight: Int) = androidx.compose.ui.text.platform.Font("font/n
 
 val Rounded = FontFamily(nunito(400), nunito(500), nunito(600), nunito(700), nunito(800))
 
-private fun TextStyle.rounded() = copy(fontFamily = Rounded)
+private fun TextStyle.rounded() = copy(fontFamily = FontFamily.SansSerif)
 
 private val AppTypography = Typography().let { base ->
     val t = base.copy(
@@ -149,25 +149,25 @@ private val AppTypography = Typography().let { base ->
         labelLarge = base.labelLarge.rounded(), labelMedium = base.labelMedium.rounded(), labelSmall = base.labelSmall.rounded(),
     )
     t.copy(
-        displaySmall = t.displaySmall.copy(fontWeight = FontWeight.ExtraBold),
-        headlineLarge = t.headlineLarge.copy(fontWeight = FontWeight.ExtraBold),
+        displaySmall = t.displaySmall.copy(fontWeight = FontWeight.Bold),
+        headlineLarge = t.headlineLarge.copy(fontWeight = FontWeight.Bold),
         headlineMedium = t.headlineMedium.copy(fontWeight = FontWeight.Bold),
         headlineSmall = t.headlineSmall.copy(fontWeight = FontWeight.Bold),
         titleLarge = t.titleLarge.copy(fontWeight = FontWeight.Bold),
-        titleMedium = t.titleMedium.copy(fontWeight = FontWeight.Bold),
+        titleMedium = t.titleMedium.copy(fontWeight = FontWeight.SemiBold),
         titleSmall = t.titleSmall.copy(fontWeight = FontWeight.Bold),
-        bodyLarge = t.bodyLarge.copy(fontWeight = FontWeight.Medium),
-        bodyMedium = t.bodyMedium.copy(fontWeight = FontWeight.Medium),
-        labelLarge = TextStyle(fontFamily = Rounded, fontWeight = FontWeight.Bold, fontSize = 15.sp, letterSpacing = 0.1.sp),
+        bodyLarge = t.bodyLarge.copy(fontWeight = FontWeight.Normal),
+        bodyMedium = t.bodyMedium.copy(fontWeight = FontWeight.Normal),
+        labelLarge = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Medium, fontSize = 14.sp, letterSpacing = 0.1.sp),
     )
 }
 
 private val AppShapes = Shapes(
     extraSmall = RoundedCornerShape(8.dp),
-    small = RoundedCornerShape(14.dp),
-    medium = RoundedCornerShape(20.dp),
-    large = RoundedCornerShape(28.dp),
-    extraLarge = RoundedCornerShape(36.dp),
+    small = RoundedCornerShape(8.dp),
+    medium = RoundedCornerShape(12.dp),
+    large = RoundedCornerShape(16.dp),
+    extraLarge = RoundedCornerShape(28.dp),
 )
 
 @Composable
@@ -180,7 +180,7 @@ fun RyzikTheme(settings: AppSettings, season: SeasonStyle = SeasonStyle.None, co
     // Цветов из обоев (Material You) на ПК нет: всегда собираем тему из выбранного цвета.
     var scheme = schemeFromSeed(SeedColors[settings.seedColor.coerceIn(SeedColors.indices)].first, dark)
     // Сезонные акценты.
-    scheme = scheme.seasonal(season, dark)
+    scheme = scheme.seasonal(season, dark).materialReadingScheme(dark)
     if (dark && settings.amoled) {
         scheme = scheme.copy(
             background = Color.Black, surface = Color.Black,

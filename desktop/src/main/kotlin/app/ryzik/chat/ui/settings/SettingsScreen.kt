@@ -252,7 +252,7 @@ fun SettingsScreen(
                             Text("@${me.username}", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyMedium)
                         }
                         Box(
-                            Modifier.size(40.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                            Modifier.size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHighest)
                                 .clickable { name = me.displayName; bio = me.bio; editing = true },
                             contentAlignment = Alignment.Center,
                         ) { Icon(Icons.Rounded.Edit, "Изменить", Modifier.size(20.dp)) }
@@ -308,35 +308,14 @@ fun SettingsScreen(
                 }
             }
             item(key = "grid") {
-                Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    tiles.chunked(2).forEach { pair ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            pair.forEach { e -> SettingsTile(e.icon, e.color, e.title, e.subtitle, e.onClick, Modifier.weight(1f)) }
-                            if (pair.size == 1) Spacer(Modifier.weight(1f))
-                        }
-                    }
-                }
+                Text("Личные настройки", style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(start = 24.dp, top = 24.dp, bottom = 8.dp))
+                tiles.forEach { e -> SettingsCard(e.icon, e.color, e.title, e.subtitle, e.onClick) }
             }
             item(key = "premium") {
-                Box(
-                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
-                        .clip(RoundedCornerShape(28.dp))
-                        .background(Brush.linearGradient(app.ryzik.chat.ui.components.PremiumGradient))
-                        .clickable(onClick = onOpenPremium)
-                        .padding(18.dp),
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(44.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.25f)), contentAlignment = Alignment.Center) {
-                            Icon(Icons.Rounded.Star, null, tint = Color.White)
-                        }
-                        Spacer(Modifier.width(14.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(premiumEntry.title, style = MaterialTheme.typography.titleMedium, color = Color.White)
-                            Text(premiumEntry.subtitle, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.85f))
-                        }
-                        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = Color.White)
-                    }
-                }
+                Text("Возможности", style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(start = 24.dp, top = 24.dp, bottom = 8.dp))
+                SettingsCard(premiumEntry.icon, premiumEntry.color, premiumEntry.title, premiumEntry.subtitle, onOpenPremium)
             }
             item(key = "flux") {
                 SettingsCard(fluxEntry.icon, fluxEntry.color, "FLUX", "Подарки, NFT и Премиум за FLUX", onOpenFlux) {
@@ -355,7 +334,7 @@ fun SettingsScreen(
             item(key = "logout") {
                 Surface(
                     shape = RoundedCornerShape(24.dp),
-                    color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f),
+                    color = MaterialTheme.colorScheme.errorContainer,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                 ) {
                     Row(Modifier.clickable { confirmLogout = true }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {

@@ -18,6 +18,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -240,11 +241,14 @@ private fun MainNav() {
     app.ryzik.chat.update.UpdatePrompt()
 
     // Открыть чат из списка: правая часть начинается заново с этого чата.
-    fun openChat(id: String) = nav.reset("chat/$id")
-    fun openSide(route: String) = nav.reset(route)
+    fun openChat(id: String) { nav.reset("empty"); nav.go("chat/$id") }
+    fun openSide(route: String) { nav.reset("empty"); nav.go(route) }
 
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+    val expanded = maxWidth >= 900.dp
+    val showDetail = nav.current != "empty"
     Row(Modifier.fillMaxSize()) {
-        Box(Modifier.width(400.dp).fillMaxHeight()) {
+        if (expanded || !showDetail) Box(Modifier.then(if (expanded) Modifier.width(472.dp) else Modifier.weight(1f)).fillMaxHeight()) {
             HomeScreen(tab, onTab = { tab = it }) { t ->
                 when (t) {
                     HomeTab.Chats -> ChatListScreen(
@@ -279,10 +283,11 @@ private fun MainNav() {
                 }
             }
         }
-        VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-        Box(Modifier.weight(1f).fillMaxHeight()) {
+        if (expanded) VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        if (expanded || showDetail) Box(Modifier.weight(1f).fillMaxHeight()) {
             NavContent(nav) { route -> DetailRoute(route, nav) }
         }
+    }
     }
 }
 
