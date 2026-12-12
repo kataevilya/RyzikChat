@@ -32,8 +32,6 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.isSystemInDarkTheme
-import app.ryzik.chat.data.ThemeMode
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -240,23 +238,9 @@ fun ChatListScreen(
 
     val homeBackdrop = rememberLayerBackdrop()
     val glassEnabled = settings?.liquidGlass == true && android.os.Build.VERSION.SDK_INT >= 31
-    val dark = when (settings?.themeMode) {
-        ThemeMode.Dark -> true
-        ThemeMode.Light -> false
-        else -> isSystemInDarkTheme()
-    }
-    val listBackground = if (dark) Color.Black else Color.White
-    val listForeground = if (dark) Color.White else Color.Black
-    val homeColors = MaterialTheme.colorScheme.copy(
-        background = listBackground,
-        surface = listBackground,
-        surfaceContainer = listBackground,
-        surfaceContainerHigh = listBackground,
-        onBackground = listForeground,
-        onSurface = listForeground,
-        onSurfaceVariant = if (dark) Color(0xFFBDBDBD) else Color(0xFF424242),
-    )
-    MaterialTheme(colorScheme = homeColors) {
+    // Use the original theme palette for the canvas, cards, text and controls.
+    val homeColors = MaterialTheme.colorScheme
+    Box(Modifier.fillMaxSize()) {
         CompositionLocalProvider(LocalChatBackdrop provides if (glassEnabled) homeBackdrop else null) {
     Scaffold(
         containerColor = homeColors.background,
@@ -331,10 +315,12 @@ fun ChatListScreen(
             isRefreshing = loading,
             onRefresh = { scope.launch { repo.refreshChats() } },
             // Capture only the list; floating header controls must not sample themselves.
-            modifier = if (glassEnabled) Modifier.fillMaxSize().layerBackdrop(homeBackdrop).background(listBackground)
-                else Modifier.fillMaxSize().padding(padding),
+            // Content continues behind the transparent header in either mode.
+            modifier = Modifier.fillMaxSize()
+                .then(if (glassEnabled) Modifier.layerBackdrop(homeBackdrop) else Modifier)
+                .background(homeColors.background),
         ) {
-            LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(top = if (glassEnabled) padding.calculateTopPadding() + 4.dp else 4.dp, bottom = 104.dp)) {
+            LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(top = padding.calculateTopPadding() + 4.dp, bottom = 104.dp)) {
                 if (!searching && !showArchive) {
                     item(key = "stories") {
                         StoriesBar(
