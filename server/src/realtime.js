@@ -64,7 +64,8 @@ export class Hub {
     const now = this.isOnline(userId);
     if (now === wasOnline) return;
     this.locals?.touchLastSeen(userId);
-    this.broadcastUser(userId, { type: 'presence', userId, online: now, lastSeen: Date.now() });
+    if (this.locals?.broadcastPresence) this.locals.broadcastPresence(userId, now, Date.now());
+    else this.broadcastUser(userId, { type: 'presence', userId, online: now, lastSeen: Date.now() });
   }
 
   sendToUsers(userIds, event) {

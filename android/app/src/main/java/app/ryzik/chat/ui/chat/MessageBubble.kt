@@ -43,11 +43,15 @@ import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import app.ryzik.chat.ui.theme.GlassSurface as Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -94,6 +98,8 @@ private val nameColors = listOf(
     Color(0xFFE17076), Color(0xFF7BC862), Color(0xFF65AADD), Color(0xFFA695E7),
     Color(0xFFEE7AAE), Color(0xFF6EC9CB), Color(0xFFFAA74A),
 )
+private val reportMarker = Regex("\\[report:([A-Za-z0-9-]+)]")
+private val internalReportMarker = Regex("\\n\\n\\[report(?:-done)?:[A-Za-z0-9-]+]\\s*$")
 
 data class BubbleStyle(val textSize: Float, val radius: Float, val bigEmoji: Boolean, val swipeToReply: Boolean, val animate: Boolean)
 
@@ -126,6 +132,7 @@ fun MessageBubble(
     avatar: (@Composable () -> Unit)? = null,
     /** Под пузырём: например, кнопка комментариев у поста канала. */
     footer: (@Composable () -> Unit)? = null,
+    adminTools: Boolean = false,
 ) {
     val scheme = MaterialTheme.colorScheme
     val haptic = LocalHapticFeedback.current
@@ -253,7 +260,7 @@ fun MessageBubble(
                             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f, fill = false),
                         )
-                        app.ryzik.chat.ui.components.BadgeIcons(sender.badges, sender.isAdmin, 14.dp, sender.isPremium, sender.emojiStatus, sender.verified)
+                        app.ryzik.chat.ui.components.BadgeIcons(sender.badges, sender.isAdmin, 14.dp, sender.isPremium, sender.emojiStatus, sender.verified, sender.emojiStatusStickerFileId)
                     }
                 }
                 if (forwardedName != null) {
@@ -294,7 +301,7 @@ fun MessageBubble(
                     else -> Unit
                 }
 
-                val text = c?.text.orEmpty()
+                val text = c?.text.orEmpty().replace(internalReportMarker, "")
                 val showMeta = !msg.deleted
                 if (emojiOnly) {
                     Text(text, fontSize = 48.sp, lineHeight = 56.sp, modifier = Modifier.padding(horizontal = 4.dp))
@@ -347,6 +354,8 @@ fun MessageBubble(
                 }
             }
             footer?.invoke()
+            val reportId = reportMarker.find(c?.text.orEmpty())?.groupValues?.getOrNull(1)
+            if (adminTools && reportId != null) ReportActionFooter(reportId)
         }
         }
     }
@@ -432,6 +441,47 @@ private fun MetaRow(msg: UiMessage, mine: Boolean, read: Boolean, color: Color, 
             }
         }
     }
+}
+
+@Composable
+private fun ReportActionFooter(reportId: String) {
+    val repo = RyzikApp.instance.repo
+    val scope = rememberCoroutineScope()
+    var busy by remember(reportId) { mutableStateOf(false) }
+    var resolved by remember(reportId) { mutableStateOf(false) }
+    var confirmBan by remember(reportId) { mutableStateOf(false) }
+    var error by remember(reportId) { mutableStateOf<String?>(null) }
+
+    fun apply(action: String) {
+        if (busy || resolved) return
+        busy = true
+        error = null
+        scope.launch {
+            runCatching { repo.api.resolveReport(reportId, action) }
+                .onSuccess { resolved = true }
+                .onFailure { error = it.userMessage() }
+            busy = false
+            confirmBan = false
+        }
+    }
+
+    if (resolved) {
+        Text("Жалоба обработана", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp))
+    } else {
+        Row(Modifier.padding(start = 8.dp, top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Button(enabled = !busy, onClick = { apply("restrict") }) { Text("Ограничить · 7 дней") }
+            OutlinedButton(enabled = !busy, onClick = { confirmBan = true }) { Text("Забанить", color = MaterialTheme.colorScheme.error) }
+            if (busy) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+        }
+        error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(start = 12.dp, top = 4.dp)) }
+    }
+    if (confirmBan) AlertDialog(
+        onDismissRequest = { if (!busy) confirmBan = false },
+        title = { Text("Забанить пользователя?") },
+        text = { Text("Бан будет бессрочным. Причина жалобы сохранится в журнале модерации.") },
+        confirmButton = { TextButton(enabled = !busy, onClick = { apply("ban") }) { Text("Забанить", color = MaterialTheme.colorScheme.error) } },
+        dismissButton = { TextButton(enabled = !busy, onClick = { confirmBan = false }) { Text("Отмена") } },
+    )
 }
 
 // ---------- Медиа ----------

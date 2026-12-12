@@ -223,7 +223,7 @@ fun NewChatScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit, addToChatId:
                         headlineContent = {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(u.displayName)
-                                BadgeIcons(u.badges, u.isAdmin, verified = u.verified)
+                                BadgeIcons(u.badges, u.isAdmin, verified = u.verified, emojiStatusStickerFileId = u.emojiStatusStickerFileId)
                             }
                         },
                         supportingContent = { Text("@${u.username}") },

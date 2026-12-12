@@ -115,6 +115,7 @@ import app.ryzik.chat.data.ThemeMode
 import app.ryzik.chat.data.userMessage
 import app.ryzik.chat.ui.chat.QuickReactions
 import app.ryzik.chat.ui.components.Avatar
+import app.ryzik.chat.ui.channel.AvatarCropDialog
 import app.ryzik.chat.ui.components.BadgeChip
 import app.ryzik.chat.ui.components.formatListTime
 import app.ryzik.chat.ui.components.formatSize
@@ -164,17 +165,12 @@ fun SettingsScreen(
     var bio by remember { mutableStateOf("") }
     var confirmLogout by remember { mutableStateOf(false) }
     var uploading by remember { mutableStateOf(false) }
+    var avatarCropUri by remember { mutableStateOf<android.net.Uri?>(null) }
     var query by remember { mutableStateOf("") }
     var accountsOpen by remember { mutableStateOf(false) }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) {
-            uploading = true
-            scope.launch {
-                runCatching { repo.updateProfile(avatarFileId = repo.uploadAvatar(uri)) }
-                uploading = false
-            }
-        }
+        if (uri != null) avatarCropUri = uri
     }
 
     fun section(s: SettingsSection) = SettingsEntry(s.name, s.icon, s.color, s.title, s.subtitle) { onOpenSection(s) }
@@ -395,6 +391,16 @@ fun SettingsScreen(
             },
             dismissButton = { TextButton(onClick = { editing = false }) { Text("Отмена") } },
         )
+    }
+    avatarCropUri?.let { uri ->
+        AvatarCropDialog(uri, onDismiss = { avatarCropUri = null }, onCropped = { cropped ->
+            avatarCropUri = null
+            uploading = true
+            scope.launch {
+                runCatching { repo.updateProfile(avatarFileId = repo.uploadAvatar(cropped)) }
+                uploading = false
+            }
+        })
     }
     if (confirmLogout) {
         AlertDialog(
@@ -782,6 +788,8 @@ private fun PrivacySettings(s: AppSettings, update: ((AppSettings) -> AppSetting
     Header("Приватность")
     SwitchRow("Отчёты о прочтении", "Показывать галочки «прочитано»", s.showReadReceipts) { v -> update { it.copy(showReadReceipts = v) } }
     SwitchRow("Статус «печатает…»", "Показывать, когда собеседник набирает текст", s.showTyping) { v -> update { it.copy(showTyping = v) } }
+    Header("Кто видит статус в сети")
+    OnlinePrivacySection()
 
     Header("Звонки")
     CallPrivacySection()
@@ -806,8 +814,8 @@ private fun PrivacySettings(s: AppSettings, update: ((AppSettings) -> AppSetting
     }
     Header("Двухэтапная проверка")
     TwoFactorSection()
-    Header("Юзернейм")
-    UsernameSection()
+    Header("Дополнительные юзернеймы")
+    AdditionalUsernamesSection()
     Header("Пароль")
     ListItem(
         headlineContent = { Text("Сменить пароль") },
@@ -900,20 +908,10 @@ private fun DeleteAccountSection() {
 
 /** Смена своего @юзернейма: нужен текущий пароль, ключи шифрования пересчитываются. */
 @Composable
-private fun UsernameSection() {
+private fun AdditionalUsernamesSection() {
     val repo = RyzikApp.instance.repo
-    val scope = rememberCoroutineScope()
     val auth by repo.auth.collectAsState()
     val me = (auth as? AuthState.LoggedIn)?.me ?: return
-    var open by remember { mutableStateOf(false) }
-    var done by remember { mutableStateOf<String?>(null) }
-    ListItem(
-        headlineContent = { Text("@${me.username}") },
-        supportingContent = { Text("Сменить юзернейм. По нему вас находят и по нему вы входите") },
-        leadingContent = { Icon(Icons.Rounded.AlternateEmail, null) },
-        modifier = Modifier.clickable { open = true },
-    )
-    done?.let { Text(it, Modifier.padding(horizontal = 20.dp), color = MaterialTheme.colorScheme.primary) }
     var extras by remember { mutableStateOf(false) }
     ListItem(
         headlineContent = { Text("Дополнительные юзернеймы") },
@@ -924,47 +922,6 @@ private fun UsernameSection() {
         modifier = Modifier.clickable { extras = true },
     )
     if (extras) app.ryzik.chat.ui.flux.UsernamesSheet(onDismiss = { extras = false })
-    if (open) {
-        var name by remember { mutableStateOf(me.username) }
-        var password by remember { mutableStateOf("") }
-        var err by remember { mutableStateOf<String?>(null) }
-        var busy by remember { mutableStateOf(false) }
-        AlertDialog(
-            onDismissRequest = { if (!busy) open = false },
-            shape = RoundedCornerShape(28.dp),
-            title = { Text("Новый юзернейм") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        name, { v -> name = v.removePrefix("@").filter { it.isLetterOrDigit() || it == '_' }.take(32) },
-                        label = { Text("Юзернейм") }, prefix = { Text("@") }, singleLine = true, shape = RoundedCornerShape(16.dp),
-                    )
-                    OutlinedTextField(
-                        password, { password = it }, label = { Text("Текущий пароль") }, singleLine = true, shape = RoundedCornerShape(16.dp),
-                        visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
-                    )
-                    Text(
-                        "Пароль нужен, чтобы перешифровать ключи под новый юзернейм. Входить потом нужно будет с новым юзернеймом.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    err?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-                }
-            },
-            confirmButton = {
-                TextButton(enabled = !busy && name.length >= 3 && name != me.username && password.isNotEmpty(), onClick = {
-                    busy = true; err = null
-                    scope.launch {
-                        runCatching { repo.changeUsername(name, password) }
-                            .onSuccess { open = false; done = "Юзернейм изменён на @$name" }
-                            .onFailure { err = if (it is app.ryzik.chat.data.ApiException && it.code == "bad_credentials") "Неверный пароль" else it.userMessage() }
-                        busy = false
-                    }
-                }) { Text(if (busy) "Сохраняем…" else "Сменить") }
-            },
-            dismissButton = { TextButton(enabled = !busy, onClick = { open = false }) { Text("Отмена") } },
-        )
-    }
 }
 
 /** Кто может мне звонить: все, только контакты или никто. */
@@ -993,6 +950,35 @@ private fun CallPrivacySection() {
                 onClick = {
                     err = null
                     scope.launch { runCatching { repo.setCallPrivacy(key) }.onFailure { err = it.userMessage() } }
+                },
+                shape = SegmentedButtonDefaults.itemShape(i, options.size),
+            ) { Text(label, maxLines = 1) }
+        }
+    }
+    err?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 20.dp)) }
+}
+
+@Composable
+private fun OnlinePrivacySection() {
+    val repo = RyzikApp.instance.repo
+    val scope = rememberCoroutineScope()
+    val auth by repo.auth.collectAsState()
+    val me = (auth as? AuthState.LoggedIn)?.me ?: return
+    var err by remember { mutableStateOf<String?>(null) }
+    val options = listOf("all" to "Все", "contacts" to "Контакты", "nobody" to "Никто")
+    Text(
+        "Выберите, кому показывать отметку «в сети» и время последнего посещения.",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
+    )
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+        options.forEachIndexed { i, (key, label) ->
+            SegmentedButton(
+                selected = me.onlinePrivacy == key,
+                onClick = {
+                    err = null
+                    scope.launch { runCatching { repo.setOnlinePrivacy(key) }.onFailure { err = it.userMessage() } }
                 },
                 shape = SegmentedButtonDefaults.itemShape(i, options.size),
             ) { Text(label, maxLines = 1) }

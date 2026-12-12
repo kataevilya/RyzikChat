@@ -98,7 +98,8 @@ test('лента: создание, приватность, реакции, пр
   assert.equal((await api('POST', `/api/posts/${poll.body.id}/unvote`, {}, alice)).body.pollVote, null);
   assert.deepEqual((await api('GET', '/api/feed', null, bob)).body.posts.find((p) => p.id === poll.body.id).pollVoteCounts, [1, 0]);
   const privatePoll = await api('POST', '/api/posts', { type: 'poll', privacy: 'contacts', poll: { question: 'Secret?', options: ['yes', 'no'] } }, alice);
-  assert.equal((await api('POST', `/api/posts/${privatePoll.body.id}/vote`, { optionIndex: 0 }, bob)).status, 404, 'hidden poll cannot be voted on');
+  const outsider = await reg('outsider');
+  assert.equal((await api('POST', `/api/posts/${privatePoll.body.id}/vote`, { optionIndex: 0 }, outsider.body.token)).status, 404, 'hidden poll cannot be voted on');
 
   // Реакции: своя, чужая, снятие.
   const r1 = await api('PUT', `/api/posts/${post.body.id}/reaction`, { emoji: '❤️' }, bob);

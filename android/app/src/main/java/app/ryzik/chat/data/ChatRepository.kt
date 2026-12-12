@@ -472,11 +472,13 @@ class ChatRepository(private val context: Context, val prefs: Prefs) {
     /** Аватарки не шифруются: их видят все, как и имя. */
     suspend fun uploadAvatar(uri: Uri): String = withContext(Dispatchers.IO) {
         val tmp = File(context.cacheDir, "avatar_${UUID.randomUUID()}")
-        context.contentResolver.openInputStream(uri)!!.use { input -> tmp.outputStream().use { input.copyTo(it) } }
+        val croppedFile = uri.path?.let(::File)?.takeIf { uri.scheme == "file" && it.name.startsWith("avatar_crop_") }
         try {
+            context.contentResolver.openInputStream(uri)!!.use { input -> tmp.outputStream().use { input.copyTo(it) } }
             api.upload(tmp, context.contentResolver.getType(uri) ?: "image/jpeg").id
         } finally {
             tmp.delete()
+            croppedFile?.delete()
         }
     }
 
@@ -545,6 +547,8 @@ class ChatRepository(private val context: Context, val prefs: Prefs) {
     suspend fun setMessagePrice(price: Int) { api.setMessagePrice(price); refreshMe() }
 
     suspend fun setCallPrivacy(value: String) { api.setCallPrivacy(value); refreshMe() }
+    suspend fun setOnlinePrivacy(value: String) { api.setOnlinePrivacy(value); refreshMe() }
+    suspend fun reportUser(userId: String, reason: String) = api.reportUser(userId, reason)
 
     /** Загружает картинку открыто (для подарков-NFT), уменьшив до 512 px. */
     suspend fun uploadGiftImage(uri: Uri): String = uploadImageScaled(uri, 512, "image/webp", square = true)
@@ -608,7 +612,14 @@ class ChatRepository(private val context: Context, val prefs: Prefs) {
         }
     }
 
-    suspend fun createStickerPack(title: String): StickerPack = api.createStickerPack(title.trim()).also { putPack(it) }
+    suspend fun createStickerPack(title: String): StickerPack {
+        val pack = api.createStickerPack(title.trim())
+        putPack(pack)
+        refreshMe()
+        return pack
+    }
+
+    suspend fun setEmojiStatusSticker(stickerId: String?) = rememberUsers(listOf(api.setEmojiStatusSticker(stickerId)))
 
     /** Делает стикер из картинки: квадрат 512×512 WebP, затем добавляет в набор. */
     suspend fun createSticker(packId: String, uri: Uri, emoji: String = ""): StickerPack {
@@ -848,7 +859,7 @@ class ChatRepository(private val context: Context, val prefs: Prefs) {
     suspend fun joinInvite(code: String): Chat = api.joinInvite(code).also { upsertChat(it) }
 
     /** Премиум: эмодзи-статус и оформление профиля. */
-    suspend fun updatePremiumLook(emojiStatus: String, style: ProfileStyle?) {
+    suspend fun updatePremiumLook(emojiStatus: String?, style: ProfileStyle?) {
         rememberUsers(listOf(api.updatePremiumLook(emojiStatus, style)))
     }
 

@@ -482,6 +482,7 @@ fun ChatScreen(
                                         onRetry = { repo.retry(m) },
                                         avatar = avatarSlot,
                                         footer = commentsSlot,
+                                        adminTools = chat?.isService == true && (auth as? AuthState.LoggedIn)?.me?.isAdmin == true,
                                     )
                                 }
                             }
@@ -542,7 +543,7 @@ fun ChatScreen(
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                                         if (chat?.verified == true && peer == null) VerifiedMark(16.dp, Modifier.padding(start = 4.dp))
-                                        if (peer != null) BadgeIcons(peer.badges, peer.isAdmin, 16.dp, peer.isPremium, peer.emojiStatus, peer.verified)
+                                        if (peer != null) BadgeIcons(peer.badges, peer.isAdmin, 16.dp, peer.isPremium, peer.emojiStatus, peer.verified, peer.emojiStatusStickerFileId)
                                         StreakBadge(chat?.streak, Modifier.padding(start = 6.dp), onClick = { streakInfo = true })
                                     }
                                 AnimatedContent(

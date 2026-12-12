@@ -139,7 +139,7 @@ fun StickerSheet(chatId: String, replyTo: String?, onSent: () -> Unit, onDismiss
                     ) {
                         Icon(Icons.Rounded.Add, null, Modifier.size(18.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text("Новый набор", style = MaterialTheme.typography.labelLarge)
+                         Text("Новый набор · 100 FLUX", style = MaterialTheme.typography.labelLarge)
                     }
                 }
             }
@@ -222,8 +222,14 @@ fun StickerSheet(chatId: String, replyTo: String?, onSent: () -> Unit, onDismiss
         AlertDialog(
             onDismissRequest = { newPack = false },
             shape = RoundedCornerShape(28.dp),
-            title = { Text("Новый набор") },
-            text = { OutlinedTextField(title, { title = it.take(64) }, label = { Text("Название") }, singleLine = true, shape = RoundedCornerShape(16.dp)) },
+             title = { Text("Новый набор · 100 FLUX") },
+             text = {
+                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                     OutlinedTextField(title, { title = it.take(64) }, label = { Text("Название") }, singleLine = true, shape = RoundedCornerShape(16.dp))
+                     Text("Создание набора стоит 100 FLUX.", style = MaterialTheme.typography.bodySmall)
+                     error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                 }
+             },
             confirmButton = {
                 TextButton(enabled = title.isNotBlank(), onClick = {
                     newPack = false
@@ -232,7 +238,7 @@ fun StickerSheet(chatId: String, replyTo: String?, onSent: () -> Unit, onDismiss
                             .onSuccess { selected = it.id; pickImage() }
                             .onFailure { error = it.userMessage() }
                     }
-                }) { Text("Создать и выбрать картинку") }
+                 }) { Text("Создать · 100 FLUX и выбрать картинку") }
             },
             dismissButton = { TextButton(onClick = { newPack = false }) { Text("Отмена") } },
         )
@@ -302,5 +308,140 @@ fun StickerPackDialog(packId: String, onDismiss: () -> Unit) {
             } else TextButton(onClick = onDismiss) { Text("Закрыть") }
         },
         dismissButton = { if (pack?.isMine == false) TextButton(onClick = onDismiss) { Text("Закрыть") } },
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun StickerBotSheet(onDismiss: () -> Unit) {
+    val repo = RyzikApp.instance.repo
+    val scope = rememberCoroutineScope()
+    val packs by repo.stickerPacks.collectAsState()
+    val ownPacks = packs.filter { it.isMine }
+    var selectedId by remember { mutableStateOf<String?>(null) }
+    var createDialog by remember { mutableStateOf(false) }
+    var title by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    val selected = ownPacks.firstOrNull { it.id == selectedId } ?: ownPacks.firstOrNull()
+
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
+        val pack = selected
+        if (uri != null && pack != null) {
+            busy = true
+            scope.launch {
+                runCatching { repo.createSticker(pack.id, uri) }
+                    .onSuccess { error = null }
+                    .onFailure { error = it.userMessage() }
+                busy = false
+            }
+        }
+    }
+    LaunchedEffect(Unit) { runCatching { repo.refreshStickers() }.onFailure { error = it.userMessage() } }
+
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        Column(Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Стикербот · мои эмодзи", style = MaterialTheme.typography.titleLarge)
+                    Text("Создание набора стоит 100 FLUX", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                if (busy) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
+            }
+            Spacer(Modifier.height(12.dp))
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ownPacks.forEach { pack ->
+                    Text(
+                        pack.title,
+                        style = MaterialTheme.typography.labelLarge,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        color = if (pack.id == selected?.id) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.clip(CircleShape)
+                            .background(if (pack.id == selected?.id) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh)
+                            .clickable { selectedId = pack.id }
+                            .padding(horizontal = 14.dp, vertical = 9.dp),
+                    )
+                }
+                IconButton(onClick = { title = ""; createDialog = true }, enabled = !busy) { Icon(Icons.Rounded.Add, "Создать набор · 100 FLUX") }
+            }
+            error?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) }
+            if (selected == null) {
+                Column(Modifier.fillMaxWidth().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    EmptyIcon(Icons.Rounded.EmojiEmotions)
+                    Spacer(Modifier.height(12.dp))
+                    Text("Создайте набор, добавьте картинки и назначайте их эмодзи-статусом.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.height(12.dp))
+                    Button(onClick = { createDialog = true }, enabled = !busy) { Text("Создать набор · 100 FLUX") }
+                }
+            } else {
+                Text("${selected.title} · ${selected.stickers.size} эмодзи", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(3),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.heightIn(max = 400.dp),
+                ) {
+                    item(key = "add-emoji") {
+                        Box(
+                            Modifier.aspectRatio(1f).clip(RoundedCornerShape(18.dp))
+                                .background(MaterialTheme.colorScheme.primaryContainer)
+                                .clickable(enabled = !busy) { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                            contentAlignment = Alignment.Center,
+                        ) { Column(horizontalAlignment = Alignment.CenterHorizontally) { Icon(Icons.Rounded.AddPhotoAlternate, null); Text("Добавить") } }
+                    }
+                    items(selected.stickers, key = { it.id }) { sticker ->
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            AsyncImage(
+                                model = repo.avatarUrl(sticker.fileId),
+                                contentDescription = "Свой эмодзи",
+                                modifier = Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(18.dp)).padding(6.dp),
+                            )
+                            TextButton(enabled = !busy, onClick = {
+                                busy = true
+                                scope.launch {
+                                    runCatching { repo.setEmojiStatusSticker(sticker.id) }
+                                        .onSuccess { onDismiss() }
+                                        .onFailure { error = it.userMessage() }
+                                    busy = false
+                                }
+                            }) { Text("В статус") }
+                        }
+                    }
+                }
+                Text("Нажмите «В статус» у картинки, чтобы поставить свой эмодзи рядом с именем.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
+            }
+        }
+    }
+
+    if (createDialog) AlertDialog(
+        onDismissRequest = { if (!busy) createDialog = false },
+        title = { Text("Новый набор эмодзи") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(title, { title = it.take(64) }, label = { Text("Название набора") }, singleLine = true)
+                Text("Создание набора стоит 100 FLUX. После этого выберите картинки для своих эмодзи.", style = MaterialTheme.typography.bodySmall)
+                error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = !busy && title.isNotBlank(), onClick = {
+                busy = true
+                scope.launch {
+                    runCatching { repo.createStickerPack(title.trim()) }
+                        .onSuccess { pack ->
+                            selectedId = pack.id
+                            createDialog = false
+                            title = ""
+                            error = null
+                            picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                        }
+                        .onFailure { error = it.userMessage() }
+                    busy = false
+                }
+            }) { Text("Создать · 100 FLUX") }
+        },
+        dismissButton = { TextButton(enabled = !busy, onClick = { createDialog = false }) { Text("Отмена") } },
     )
 }

@@ -31,6 +31,7 @@ data class User(
     val badges: List<Badge> = emptyList(),
     /** Премиум: эмодзи рядом с именем. */
     val emojiStatus: String? = null,
+    val emojiStatusStickerFileId: String? = null,
     /** Премиум: оформление профиля. */
     val profileStyle: ProfileStyle? = null,
     /** Для текущего пользователя: в контактах ли этот человек и заблокирован ли он. */
@@ -52,6 +53,8 @@ data class User(
     val messagePrice: Int = 0,
     /** Кто может звонить: all, contacts, nobody. */
     val callPrivacy: String = "all",
+    /** Кто видит активность: all, contacts, nobody. Возвращается только владельцу профиля. */
+    val onlinePrivacy: String = "all",
     /** Только для себя: баланс FLUX и до какого времени куплен Премиум. */
     val flux: Long = 0,
     val premiumUntil: Long? = null,

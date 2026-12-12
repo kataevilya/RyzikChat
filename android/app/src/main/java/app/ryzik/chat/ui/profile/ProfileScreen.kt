@@ -22,6 +22,8 @@ import androidx.compose.material.icons.rounded.AlternateEmail
 import androidx.compose.material.icons.rounded.CardGiftcard
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Block
+import androidx.compose.material.icons.rounded.Flag
+import androidx.compose.material.icons.rounded.EmojiEmotions
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.CameraAlt
 import androidx.compose.material.icons.rounded.Palette
@@ -136,6 +138,7 @@ fun ProfileScreen(
     var name by remember { mutableStateOf("") }
     var bio by remember { mutableStateOf("") }
     var uploading by remember { mutableStateOf(false) }
+    var avatarCropUri by remember { mutableStateOf<android.net.Uri?>(null) }
     val isContact = contacts.any { it.id == userId }
     var giftSheet by remember { mutableStateOf(false) }
     var giftsKey by remember { mutableIntStateOf(0) }
@@ -143,6 +146,11 @@ fun ProfileScreen(
     var channelPicker by remember { mutableStateOf(false) }
     var musicBusy by remember { mutableStateOf(false) }
     var accentDialog by remember { mutableStateOf(false) }
+    var reportDialog by remember { mutableStateOf(false) }
+    var reportReason by remember { mutableStateOf("") }
+    var reportBusy by remember { mutableStateOf(false) }
+    var reportSent by remember(userId) { mutableStateOf(false) }
+    var stickerBotSheet by remember { mutableStateOf(false) }
 
     LaunchedEffect(userId) {
         runCatching { repo.loadUser(userId) }.onSuccess { blocked = it.isBlocked }.onFailure { error = it.userMessage() }
@@ -178,6 +186,7 @@ fun ProfileScreen(
                 isAdmin = user.isAdmin,
                 verified = user.verified,
                 emojiStatus = user.emojiStatus,
+                emojiStatusStickerFileId = user.emojiStatusStickerFileId,
                 style = user.profileStyle,
                 bannerUrl = repo.avatarUrl(user.profileStyle?.bannerFileId),
                 avatarScale = pop.value,
@@ -225,13 +234,7 @@ fun ProfileScreen(
                 val picker = androidx.activity.compose.rememberLauncherForActivityResult(
                     androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia(),
                 ) { uri ->
-                    if (uri != null) {
-                        uploading = true
-                        scope.launch {
-                            runCatching { repo.updateProfile(avatarFileId = repo.uploadAvatar(uri)) }.onFailure { error = it.userMessage() }
-                            uploading = false
-                        }
-                    }
+                    if (uri != null) avatarCropUri = uri
                 }
                 Spacer(Modifier.height(16.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(horizontal = 16.dp)) {
@@ -246,6 +249,17 @@ fun ProfileScreen(
                         name = user.displayName; bio = user.bio; editing = true
                     }
                     ProfileAction(Icons.Rounded.Palette, "Оформление", Modifier.weight(1f), onClick = onOpenProfileLook)
+                }
+                Spacer(Modifier.height(10.dp))
+                ChangeUsernameEntry()
+                Spacer(Modifier.height(10.dp))
+                ElevatedCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                    ListItem(
+                        headlineContent = { Text("Стикербот · свои эмодзи") },
+                        supportingContent = { Text("Создайте набор за 100 FLUX и поставьте картинку в статус") },
+                        leadingContent = { Icon(Icons.Rounded.EmojiEmotions, null, tint = MaterialTheme.colorScheme.primary) },
+                        modifier = Modifier.clickable { stickerBotSheet = true },
+                    )
                 }
                 ElevatedCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
                     ListItem(
@@ -338,6 +352,15 @@ fun ProfileScreen(
                     Row(Modifier.padding(horizontal = 16.dp)) {
                         ProfileAction(Icons.Rounded.CardGiftcard, "Подарить подарок", Modifier.weight(1f)) { giftSheet = true }
                     }
+                }
+                if (!reportSent) {
+                    Spacer(Modifier.height(8.dp))
+                    ProfileAction(Icons.Rounded.Flag, "Пожаловаться", Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                        reportReason = ""
+                        reportDialog = true
+                    }
+                } else {
+                    Text("Жалоба отправлена администраторам", color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 8.dp))
                 }
                 if (user.messagePrice > 0 && !isContact) {
                     Spacer(Modifier.height(8.dp))
@@ -453,6 +476,7 @@ fun ProfileScreen(
                 ProfileGifts(user.id, isMe, giftsKey)
             }
             if (giftSheet) GiftShopSheet(user, onDismiss = { giftSheet = false }, onGifted = { giftSheet = false; giftsKey++ })
+            if (stickerBotSheet) app.ryzik.chat.ui.chat.StickerBotSheet { stickerBotSheet = false }
             AnimatedVisibility(error != null) {
                 Text(error.orEmpty(), color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(16.dp))
             }
@@ -510,6 +534,100 @@ fun ProfileScreen(
             dismissButton = { TextButton(onClick = { editing = false }) { Text("Отмена") } },
         )
     }
+    avatarCropUri?.let { uri ->
+        app.ryzik.chat.ui.channel.AvatarCropDialog(uri, onDismiss = { avatarCropUri = null }, onCropped = { cropped ->
+            avatarCropUri = null
+            uploading = true
+            scope.launch {
+                runCatching { repo.updateProfile(avatarFileId = repo.uploadAvatar(cropped)) }.onFailure { error = it.userMessage() }
+                uploading = false
+            }
+        })
+    }
+    if (reportDialog) {
+        AlertDialog(
+            onDismissRequest = { if (!reportBusy) reportDialog = false },
+            title = { Text("Пожаловаться на @${user?.username.orEmpty()}") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Причина жалобы будет отправлена всем администраторам в RyzikChat Info.", style = MaterialTheme.typography.bodySmall)
+                    OutlinedTextField(
+                        value = reportReason,
+                        onValueChange = { reportReason = it.take(800) },
+                        label = { Text("Причина") },
+                        minLines = 3,
+                        maxLines = 6,
+                        shape = RoundedCornerShape(16.dp),
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = !reportBusy && reportReason.trim().length >= 3, onClick = {
+                    reportBusy = true
+                    scope.launch {
+                        runCatching { repo.reportUser(userId, reportReason.trim()) }
+                            .onSuccess { reportDialog = false; reportSent = true }
+                            .onFailure { error = it.userMessage() }
+                        reportBusy = false
+                    }
+                }) { Text(if (reportBusy) "Отправляем…" else "Отправить") }
+            },
+            dismissButton = { TextButton(enabled = !reportBusy, onClick = { reportDialog = false }) { Text("Отмена") } },
+        )
+    }
+}
+
+@Composable
+private fun ChangeUsernameEntry() {
+    val repo = RyzikApp.instance.repo
+    val scope = rememberCoroutineScope()
+    val auth by repo.auth.collectAsState()
+    val me = (auth as? AuthState.LoggedIn)?.me ?: return
+    var open by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    var name by remember(me.username) { mutableStateOf(me.username) }
+    var password by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf<String?>(null) }
+    ElevatedCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+        ListItem(
+            headlineContent = { Text("@${me.username}") },
+            supportingContent = { Text("Изменить имя пользователя и ссылку на профиль") },
+            leadingContent = { Icon(Icons.Rounded.AlternateEmail, null, tint = MaterialTheme.colorScheme.primary) },
+            modifier = Modifier.clickable { open = true },
+        )
+    }
+    if (open) AlertDialog(
+        onDismissRequest = { if (!busy) open = false },
+        title = { Text("Новое имя пользователя") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it.removePrefix("@").filter { c -> c.isLetterOrDigit() || c == '_' }.take(32) },
+                    label = { Text("Имя пользователя") }, prefix = { Text("@") }, singleLine = true,
+                )
+                OutlinedTextField(
+                    value = password, onValueChange = { password = it }, label = { Text("Текущий пароль") }, singleLine = true,
+                    visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                )
+                Text("Для смены имени нужно подтвердить пароль: ключи шифрования обновятся вместе с именем.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = !busy && name.length >= 3 && name != me.username && password.isNotEmpty(), onClick = {
+                busy = true
+                error = null
+                scope.launch {
+                    runCatching { repo.changeUsername(name, password) }
+                        .onSuccess { open = false; password = "" }
+                        .onFailure { error = it.userMessage() }
+                    busy = false
+                }
+            }) { Text(if (busy) "Сохраняем…" else "Сменить") }
+        },
+        dismissButton = { TextButton(enabled = !busy, onClick = { open = false }) { Text("Отмена") } },
+    )
 }
 
 /** Поиск бота по имени, чтобы добавить его в группу или канал. */
@@ -884,7 +1002,7 @@ fun ChatInfoScreen(
                     val m = chat.members[i]
                     val u = users[m.user.id] ?: m.user
                     ListItem(
-                        headlineContent = { NameWithBadges(u.displayName, u.badges, u.isAdmin, MaterialTheme.typography.bodyLarge, isPremium = u.isPremium, emojiStatus = u.emojiStatus, verified = u.verified) },
+                        headlineContent = { NameWithBadges(u.displayName, u.badges, u.isAdmin, MaterialTheme.typography.bodyLarge, isPremium = u.isPremium, emojiStatus = u.emojiStatus, verified = u.verified, emojiStatusStickerFileId = u.emojiStatusStickerFileId) },
                         supportingContent = { Text(if (m.role == "owner") "владелец" else "админ") },
                         leadingContent = { Avatar(u.displayName, repo.avatarUrl(u.avatarFileId), 44.dp, online = u.online) },
                         trailingContent = {
@@ -931,7 +1049,7 @@ fun ChatInfoScreen(
                     val m = chat.members[i]
                     val u = users[m.user.id] ?: m.user
                     ListItem(
-                        headlineContent = { NameWithBadges(u.displayName, u.badges, u.isAdmin, MaterialTheme.typography.bodyLarge, isPremium = u.isPremium, emojiStatus = u.emojiStatus, verified = u.verified) },
+                        headlineContent = { NameWithBadges(u.displayName, u.badges, u.isAdmin, MaterialTheme.typography.bodyLarge, isPremium = u.isPremium, emojiStatus = u.emojiStatus, verified = u.verified, emojiStatusStickerFileId = u.emojiStatusStickerFileId) },
                         supportingContent = {
                             Text(
                                 when {

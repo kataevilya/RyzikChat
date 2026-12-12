@@ -389,7 +389,7 @@ fun ChatListScreen(
                             headlineContent = {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text(u.displayName, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    BadgeIcons(u.badges, u.isAdmin, isPremium = u.isPremium, emojiStatus = u.emojiStatus, verified = u.verified)
+                                    BadgeIcons(u.badges, u.isAdmin, isPremium = u.isPremium, emojiStatus = u.emojiStatus, verified = u.verified, emojiStatusStickerFileId = u.emojiStatusStickerFileId)
                                 }
                             },
                             supportingContent = { Text("@${u.username}") },
@@ -588,7 +588,7 @@ private fun ChatRow(
                     Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                     if (chat.verified && peer == null) VerifiedMark(16.dp, Modifier.padding(start = 4.dp))
                     else if (chat.type == "channel") Icon(Icons.Rounded.Campaign, null, Modifier.padding(start = 4.dp).size(16.dp), tint = scheme.primary)
-                    if (peer != null) BadgeIcons(peer.badges, peer.isAdmin, 16.dp, peer.isPremium, peer.emojiStatus, peer.verified)
+                    if (peer != null) BadgeIcons(peer.badges, peer.isAdmin, 16.dp, peer.isPremium, peer.emojiStatus, peer.verified, peer.emojiStatusStickerFileId)
                     if (chat.muted) Icon(Icons.Rounded.NotificationsOff, null, Modifier.padding(start = 4.dp).size(14.dp), tint = scheme.outline)
                     StreakBadge(chat.streak, Modifier.padding(start = 6.dp))
                 }
