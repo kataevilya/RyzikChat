@@ -110,7 +110,7 @@ fun ContactsScreen(onOpenChat: (String) -> Unit, onOpenProfile: (String) -> Unit
             },
             modifier = Modifier.fillMaxSize().padding(padding),
         ) {
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 104.dp)) {
                 item(key = "err") {
                     AnimatedVisibility(error != null) {
                         Text(error.orEmpty(), color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(16.dp))

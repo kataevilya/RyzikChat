@@ -1,10 +1,10 @@
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 
 plugins {
-    kotlin("jvm") version "2.1.0"
-    kotlin("plugin.serialization") version "2.1.0"
-    id("org.jetbrains.kotlin.plugin.compose") version "2.1.0"
-    id("org.jetbrains.compose") version "1.7.3"
+    kotlin("jvm") version "2.3.0"
+    kotlin("plugin.serialization") version "2.3.0"
+    id("org.jetbrains.kotlin.plugin.compose") version "2.3.0"
+    id("org.jetbrains.compose") version "1.9.3"
 }
 
 group = "app.ryzik.chat"
@@ -15,10 +15,10 @@ val appVersionCode = Regex("""versionCode\s*=\s*(\d+)""").find(androidGradle)!!.
 val appVersionName = Regex("""versionName\s*=\s*"([^"]+)"""").find(androidGradle)!!.groupValues[1]
 
 kotlin {
-    compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
+    compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21) }
     sourceSets.main { kotlin.srcDir(layout.buildDirectory.dir("generated/buildinfo")) }
 }
-java { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
+java { sourceCompatibility = JavaVersion.VERSION_21; targetCompatibility = JavaVersion.VERSION_21 }
 
 val generateBuildInfo by tasks.registering {
     val out = layout.buildDirectory.dir("generated/buildinfo")
@@ -47,6 +47,7 @@ val fxPlatform = System.getProperty("os.name").let {
 }
 
 dependencies {
+    implementation("io.github.kashif-mehmood-km:backdrop:0.0.1-alpha02")
     for (m in listOf("base", "graphics", "media", "swing")) implementation("org.openjfx:javafx-$m:21.0.5:$fxPlatform")
     implementation(compose.desktop.currentOs)
     implementation(compose.material3)

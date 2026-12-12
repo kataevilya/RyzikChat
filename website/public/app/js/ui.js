@@ -1,3 +1,4 @@
+import { setLiquidGlass } from './glass.js';
 // Общие кусочки интерфейса: DOM, тема Material You, значки, диалоги, форматирование.
 import { api } from './store.js';
 
@@ -64,7 +65,7 @@ export const SEEDS = [
 ];
 export const PREMIUM_SEEDS_FROM = 8;
 
-const DEFAULT_SETTINGS = { theme: 'system', seed: 0, fontScale: 1, bigEmoji: true, enterToSend: true, notifications: true, sounds: true, radius: 20, seasonal: true, aiUrl: '', aiKey: '', aiModel: 'gpt-4o-mini' };
+const DEFAULT_SETTINGS = { liquidGlass: false, theme: 'system', seed: 0, fontScale: 1, bigEmoji: true, enterToSend: true, notifications: true, sounds: true, radius: 20, seasonal: true, aiUrl: '', aiKey: '', aiModel: 'gpt-4o-mini' };
 
 export const settings = (() => {
   try { return { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem('rc.settings') || '{}') }; } catch { return { ...DEFAULT_SETTINGS }; }
@@ -127,6 +128,7 @@ darkQuery.addEventListener?.('change', () => applyTheme());
 export function isDark() { return settings.theme === 'dark' || (settings.theme === 'system' && darkQuery.matches); }
 
 export function applyTheme() {
+  setLiquidGlass(settings.liquidGlass === true);
   const dark = isDark();
   const seed = SEEDS[settings.seed]?.[0] ?? SEEDS[0][0];
   const root = document.documentElement;

@@ -479,3 +479,31 @@ button:active:not(:disabled) { transform: scale(.98); }
 .ai-row { display: flex; justify-content: flex-start; padding: 0 0 6px; }
 .ai-chip { display: inline-flex; align-items: center; gap: 7px; padding: 8px 14px; border-radius: 999px; background: var(--primary-container); color: var(--on-primary-container); font-weight: 700; font-size: 13px; }
 .ai-chip .ms { font-size: 18px; }
+
+/* Progressive backdrop blur at the edges of the conversation viewport. */
+.glass-enabled .messages::before, .glass-enabled .messages::after {
+  content: ''; position: sticky; display: block; flex: 0 0 72px;
+  width: calc(100% + 24px); margin-left: -12px;
+  pointer-events: none; z-index: 3;
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+}
+.glass-enabled .messages::before {
+  top: -8px; margin-bottom: -72px;
+  mask-image: linear-gradient(to bottom, black, transparent);
+  -webkit-mask-image: linear-gradient(to bottom, black, transparent);
+}
+.glass-enabled .messages::after {
+  bottom: -12px; margin-top: -72px;
+  mask-image: linear-gradient(to top, black, transparent);
+  -webkit-mask-image: linear-gradient(to top, black, transparent);
+}
+
+/* All main tabs share the same bottom fade; their headers stay sharp. */
+.glass-enabled .tab-content { position: relative; }
+.glass-enabled .tab-content::after {
+  content: ''; position: absolute; inset: auto 0 0; height: 80px;
+  pointer-events: none; z-index: 3;
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  mask-image: linear-gradient(to top, black, transparent);
+  -webkit-mask-image: linear-gradient(to top, black, transparent);
+}

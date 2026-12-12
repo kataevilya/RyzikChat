@@ -83,7 +83,7 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
-import androidx.compose.material3.Surface
+import app.ryzik.chat.ui.theme.GlassSurface as Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -201,7 +201,7 @@ fun SettingsScreen(
     }
 
     Scaffold { padding ->
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 24.dp)) {
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 104.dp)) {
             item(key = "head") {
                 Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (onBack != null) {
@@ -480,6 +480,9 @@ private fun SwitchRow(title: String, subtitle: String? = null, checked: Boolean,
 private fun AppearanceSettings(s: AppSettings, update: ((AppSettings) -> AppSettings) -> Unit, onOpenPremium: () -> Unit) {
     val auth by RyzikApp.instance.repo.auth.collectAsState()
     val premium = (auth as? AuthState.LoggedIn)?.me?.isPremium == true
+    Header("Liquid Glass")
+    SwitchRow("Liquid Glass", "Стеклянные панели в переписке, списке чатов и нижняя навигация. Выключите, чтобы вернуть обычный вид", s.liquidGlass) { v -> update { it.copy(liquidGlass = v) } }
+    Text("Чтобы переместить панель, удерживайте её и потяните. Контакты, профиль и настройки сохраняют обычный вид.", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 28.dp, vertical = 6.dp))
     Header("Тема")
     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
         ThemeMode.entries.forEachIndexed { i, m ->

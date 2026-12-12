@@ -46,7 +46,7 @@ import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import app.ryzik.chat.ui.theme.GlassSurface as Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -220,7 +220,7 @@ fun MessageBubble(
         ) {
             val bubbleModifier = Modifier
                 .clip(shape)
-                .then(if (bare) Modifier else Modifier.background(bubbleColor))
+                .then(if (bare) Modifier else Modifier.background(bubbleColor).then(app.ryzik.chat.ui.theme.glassEdge(Modifier, shape)))
                 .combinedClickable(
                     onClick = {
                         when {

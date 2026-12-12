@@ -62,10 +62,10 @@ private val avatarPalette = listOf(
     Color(0xFF43A047), Color(0xFFE91E63), Color(0xFFFFB300), Color(0xFF8D6E63),
 )
 
-/** Форма аватарок в списках: скруглённый квадрат. */
-val AvatarShape = RoundedCornerShape(percent = 32)
+/** Единая круглая форма аватарок в списках и заголовках переписок. */
+val AvatarShape = CircleShape
 
-/** Аватар: картинка, а если её нет — цветной квадрат со скруглением и первыми буквами имени. */
+/** Аватар: круглая картинка, а если её нет — цветной круг с первыми буквами имени. */
 @Composable
 fun Avatar(
     name: String,

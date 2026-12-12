@@ -1,5 +1,20 @@
 package app.ryzik.chat.ui.home
 
+
+import app.ryzik.chat.ui.theme.liquidGlassDecoration
+import com.kashif_e.backdrop.backdrops.rememberLayerBackdrop
+import com.kashif_e.backdrop.backdrops.layerBackdrop
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.offset
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.platform.LocalDensity
+import kotlin.math.roundToInt
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -45,7 +60,7 @@ import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
+import app.ryzik.chat.ui.theme.GlassSurface as Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -73,48 +88,43 @@ fun HomeScreen(tab: HomeTab, onTab: (HomeTab) -> Unit, content: @Composable (Hom
     val chats by RyzikApp.instance.repo.chats.collectAsState()
     val unread = chats.count { it.unread > 0 && !it.muted && !it.archived }
     BackHandler(enabled = tab != HomeTab.Chats) { onTab(HomeTab.Chats) }
-    Scaffold(
-        bottomBar = { FloatingTabBar(tab, onTab, unread) },
-    ) { padding ->
-        Box(
-            Modifier
-                .fillMaxSize()
-                .padding(bottom = padding.calculateBottomPadding())
-                // Забираем только низ (там панель вкладок). Верх оставляем экранам,
-                // иначе их заголовки уезжали под строку состояния со шторкой уведомлений.
-                .consumeWindowInsets(PaddingValues(bottom = padding.calculateBottomPadding())),
-        ) {
-            AnimatedContent(
-                tab,
-                label = "tab",
-                transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(120)) },
-            ) { t -> content(t) }
+    val settings by RyzikApp.instance.prefs.settings.collectAsState(initial = app.ryzik.chat.data.AppSettings())
+    val backdrop = rememberLayerBackdrop()
+    var x by rememberSaveable { mutableFloatStateOf(0f) }
+    var y by rememberSaveable { mutableFloatStateOf(0f) }
+    var panelWidth by remember { mutableFloatStateOf(0f) }
+    var panelHeight by remember { mutableFloatStateOf(0f) }
+    val density = LocalDensity.current
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val availableWidth = with(density) { maxWidth.toPx() }
+        val availableHeight = with(density) { maxHeight.toPx() }
+        val maxX = ((availableWidth - panelWidth) / 2f).coerceAtLeast(0f)
+        val minY = -(availableHeight - panelHeight).coerceAtLeast(0f)
+        // Screen content stays exactly on its original rendering path when glass is off.
+        Box(Modifier.fillMaxSize().then(if (settings.liquidGlass) Modifier.layerBackdrop(backdrop) else Modifier)) {
+            AnimatedContent(tab, label = "tab", transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(120)) }) { t -> content(t) }
         }
-    }
-}
-
-@Composable
-private fun FloatingTabBar(selected: HomeTab, onTab: (HomeTab) -> Unit, unread: Int) {
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .navigationBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Surface(
-            shape = RoundedCornerShape(32.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            tonalElevation = 3.dp,
-            shadowElevation = 8.dp,
-        ) {
-            Row(
-                Modifier.padding(6.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalAlignment = Alignment.CenterVertically,
+        val glassModifier = if (settings.liquidGlass) liquidGlassDecoration(
+            Modifier, backdrop, RoundedCornerShape(32.dp),
+        ) else Modifier
+        Box(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(8.dp)
+            .offset { IntOffset(x.coerceIn(-maxX, maxX).roundToInt(), y.coerceIn(minY, 0f).roundToInt()) }
+            .onSizeChanged { panelWidth = it.width.toFloat(); panelHeight = it.height.toFloat() }
+            .pointerInput(maxX, minY) {
+                detectDragGesturesAfterLongPress { change, drag ->
+                    change.consume()
+                    x = (x + drag.x).coerceIn(-maxX, maxX)
+                    y = (y + drag.y).coerceIn(minY, 0f)
+                }
+            }) {
+            androidx.compose.material3.Surface(
+                modifier = glassModifier,
+                shape = RoundedCornerShape(32.dp),
+                color = if (settings.liquidGlass) androidx.compose.ui.graphics.Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh,
+                shadowElevation = if (settings.liquidGlass) 0.dp else 8.dp,
             ) {
-                HomeTab.entries.forEach { t ->
-                    TabItem(t, t == selected, if (t == HomeTab.Chats) unread else 0) { onTab(t) }
+                Row(Modifier.padding(6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    HomeTab.entries.forEach { t -> TabItem(t, t == tab, if (t == HomeTab.Chats) unread else 0, settings.liquidGlass) { onTab(t) } }
                 }
             }
         }
@@ -122,7 +132,7 @@ private fun FloatingTabBar(selected: HomeTab, onTab: (HomeTab) -> Unit, unread: 
 }
 
 @Composable
-private fun TabItem(tab: HomeTab, selected: Boolean, badge: Int, onClick: () -> Unit) {
+private fun TabItem(tab: HomeTab, selected: Boolean, badge: Int, glass: Boolean, onClick: () -> Unit) {
     val bg by animateColorAsState(if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh, label = "tabBg")
     val fg by animateColorAsState(if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant, label = "tabFg")
     val scale by animateFloatAsState(if (selected) 1f else 0.92f, spring(Spring.DampingRatioMediumBouncy), label = "tabScale")
@@ -130,7 +140,7 @@ private fun TabItem(tab: HomeTab, selected: Boolean, badge: Int, onClick: () -> 
         Modifier
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .clip(CircleShape)
-            .background(bg)
+            .background(if (glass) bg.copy(alpha = if (selected) 0.35f else 0f) else bg)
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
             .height(48.dp)
             .padding(horizontal = 14.dp),
