@@ -354,7 +354,10 @@ data class StoryViewer(val user: User, val viewedAt: Long = 0, val reaction: Str
 
 /** Опрос в посте: вопрос и варианты ответов. */
 @Serializable
-data class PollData(val question: String = "", val options: List<String> = emptyList())
+data class PollData(
+    val question: String = "",
+    val options: List<String> = emptyList(),
+)
 
 /** Сводка реакций одного эмодзи. */
 @Serializable

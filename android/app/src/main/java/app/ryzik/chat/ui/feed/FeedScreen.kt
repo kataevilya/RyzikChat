@@ -1,9 +1,8 @@
 package app.ryzik.chat.ui.feed
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,22 +13,22 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.pager.VerticalPager
-import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Contacts
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.HowToVote
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Newspaper
 import androidx.compose.material.icons.rounded.PlayCircle
@@ -37,18 +36,26 @@ import androidx.compose.material.icons.rounded.RemoveRedEye
 import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
-import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -86,6 +93,7 @@ import app.ryzik.chat.RyzikApp
 import app.ryzik.chat.data.PollData
 import app.ryzik.chat.data.Post
 import app.ryzik.chat.data.PostViewer
+import app.ryzik.chat.data.userMessage
 import app.ryzik.chat.ui.components.Avatar
 import app.ryzik.chat.ui.components.formatTime
 import coil.compose.AsyncImage
@@ -94,295 +102,325 @@ import kotlinx.coroutines.launch
 /** Долгое нажатие открывает панель реакций. */
 private val REACTIONS = listOf("❤️", "👍", "🔥", "😂", "😮", "😢", "😡")
 
-/** Лента постов на весь экран: свайп вверх/вниз, как в клипах ВК или шортсах. */
+/** Familiar, readable social timeline with full-width post actions. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FeedScreen(onBack: () -> Unit, onOpenProfile: (String) -> Unit) {
     val repo = RyzikApp.instance.repo
     val feed by repo.feed.collectAsState()
     val loading by repo.feedLoading.collectAsState()
+    val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
     var composing by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) { if (feed.isEmpty()) repo.loadFeed() }
-
-    val pagerState = rememberPagerState { feed.size }
-    // Почти досвайпили до конца — подгружаем старые посты.
-    LaunchedEffect(pagerState, feed.size) {
-        snapshotFlow { pagerState.currentPage to feed.size }
-            .collect { (page, size) -> if (size > 0 && page >= size - 3) repo.loadOlderFeed() }
-    }
-    // Новый пост сверху не должен сдвигать текущий, а удалённый — выкидывать за границы.
-    var lastFirst by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(feed) {
-        val prev = lastFirst
-        lastFirst = feed.firstOrNull()?.id
-        if (feed.isEmpty()) return@LaunchedEffect
-        if (prev != null && prev != lastFirst) {
-            val index = feed.indexOfFirst { it.id == prev }
-            if (index >= 0 && index != pagerState.currentPage) pagerState.scrollToPage(index)
+    LaunchedEffect(listState, feed.size) {
+        snapshotFlow {
+            listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+        }.collect { lastVisible ->
+            if (feed.isNotEmpty() && lastVisible >= feed.size - 3) repo.loadOlderFeed()
         }
-        if (pagerState.currentPage > feed.size - 1) pagerState.scrollToPage(feed.size - 1)
     }
 
-    Box(Modifier.fillMaxSize().background(Color.Black)) {
-        when {
-            feed.isEmpty() && loading -> CircularProgressIndicator(
-                Modifier.align(Alignment.Center),
-                color = Color.White,
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = {
+            TopAppBar(
+                title = { Text("Лента") },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Назад") } },
+                actions = { IconButton(onClick = { composing = true }) { Icon(Icons.Rounded.Edit, "Новый пост") } },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
             )
-            feed.isEmpty() -> Column(
-                Modifier.fillMaxSize(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-            ) {
-                Icon(Icons.Rounded.Newspaper, null, Modifier.size(56.dp), tint = Color.White.copy(alpha = 0.7f))
-                Spacer(Modifier.height(12.dp))
-                Text("Пока пусто", color = Color.White, style = MaterialTheme.typography.titleMedium)
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    "Нажми «карандаш», чтобы опубликовать первый пост",
-                    color = Color.White.copy(alpha = 0.7f),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            }
-            else -> VerticalPager(
-                state = pagerState,
-                key = { feed[it].id },
-                modifier = Modifier.fillMaxSize(),
-            ) { page ->
-                ShortsPost(feed[page], active = pagerState.currentPage == page, onOpenProfile = onOpenProfile)
-            }
-        }
-
-        // Верхняя панель поверх ленты.
-        Row(
-            Modifier
-                .align(Alignment.TopCenter)
-                .fillMaxWidth()
-                .statusBarsPadding()
-                .padding(horizontal = 4.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        },
+        floatingActionButton = {
+            ExtendedFloatingActionButton(
+                onClick = { composing = true },
+                icon = { Icon(Icons.Rounded.Edit, null) },
+                text = { Text("Новый пост") },
+            )
+        },
+    ) { insets ->
+        PullToRefreshBox(
+            isRefreshing = loading && feed.isNotEmpty(),
+            onRefresh = { scope.launch { repo.loadFeed() } },
+            modifier = Modifier.fillMaxSize().padding(insets),
         ) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Назад", tint = Color.White) }
-            Text(
-                "Лента",
-                color = Color.White,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.weight(1f).padding(start = 4.dp),
-            )
-            IconButton(onClick = { composing = true }) { Icon(Icons.Rounded.Edit, "Написать пост", tint = Color.White) }
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 104.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                if (feed.isEmpty() && loading) item(key = "loading") {
+                    Box(Modifier.fillMaxWidth().padding(40.dp), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(Modifier.size(32.dp))
+                    }
+                }
+                if (feed.isEmpty() && !loading) item(key = "empty") {
+                    Column(
+                        Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 64.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Icon(Icons.Rounded.Newspaper, null, Modifier.size(48.dp), tint = MaterialTheme.colorScheme.primary)
+                        Spacer(Modifier.height(12.dp))
+                        Text("Лента пока пуста", style = MaterialTheme.typography.titleLarge)
+                        Text("Поделитесь новостью, фото или задайте вопрос.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        TextButton(onClick = { composing = true }) { Text("Создать первый пост") }
+                    }
+                }
+                itemsIndexed(feed, key = { _, post -> post.id }) { index, post ->
+                    FeedPostCard(
+                        post = post,
+                        active = listState.firstVisibleItemIndex == index,
+                        onOpenProfile = onOpenProfile,
+                    )
+                }
+                if (loading && feed.isNotEmpty()) item(key = "loading-more") {
+                    Box(Modifier.fillMaxWidth().padding(20.dp), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(Modifier.size(24.dp))
+                    }
+                }
+                if (!loading && feed.isNotEmpty()) item(key = "end-space") { Spacer(Modifier.height(48.dp)) }
+            }
         }
     }
-
     if (composing) PostComposer(onDismiss = { composing = false })
 }
 
-/** Один пост на весь экран: контент, оверлеи, реакции и просмотры. */
+/** One post card groups its author, content, poll and actions into a scannable unit. */
 @Composable
-private fun ShortsPost(post: Post, active: Boolean, onOpenProfile: (String) -> Unit) {
+private fun FeedPostCard(post: Post, active: Boolean, onOpenProfile: (String) -> Unit) {
     val repo = RyzikApp.instance.repo
     val users by repo.users.collectAsState()
-    val myId = repo.myId
     val author = users[post.authorId]
     val scope = rememberCoroutineScope()
-    var reacting by remember { mutableStateOf(false) }
-    var showViewers by remember { mutableStateOf(false) }
+    var menu by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
+    var showViewers by remember { mutableStateOf(false) }
+    var actionError by remember { mutableStateOf<String?>(null) }
+    val totalReactions = post.reactions.sumOf { it.count }
 
     LaunchedEffect(post.id) { repo.viewPost(post) }
-
     if (editing) EditPostDialog(post) { editing = false }
     if (deleting) DeletePostDialog(post) { deleting = false }
     if (showViewers) ViewersSheet(post.id) { showViewers = false }
 
-    Box(Modifier.fillMaxSize().background(Color.Black)) {
-        // Контент на весь экран; долгое нажатие — панель реакций.
-        Box(
-            Modifier
-                .fillMaxSize()
-                .pointerInput(post.id) { detectTapGestures(onLongPress = { reacting = true }) },
-            contentAlignment = Alignment.Center,
-        ) {
-            when (post.type) {
-                "photo" -> AsyncImage(
-                    repo.avatarUrl(post.fileId),
-                    null,
-                    Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Fit,
-                )
-                "video", "circle" -> ShortsVideo(repo.avatarUrl(post.fileId), active, post.type == "circle")
-                "poll" -> Box(Modifier.fillMaxSize().padding(horizontal = 24.dp), contentAlignment = Alignment.Center) {
-                    DarkTheme {
-                        PostPoll(
-                            poll = post.poll,
-                            myVote = post.pollVote,
-                            voteCounts = post.pollVoteCounts,
-                            onVote = { i -> scope.launch { repo.votePost(post.id, i) } },
-                            onUnvote = { scope.launch { repo.unvotePost(post.id) } },
-                        )
-                    }
-                }
-                else -> Box(Modifier.fillMaxSize().padding(horizontal = 24.dp), contentAlignment = Alignment.Center) {
-                    PostText(post.text, onOpenProfile, Color.White, MaterialTheme.typography.titleLarge)
-                }
-            }
-        }
-
-        // Затемнения сверху и снизу, чтобы текст читался поверх медиа.
-        Box(
-            Modifier
-                .align(Alignment.TopCenter)
-                .fillMaxWidth()
-                .height(110.dp)
-                .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.55f), Color.Transparent))),
-        )
-        Box(
-            Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .height(280.dp)
-                .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.78f)))),
-        )
-
-        // Нижний блок: автор, подпись, реакции.
-        Column(
-            Modifier
-                .align(Alignment.BottomStart)
-                .fillMaxWidth(0.80f)
-                .navigationBarsPadding()
-                .padding(start = 16.dp, end = 8.dp, bottom = 16.dp),
-        ) {
-            Row(
-                Modifier.clickable { onOpenProfile(post.authorId) },
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Avatar(author?.displayName ?: "…", author?.avatarFileId?.let { repo.avatarUrl(it) }, 36.dp)
-                Spacer(Modifier.width(10.dp))
-                Column {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Avatar(author?.displayName ?: "…", author?.avatarFileId?.let(repo::avatarUrl), 44.dp)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             author?.displayName ?: "…",
-                            color = Color.White,
+                            modifier = Modifier.clickable { onOpenProfile(post.authorId) },
                             style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
                         if (author?.verified == true) {
-                            Spacer(Modifier.width(3.dp))
-                            Icon(Icons.Rounded.Verified, null, Modifier.size(14.dp), tint = Color.White)
-                        }
-                        if (post.privacy == "contacts") {
-                            Spacer(Modifier.width(6.dp))
-                            Icon(Icons.Rounded.Contacts, "Только контакты", Modifier.size(14.dp), tint = Color.White.copy(alpha = 0.8f))
-                        }
-                    }
-                    val time = formatTime(post.createdAt) + if (post.editedAt != null) " · изм." else ""
-                    Text(time, color = Color.White.copy(alpha = 0.75f), style = MaterialTheme.typography.labelSmall)
-                }
-            }
-
-            // Подпись под фото/видео.
-            if (post.type != "text" && post.type != "poll" && post.text.isNotBlank()) {
-                Spacer(Modifier.height(8.dp))
-                PostText(post.text, onOpenProfile, Color.White)
-            }
-
-            // Панель реакций: появляется по долгому нажатию.
-            AnimatedVisibility(reacting) {
-                Row(
-                    Modifier.padding(top = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    REACTIONS.forEach { e ->
-                        val chosen = post.myReaction == e
-                        Text(
-                            e,
-                            fontSize = 22.sp,
-                            modifier = Modifier
-                                .clip(CircleShape)
-                                .background(if (chosen) Color.White.copy(alpha = 0.35f) else Color.White.copy(alpha = 0.16f))
-                                .clickable {
-                                    reacting = false
-                                    scope.launch { runCatching { repo.reactPost(post.id, if (chosen) null else e) } }
-                                }
-                                .padding(8.dp),
-                        )
-                    }
-                }
-            }
-
-            // Сводка реакций.
-            if (post.reactions.isNotEmpty()) {
-                Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    post.reactions.take(5).forEach { r ->
-                        val chosen = post.myReaction == r.emoji
-                        Row(
-                            Modifier
-                                .clip(RoundedCornerShape(16.dp))
-                                .background(if (chosen) Color.White.copy(alpha = 0.35f) else Color.White.copy(alpha = 0.16f))
-                                .clickable {
-                                    scope.launch { runCatching { repo.reactPost(post.id, if (chosen) null else r.emoji) } }
-                                }
-                                .padding(horizontal = 8.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(r.emoji, style = MaterialTheme.typography.labelMedium)
                             Spacer(Modifier.width(4.dp))
-                            Text(r.count.toString(), color = Color.White, style = MaterialTheme.typography.labelMedium)
+                            Icon(Icons.Rounded.Verified, "Проверенный профиль", Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
                         }
                     }
+                    Text(
+                        formatTime(post.createdAt) +
+                            (if (post.editedAt != null) " · изменено" else "") +
+                            (if (post.privacy == "contacts") " · только контакты" else ""),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
-            }
-        }
-
-        // Правый рельс: реакция, просмотры, меню автора.
-        Column(
-            Modifier
-                .align(Alignment.BottomEnd)
-                .navigationBarsPadding()
-                .padding(end = 10.dp, bottom = 24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(18.dp),
-        ) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.clickable { reacting = !reacting },
-            ) {
-                Text(post.myReaction ?: "❤️", fontSize = 26.sp)
-                val total = post.reactions.sumOf { it.count }
-                if (total > 0) Text(total.toString(), color = Color.White, style = MaterialTheme.typography.labelSmall)
-            }
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.clickable(enabled = post.authorId == myId) { showViewers = true },
-            ) {
-                Icon(Icons.Rounded.RemoveRedEye, null, Modifier.size(24.dp), tint = Color.White)
-                Text(post.views.toString(), color = Color.White, style = MaterialTheme.typography.labelSmall)
-            }
-            if (post.authorId == myId) {
-                var menu by remember { mutableStateOf(false) }
-                Box {
-                    IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, "Ещё", tint = Color.White) }
-                    DropdownMenu(menu, onDismissRequest = { menu = false }) {
-                        if (post.type != "poll") {
-                            DropdownMenuItem(
+                if (post.authorId == repo.myId) {
+                    Box {
+                        IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, "Действия с постом") }
+                        DropdownMenu(menu, onDismissRequest = { menu = false }) {
+                            if (post.type != "poll") DropdownMenuItem(
                                 text = { Text("Изменить") },
                                 leadingIcon = { Icon(Icons.Rounded.Edit, null) },
                                 onClick = { menu = false; editing = true },
                             )
+                            DropdownMenuItem(
+                                text = { Text("Удалить") },
+                                leadingIcon = { Icon(Icons.Rounded.Delete, null) },
+                                onClick = { menu = false; deleting = true },
+                            )
                         }
-                        DropdownMenuItem(
-                            text = { Text("Удалить") },
-                            leadingIcon = { Icon(Icons.Rounded.Delete, null) },
-                            onClick = { menu = false; deleting = true },
-                        )
                     }
                 }
             }
+
+            if (post.text.isNotBlank()) {
+                Spacer(Modifier.height(12.dp))
+                PostText(post.text, onOpenProfile)
+            }
+
+            when (post.type) {
+                "photo" -> {
+                    Spacer(Modifier.height(12.dp))
+                    AsyncImage(
+                        model = repo.avatarUrl(post.fileId),
+                        contentDescription = "Фото в публикации",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp).aspectRatio(0.9f)
+                            .clip(RoundedCornerShape(16.dp)),
+                    )
+                }
+                "video", "circle" -> {
+                    Spacer(Modifier.height(12.dp))
+                    Box(Modifier.fillMaxWidth().heightIn(max = 420.dp).aspectRatio(if (post.type == "circle") 1f else 0.78f)
+                        .clip(RoundedCornerShape(16.dp)).background(Color.Black), contentAlignment = Alignment.Center) {
+                        ShortsVideo(repo.avatarUrl(post.fileId), active, post.type == "circle")
+                    }
+                }
+                "poll" -> {
+                    Spacer(Modifier.height(12.dp))
+                    PostPoll(post)
+                }
+            }
+
+            Spacer(Modifier.height(12.dp))
+            Divider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+            Row(
+                Modifier.fillMaxWidth().padding(top = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                var reactionsMenu by remember { mutableStateOf(false) }
+                FilledTonalButton(onClick = {
+                    scope.launch {
+                        actionError = null
+                        runCatching { repo.reactPost(post.id, if (post.myReaction == "❤️") null else "❤️") }
+                            .onFailure { actionError = it.userMessage() }
+                    }
+                }) {
+                    Icon(Icons.Rounded.Favorite, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+                    Spacer(Modifier.width(6.dp))
+                    Text(post.myReaction ?: "Нравится")
+                    if (totalReactions > 0) {
+                        Spacer(Modifier.width(4.dp))
+                        Text(totalReactions.toString(), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                Box {
+                    IconButton(onClick = { reactionsMenu = true }) { Text("☺", fontSize = 20.sp) }
+                    DropdownMenu(reactionsMenu, onDismissRequest = { reactionsMenu = false }) {
+                        REACTIONS.forEach { emoji ->
+                            DropdownMenuItem(
+                                text = { Text(emoji, fontSize = 20.sp) },
+                                onClick = {
+                                    reactionsMenu = false
+                                    scope.launch {
+                                        actionError = null
+                                        runCatching { repo.reactPost(post.id, if (post.myReaction == emoji) null else emoji) }
+                                            .onFailure { actionError = it.userMessage() }
+                                    }
+                                },
+                            )
+                        }
+                    }
+                }
+                Spacer(Modifier.weight(1f))
+                if (post.authorId == repo.myId) {
+                    FilledTonalButton(onClick = { showViewers = true }) {
+                        Icon(Icons.Rounded.RemoveRedEye, "Просмотры", Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(post.views.toString())
+                    }
+                }
+            }
+            actionError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
         }
+    }
+}
+
+/** A single-choice poll. The server stores a vote and returns live counts to each viewer. */
+@Composable
+private fun PostPoll(post: Post) {
+    val poll = post.poll ?: return
+    val repo = RyzikApp.instance.repo
+    val scope = rememberCoroutineScope()
+    var busy by remember(post.id) { mutableStateOf(false) }
+    var error by remember(post.id) { mutableStateOf<String?>(null) }
+    val counts = poll.options.indices.map { post.pollVoteCounts.getOrElse(it) { 0 } }
+    val total = counts.sum()
+    val showResults = post.pollVote != null || post.authorId == repo.myId
+
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(16.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.HowToVote, null, tint = MaterialTheme.colorScheme.primary)
+            Spacer(Modifier.width(8.dp))
+            Text("Опрос", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(poll.question, style = MaterialTheme.typography.titleMedium)
+        Spacer(Modifier.height(8.dp))
+        poll.options.forEachIndexed { index, option ->
+            val votes = counts[index]
+            val selected = post.pollVote == index
+            val fraction = if (total == 0) 0f else votes.toFloat() / total
+            Row(
+                Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(12.dp))
+                    .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface)
+                    .selectable(
+                        selected = selected,
+                        enabled = !busy,
+                        role = androidx.compose.ui.semantics.Role.RadioButton,
+                        onClick = {
+                            busy = true
+                            error = null
+                            scope.launch {
+                                runCatching {
+                                    if (selected) repo.unvotePost(post.id) else repo.votePost(post.id, index)
+                                }
+                                    .onFailure { error = it.userMessage() }
+                                busy = false
+                            }
+                        },
+                    ).padding(horizontal = 8.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                RadioButton(selected = selected, onClick = null, enabled = !busy)
+                Spacer(Modifier.width(4.dp))
+                Column(Modifier.weight(1f).padding(vertical = 4.dp)) {
+                    Text(option, style = MaterialTheme.typography.bodyMedium)
+                    if (showResults) {
+                        Spacer(Modifier.height(6.dp))
+                        LinearProgressIndicator(
+                            progress = { fraction },
+                            modifier = Modifier.fillMaxWidth().height(5.dp).clip(CircleShape),
+                            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary,
+                            trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                        )
+                    }
+                }
+                if (showResults) {
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        if (total == 0) "0%" else "${(fraction * 100).toInt()}%",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+        if (busy) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 8.dp))
+        error?.let { Text(it, Modifier.padding(top = 8.dp), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+        Text(
+            if (total == 1) "1 голос" else if (total in 2..4) "$total голоса" else "$total голосов",
+            Modifier.padding(start = 4.dp, top = 8.dp),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
@@ -425,108 +463,6 @@ private fun ShortsVideo(url: String?, active: Boolean, circle: Boolean) {
 }
 
 /** Тёмное оформление для оверлеев поверх медиа. */
-@Composable
-private fun DarkTheme(content: @Composable () -> Unit) {
-    val scheme = MaterialTheme.colorScheme
-    MaterialTheme(
-        colorScheme = darkColorScheme(
-            primary = scheme.primary,
-            secondary = scheme.secondary,
-            tertiary = scheme.tertiary,
-        ),
-        typography = MaterialTheme.typography,
-        shapes = MaterialTheme.shapes,
-        content = content,
-    )
-}
-
-/** Текст поста: @упоминания подсвечиваются и открывают профиль. */
-@Composable
-private fun PostText(
-    text: String,
-    onOpenProfile: (String) -> Unit,
-    color: Color = Color.Unspecified,
-    style: TextStyle = MaterialTheme.typography.bodyLarge,
-) {
-    val repo = RyzikApp.instance.repo
-    val scope = rememberCoroutineScope()
-    val linkColor = MaterialTheme.colorScheme.primary
-    val annotated = buildAnnotatedString {
-        val regex = Regex("@\\w+")
-        var last = 0
-        for (m in regex.findAll(text)) {
-            append(text.substring(last, m.range.first))
-            val username = m.value.substring(1)
-            withLink(
-                LinkAnnotation.Clickable(username, TextLinkStyles(SpanStyle(color = linkColor, fontWeight = FontWeight.Medium))) {
-                    scope.launch {
-                        val user = runCatching { repo.searchUsers(username) }.getOrNull()
-                            ?.firstOrNull { it.username.equals(username, ignoreCase = true) }
-                        if (user != null) onOpenProfile(user.id)
-                    }
-                },
-            ) { append(m.value) }
-            last = m.range.last + 1
-        }
-        append(text.substring(last))
-    }
-    Text(annotated, style = style, color = color)
-}
-
-/** Опрос: вопрос, варианты с подсчётом голосов и возможность проголосовать. */
-@Composable
-private fun PostPoll(
-    poll: PollData?,
-    myVote: Int?,
-    voteCounts: List<Int>,
-    onVote: (Int) -> Unit,
-    onUnvote: () -> Unit,
-) {
-    if (poll == null) return
-    val total = voteCounts.sum()
-    Column {
-        Text(poll.question, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-        Spacer(Modifier.height(12.dp))
-        poll.options.forEachIndexed { index, option ->
-            val count = if (index < voteCounts.size) voteCounts[index] else 0
-            val selected = myVote == index
-            val percent = if (total > 0) (count * 100 / total) else 0
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .clickable(onClick = { if (selected) onUnvote() else onVote(index) })
-                    .padding(vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    option,
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(horizontal = 12.dp, vertical = 10.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant),
-                )
-                Row(
-                    Modifier.padding(end = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text("$count ($percent%)", style = MaterialTheme.typography.labelMedium)
-                    if (selected) {
-                        Text(
-                            "✓",
-                            style = MaterialTheme.typography.labelMedium,
-                            modifier = Modifier.padding(start = 4.dp),
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-/** Кто посмотрел: список видит только автор поста. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ViewersSheet(postId: String, onDismiss: () -> Unit) {

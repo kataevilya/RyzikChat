@@ -420,10 +420,9 @@ function migrate(db) {
     created_at INTEGER NOT NULL,
     PRIMARY KEY (post_id, user_id)
   )`);
-  // Голоса в опросах ленты: один голос пользователя на пост.
   db.exec(`CREATE TABLE IF NOT EXISTS post_poll_votes (
     post_id TEXT NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
-    user_id TEXT NOT NULL,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     option_index INTEGER NOT NULL,
     created_at INTEGER NOT NULL,
     PRIMARY KEY (post_id, user_id)
