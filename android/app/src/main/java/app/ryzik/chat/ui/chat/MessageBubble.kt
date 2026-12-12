@@ -56,8 +56,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -81,6 +83,7 @@ import app.ryzik.chat.data.MediaState
 import app.ryzik.chat.data.SendStatus
 import app.ryzik.chat.data.UiMessage
 import app.ryzik.chat.data.User
+import app.ryzik.chat.data.userMessage
 import app.ryzik.chat.ui.components.formatDuration
 import app.ryzik.chat.ui.components.formatSize
 import app.ryzik.chat.ui.components.formatTime
