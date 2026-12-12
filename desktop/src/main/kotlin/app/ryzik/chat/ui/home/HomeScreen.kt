@@ -1,15 +1,9 @@
 package app.ryzik.chat.ui.home
 
 
+import app.ryzik.chat.ui.theme.liquidGlassDecoration
 import com.kashif_e.backdrop.backdrops.rememberLayerBackdrop
 import com.kashif_e.backdrop.backdrops.layerBackdrop
-import com.kashif_e.backdrop.drawBackdrop
-import com.kashif_e.backdrop.effects.blur
-import com.kashif_e.backdrop.effects.lens
-import com.kashif_e.backdrop.effects.vibrancy
-import com.kashif_e.backdrop.shadow.Shadow
-import com.kashif_e.backdrop.shadow.InnerShadow
-import com.kashif_e.backdrop.highlight.Highlight
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.offset
@@ -110,19 +104,8 @@ fun HomeScreen(tab: HomeTab, onTab: (HomeTab) -> Unit, content: @Composable (Hom
         Box(Modifier.fillMaxSize().then(if (settings.liquidGlass) Modifier.layerBackdrop(backdrop) else Modifier)) {
             AnimatedContent(tab, label = "tab", transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(120)) }) { t -> content(t) }
         }
-        val tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.18f)
-        val glassModifier = if (settings.liquidGlass) Modifier.drawBackdrop(
-            backdrop = backdrop,
-            shape = { RoundedCornerShape(32.dp) },
-            effects = {
-                vibrancy()
-                blur(3.dp.toPx())
-                lens(24.dp.toPx(), 32.dp.toPx())
-            },
-            highlight = { Highlight.Default },
-            shadow = { Shadow(radius = 12.dp, color = androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.18f)) },
-            innerShadow = { InnerShadow(radius = 4.dp, alpha = 0.35f) },
-            onDrawSurface = { drawRect(tint) },
+        val glassModifier = if (settings.liquidGlass) liquidGlassDecoration(
+            Modifier, backdrop, RoundedCornerShape(32.dp),
         ) else Modifier
         Box(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(8.dp)
             .offset { IntOffset(x.coerceIn(-maxX, maxX).roundToInt(), y.coerceIn(minY, 0f).roundToInt()) }
@@ -138,7 +121,7 @@ fun HomeScreen(tab: HomeTab, onTab: (HomeTab) -> Unit, content: @Composable (Hom
                 modifier = glassModifier,
                 shape = RoundedCornerShape(32.dp),
                 color = if (settings.liquidGlass) androidx.compose.ui.graphics.Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh,
-                shadowElevation = 8.dp,
+                shadowElevation = if (settings.liquidGlass) 0.dp else 8.dp,
             ) {
                 Row(Modifier.padding(6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                     HomeTab.entries.forEach { t -> TabItem(t, t == tab, if (t == HomeTab.Chats) unread else 0, settings.liquidGlass) { onTab(t) } }

@@ -6,6 +6,13 @@ import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.ChatBubble
 import androidx.compose.material.icons.rounded.SearchOff
 import app.ryzik.chat.ui.theme.GlassSurface as Surface
+import app.ryzik.chat.ui.theme.LocalChatBackdrop
+import app.ryzik.chat.ui.theme.homeGlassPanel
+import app.ryzik.chat.ui.theme.WallpaperBackground
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.graphics.Color
+import com.kashif_e.backdrop.backdrops.rememberLayerBackdrop
+import com.kashif_e.backdrop.backdrops.layerBackdrop
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.rememberSwipeToDismissBoxState
@@ -230,7 +237,16 @@ fun ChatListScreen(
             }
     }
 
+    val homeBackdrop = rememberLayerBackdrop()
+    val glassEnabled = settings?.liquidGlass == true && android.os.Build.VERSION.SDK_INT >= 31
+    Box(Modifier.fillMaxSize()) {
+        if (glassEnabled) {
+            // Only wallpaper is sampled: cards never capture themselves or each other.
+            WallpaperBackground(settings?.wallpaper ?: 0, Modifier.fillMaxSize().layerBackdrop(homeBackdrop))
+        }
+        CompositionLocalProvider(LocalChatBackdrop provides if (glassEnabled) homeBackdrop else null) {
     Scaffold(
+        containerColor = if (glassEnabled) Color.Transparent else MaterialTheme.colorScheme.background,
         topBar = {
             Column(Modifier.statusBarsPadding()) {
                 Row(
@@ -288,7 +304,7 @@ fun ChatListScreen(
                                 f.title,
                                 style = MaterialTheme.typography.labelLarge,
                                 color = fg,
-                                modifier = Modifier.clip(CircleShape).background(bg).clickable { filter = f }.padding(horizontal = 16.dp, vertical = 9.dp),
+                                modifier = Modifier.then(if (sel) Modifier.background(bg, CircleShape) else homeGlassPanel(Modifier, CircleShape, bg)).clip(CircleShape).clickable { filter = f }.padding(horizontal = 16.dp, vertical = 9.dp),
                             )
                         }
                     }
@@ -317,7 +333,7 @@ fun ChatListScreen(
                     item(key = "archive") {
                         Row(
                             Modifier.animateItem().padding(horizontal = 12.dp, vertical = 4.dp).fillMaxWidth()
-                                .clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.surfaceContainer)
+                                .then(homeGlassPanel(Modifier, RoundedCornerShape(24.dp), MaterialTheme.colorScheme.surfaceContainer))
                                 .combinedClickable(onClick = { showArchive = true }).padding(12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
@@ -352,7 +368,7 @@ fun ChatListScreen(
                         compact = settings?.compactList == true,
                         avatarUrl = repo.avatarUrl(if (chat.type == "direct") repo.peerOf(chat)?.avatarFileId else chat.avatarFileId),
                         modifier = Modifier
-                            .background(if (chat.pinned) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surfaceContainer)
+                            .then(homeGlassPanel(Modifier, RoundedCornerShape(24.dp), if (chat.pinned) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surfaceContainer))
                             .combinedClickable(onClick = { onOpenChat(chat.id) }, onLongClick = { menuChat = chat }),
                     )
                     }
@@ -421,6 +437,9 @@ fun ChatListScreen(
                 }
             }
         }
+    }
+
+        } // Glass-enabled home controls
     }
 
     var deleting by remember { mutableStateOf<Chat?>(null) }
@@ -719,8 +738,9 @@ private fun SpeedDial(open: Boolean, expanded: Boolean, onToggle: () -> Unit, it
 fun RoundButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, primary: Boolean = false, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     Box(
-        Modifier.size(44.dp).clip(CircleShape)
-            .background(if (primary) scheme.primary else scheme.surfaceContainerHigh)
+        Modifier.size(44.dp)
+            .then(if (primary) Modifier.background(scheme.primary, CircleShape) else homeGlassPanel(Modifier, CircleShape, scheme.surfaceContainerHigh))
+            .clip(CircleShape)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) { Icon(icon, label, tint = if (primary) scheme.onPrimary else scheme.onSurface) }
@@ -737,7 +757,7 @@ fun SearchPill(
 ) {
     val scheme = MaterialTheme.colorScheme
     Row(
-        modifier.height(44.dp).clip(CircleShape).background(scheme.surfaceContainerHigh).padding(horizontal = 14.dp),
+        homeGlassPanel(modifier, CircleShape, scheme.surfaceContainerHigh).height(44.dp).padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(Icons.Rounded.Search, null, Modifier.size(20.dp), tint = scheme.onSurfaceVariant)

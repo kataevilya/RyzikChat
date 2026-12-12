@@ -133,7 +133,6 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.SmallFloatingActionButton
 import app.ryzik.chat.ui.theme.ChatGlassSurface as Surface
 import app.ryzik.chat.ui.theme.LocalChatBackdrop
-import app.ryzik.chat.ui.theme.LocalChatScrolling
 import androidx.compose.runtime.CompositionLocalProvider
 import com.kashif_e.backdrop.backdrops.rememberLayerBackdrop
 import com.kashif_e.backdrop.backdrops.layerBackdrop
@@ -406,7 +405,6 @@ fun ChatScreen(
     val chatBackdrop = rememberLayerBackdrop()
     CompositionLocalProvider(
         LocalChatBackdrop provides if (settings.liquidGlass) chatBackdrop else null,
-        LocalChatScrolling provides listState.isScrollInProgress,
     ) {
         Box(Modifier.fillMaxSize()) {
             Box(Modifier.fillMaxSize().then(if (settings.liquidGlass) Modifier.layerBackdrop(chatBackdrop) else Modifier)) {
