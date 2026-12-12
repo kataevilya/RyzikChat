@@ -1,7 +1,5 @@
 package app.ryzik.chat.ui.settings
 
-import app.ryzik.chat.ui.theme.LocalLiquidGlass
-
 import androidx.compose.material.icons.rounded.DeleteForever
 import androidx.compose.material.icons.rounded.AlternateEmail
 import androidx.compose.material.icons.rounded.Bolt
@@ -85,7 +83,7 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
-import androidx.compose.material3.Surface
+import app.ryzik.chat.ui.theme.GlassSurface as Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -202,7 +200,6 @@ fun SettingsScreen(
         it.title.contains(query.trim(), ignoreCase = true) || it.subtitle.contains(query.trim(), ignoreCase = true)
     }
 
-    androidx.compose.runtime.CompositionLocalProvider(LocalLiquidGlass provides false) {
     Scaffold { padding ->
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 104.dp)) {
             item(key = "head") {
@@ -408,7 +405,6 @@ fun SettingsScreen(
             dismissButton = { TextButton(onClick = { confirmLogout = false }) { Text("Отмена") } },
         )
     }
-    }
 }
 
 /** Точка «есть новая версия» у пункта «Обновления». */
@@ -437,7 +433,6 @@ fun SettingsSectionScreen(section: SettingsSection, onBack: () -> Unit, onOpenTe
         scope.launch { app.prefs.update(block) }
     }
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-    androidx.compose.runtime.CompositionLocalProvider(LocalLiquidGlass provides false) {
     Scaffold(
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
         topBar = {
@@ -464,7 +459,6 @@ fun SettingsSectionScreen(section: SettingsSection, onBack: () -> Unit, onOpenTe
             Spacer(Modifier.height(32.dp))
         }
     }
-    }
 }
 
 @Composable
@@ -486,6 +480,9 @@ private fun SwitchRow(title: String, subtitle: String? = null, checked: Boolean,
 private fun AppearanceSettings(s: AppSettings, update: ((AppSettings) -> AppSettings) -> Unit, onOpenPremium: () -> Unit) {
     val auth by RyzikApp.instance.repo.auth.collectAsState()
     val premium = (auth as? AuthState.LoggedIn)?.me?.isPremium == true
+    Header("Нижняя панель")
+    SwitchRow("Liquid Glass", "Включить стекло только на нижней панели. Выключите, чтобы вернуть обычную панель", s.liquidGlass) { v -> update { it.copy(liquidGlass = v) } }
+    Text("Чтобы переместить панель, удерживайте её и потяните. Экраны приложения остаются обычными.", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 28.dp, vertical = 6.dp))
     Header("Тема")
     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
         ThemeMode.entries.forEachIndexed { i, m ->
@@ -600,7 +597,6 @@ private fun AppearanceSettings(s: AppSettings, update: ((AppSettings) -> AppSett
         }
     }
     SwitchRow("Компактный список чатов", null, s.compactList) { v -> update { it.copy(compactList = v) } }
-    SwitchRow("Liquid Glass", "Стеклянные панели в стиле iOS. По умолчанию выключено", s.liquidGlass) { v -> update { it.copy(liquidGlass = v) } }
     SwitchRow("Анимации", "Пружинки, появление сообщений и прочая красота", s.animations) { v -> update { it.copy(animations = v) } }
 }
 
