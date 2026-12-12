@@ -753,6 +753,11 @@ class ChatRepository(private val context: Context, val prefs: Prefs) {
         _feed.value = _feed.value.map { if (it.id == p.id) p else it }
     }
 
+    suspend fun votePost(id: String, optionIndex: Int) {
+        val p = api.votePost(id, optionIndex)
+        _feed.value = _feed.value.map { if (it.id == p.id) p else it }
+    }
+
     /** Просмотр поста: на сервере в фоне, счётчик обновляется из ответа. */
     fun viewPost(post: Post) {
         if (post.authorId == myId || !viewedPosts.add(post.id)) return

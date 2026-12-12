@@ -2767,6 +2767,8 @@ export function createApp({ db, dataDir, hub, adminUsernames = [], updateSource 
   const postRow = db.prepare('SELECT * FROM posts WHERE id = ?');
   const postReactionsStmt = db.prepare('SELECT emoji, COUNT(*) AS n FROM post_reactions WHERE post_id = ? GROUP BY emoji');
   const postMyReactionStmt = db.prepare('SELECT emoji FROM post_reactions WHERE post_id = ? AND user_id = ?');
+  const pollVotesStmt = db.prepare('SELECT option_index, COUNT(*) AS n FROM post_poll_votes WHERE post_id = ? GROUP BY option_index');
+  const pollMyVoteStmt = db.prepare('SELECT option_index FROM post_poll_votes WHERE post_id = ? AND user_id = ?');
   const postViewsStmt = db.prepare('SELECT COUNT(*) AS n FROM post_views WHERE message_id = ?');
   const allUserIdsStmt = db.prepare('SELECT id FROM users');
 
@@ -2780,13 +2782,22 @@ export function createApp({ db, dataDir, hub, adminUsernames = [], updateSource 
 
   /** Пост глазами зрителя: сводка реакций, моя реакция, просмотры. */
   function postView(row, viewerId) {
+    const poll = row.poll ? JSON.parse(row.poll) : null;
+    if (poll) {
+      const counts = Array(poll.options.length).fill(0);
+      for (const vote of pollVotesStmt.all(row.id)) {
+        if (vote.option_index >= 0 && vote.option_index < counts.length) counts[vote.option_index] = vote.n;
+      }
+      poll.votes = counts;
+      poll.myVote = pollMyVoteStmt.get(row.id, viewerId)?.option_index ?? null;
+    }
     return {
       id: row.id,
       authorId: row.author_id,
       type: row.type,
       text: row.text,
       fileId: row.file_id ?? null,
-      poll: row.poll ? JSON.parse(row.poll) : null,
+      poll,
       privacy: row.privacy,
       createdAt: row.created_at,
       editedAt: row.edited_at ?? null,
@@ -2891,6 +2902,22 @@ export function createApp({ db, dataDir, hub, adminUsernames = [], updateSource 
     }
     const updated = postRow.get(row.id);
     broadcastPost(updated, 'post.reaction');
+    res.json(postView(updated, req.userId));
+  });
+
+  app.put('/api/posts/:id/vote', (req, res) => {
+    const row = requirePost(req.params.id, req.userId);
+    if (row.type !== 'poll') throw new HttpError(400, 'not_a_poll', 'Это не опрос');
+    const poll = JSON.parse(row.poll);
+    const optionIndex = req.body?.optionIndex;
+    if (!Number.isInteger(optionIndex) || optionIndex < 0 || optionIndex >= poll.options.length) {
+      throw new HttpError(400, 'bad_vote', 'Выбери один из вариантов ответа');
+    }
+    db.prepare(`INSERT INTO post_poll_votes (post_id, user_id, option_index, created_at) VALUES (?, ?, ?, ?)
+      ON CONFLICT(post_id, user_id) DO UPDATE SET option_index = excluded.option_index, created_at = excluded.created_at`)
+      .run(row.id, req.userId, optionIndex, now());
+    const updated = postRow.get(row.id);
+    broadcastPost(updated, 'post.updated');
     res.json(postView(updated, req.userId));
   });
 

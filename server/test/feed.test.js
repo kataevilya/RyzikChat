@@ -60,13 +60,16 @@ test('лента: создание, приватность, реакции, пр
   assert.equal(secret.status, 201);
   const poll = await api('POST', '/api/posts', { type: 'poll', poll: { question: 'Который час?', options: ['День', 'Ночь'] } }, alice);
   assert.equal(poll.status, 201);
-  assert.deepEqual(poll.body.poll, { question: 'Который час?', options: ['День', 'Ночь'] });
+  assert.deepEqual(poll.body.poll, { question: 'Который час?', options: ['День', 'Ночь'], votes: [0, 0], myVote: null });
 
   await new Promise((r) => setTimeout(r, 100));
   let feed = (await api('GET', '/api/feed', null, bob)).body;
   assert.equal(feed.posts.length, 2, 'contacts-пост бобу не виден');
   assert.ok(feed.posts.some((p) => p.text === 'привет'));
   assert.ok(feed.posts.some((p) => p.poll?.question === 'Который час?'));
+  const pollForBob = feed.posts.find((p) => p.id === poll.body.id);
+  assert.deepEqual(pollForBob.poll.votes, [0, 0]);
+  assert.equal(pollForBob.poll.myVote, null);
   assert.equal(feed.hasMore, false);
   assert.equal(events.filter((e) => e.type === 'post.new').length, 2, 'боб получил только видимые посты');
 
@@ -74,6 +77,24 @@ test('лента: создание, приватность, реакции, пр
   await api('PUT', `/api/contacts/${b.body.user.id}`, null, alice);
   feed = (await api('GET', '/api/feed', null, bob)).body;
   assert.equal(feed.posts.length, 3);
+
+  // A poll stores one current choice per user and sends updated counts to viewers.
+  assert.equal((await api('PUT', `/api/posts/${post.body.id}/vote`, { optionIndex: 0 }, bob)).status, 400, 'regular posts are not polls');
+  assert.equal((await api('PUT', `/api/posts/${poll.body.id}/vote`, { optionIndex: 2 }, bob)).status, 400, 'out-of-range option');
+  assert.equal((await api('PUT', `/api/posts/${poll.body.id}/vote`, { optionIndex: 0 }, bob)).status, 200);
+  let voted = (await api('GET', '/api/feed', null, bob)).body.posts.find((p) => p.id === poll.body.id);
+  assert.deepEqual(voted.poll.votes, [1, 0]);
+  assert.equal(voted.poll.myVote, 0);
+  assert.equal((await api('PUT', `/api/posts/${poll.body.id}/vote`, { optionIndex: 0 }, bob)).status, 200, 'repeated votes update the existing choice');
+  assert.equal((await api('PUT', `/api/posts/${poll.body.id}/vote`, { optionIndex: 1 }, alice)).status, 200);
+  voted = (await api('GET', '/api/feed', null, bob)).body.posts.find((p) => p.id === poll.body.id);
+  assert.deepEqual(voted.poll.votes, [1, 1]);
+  assert.equal(voted.poll.myVote, 0, 'another person voting does not replace my selection');
+  const pollForAlice = (await api('GET', '/api/feed', null, alice)).body.posts.find((p) => p.id === poll.body.id);
+  assert.deepEqual(pollForAlice.poll.votes, [1, 1]);
+  assert.equal(pollForAlice.poll.myVote, 1);
+  const privatePoll = await api('POST', '/api/posts', { type: 'poll', privacy: 'contacts', poll: { question: 'Secret?', options: ['yes', 'no'] } }, alice);
+  assert.equal((await api('PUT', `/api/posts/${privatePoll.body.id}/vote`, { optionIndex: 0 }, bob)).status, 404, 'hidden poll cannot be voted on');
 
   // Реакции: своя, чужая, снятие.
   const r1 = await api('PUT', `/api/posts/${post.body.id}/reaction`, { emoji: '❤️' }, bob);

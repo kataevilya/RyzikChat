@@ -3044,6 +3044,54 @@
         ]
       }
     },
+    "/api/posts/{id}/vote": {
+      "put": {
+        "tags": [
+          "Лента"
+        ],
+        "summary": "Проголосовать в опросе или изменить свой вариант",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "optionIndex"
+                ],
+                "properties": {
+                  "optionIndex": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated poll and vote totals"
+          },
+          "400": {
+            "description": "Invalid option or post is not a poll"
+          },
+          "404": {
+            "description": "Post is not visible to the current user"
+          }
+        }
+      }
+    },
     "/api/posts/{id}/view": {
       "post": {
         "tags": [
