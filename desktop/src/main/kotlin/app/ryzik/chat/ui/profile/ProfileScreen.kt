@@ -65,7 +65,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.ui.draw.clip
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card as ElevatedCard
+import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -541,7 +541,7 @@ private fun ProfileMusicRow(music: app.ryzik.chat.data.ProfileMusic, modifier: M
     var loading by remember(music.fileId) { mutableStateOf(false) }
     val mine = current == id
     DisposableEffect(id) { onDispose { if (app.ryzik.chat.ui.chat.InlinePlayer.current.value == id) app.ryzik.chat.ui.chat.InlinePlayer.stop() } }
-    Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = modifier.fillMaxWidth()) {
+    Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = modifier.fillMaxWidth()) {
         Row(Modifier.padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             FilledIconButton(onClick = {
                 if (loading) return@FilledIconButton
@@ -573,7 +573,7 @@ private fun ProfileMusicRow(music: app.ryzik.chat.data.ProfileMusic, modifier: M
 @Composable
 private fun FeaturedChannelCard(fc: app.ryzik.chat.data.FeaturedChannel, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val repo = RyzikApp.instance.repo
-    Surface(onClick = onClick, shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = modifier.fillMaxWidth()) {
+    Surface(onClick = onClick, shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = modifier.fillMaxWidth()) {
         Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
             Avatar(fc.title, repo.avatarUrl(fc.avatarFileId), 44.dp)
             Spacer(Modifier.width(12.dp))
@@ -604,8 +604,8 @@ private fun ProfileAction(
     val color = if (danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
     androidx.compose.material3.Surface(
         onClick = onClick,
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = modifier,
     ) {
         Column(Modifier.padding(vertical = 12.dp, horizontal = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {

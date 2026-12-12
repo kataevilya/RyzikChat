@@ -49,8 +49,8 @@ object SettingsColors {
 /** Цветной круг с белой иконкой. */
 @Composable
 fun RoundIcon(icon: ImageVector, color: Color, size: Dp = 40.dp) {
-    Box(Modifier.size(size).clip(RoundedCornerShape(12.dp)).background(if (color == MaterialTheme.colorScheme.error) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.secondaryContainer), contentAlignment = Alignment.Center) {
-        Icon(icon, null, tint = if (color == MaterialTheme.colorScheme.error) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.size(size * 0.55f))
+    Box(Modifier.size(size).clip(CircleShape).background(color), contentAlignment = Alignment.Center) {
+        Icon(icon, null, tint = Color.White, modifier = Modifier.size(size * 0.55f))
     }
 }
 
@@ -67,9 +67,9 @@ internal fun ListItem(
     trailingContent: (@Composable () -> Unit)? = null,
 ) {
     Surface(
-        shape = RoundedCornerShape(0.dp),
-        color = MaterialTheme.colorScheme.surface,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+        shape = RoundedCornerShape(22.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
     ) {
         androidx.compose.material3.ListItem(
             headlineContent = headlineContent,
@@ -86,9 +86,9 @@ internal fun ListItem(
 @Composable
 fun SettingsCard(icon: ImageVector, color: Color, title: String, subtitle: String?, onClick: () -> Unit, trailing: (@Composable () -> Unit)? = null) {
     Surface(
-        shape = RoundedCornerShape(0.dp),
-        color = MaterialTheme.colorScheme.surface,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
     ) {
         Row(
             Modifier.clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 14.dp),
@@ -111,8 +111,8 @@ fun SettingsCard(icon: ImageVector, color: Color, title: String, subtitle: Strin
 /** Квадратная плитка для сетки 2×N на главном экране настроек. */
 @Composable
 fun SettingsTile(icon: ImageVector, color: Color, title: String, subtitle: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surface, modifier = modifier) {
-        Column(Modifier.clickable(onClick = onClick).padding(16.dp)) {
+    Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainer, modifier = modifier) {
+        Column(Modifier.clickable(onClick = onClick).padding(16.dp).height(112.dp)) {
             RoundIcon(icon, color, 44.dp)
             Spacer(Modifier.weight(1f))
             Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)

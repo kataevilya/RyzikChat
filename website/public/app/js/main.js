@@ -48,7 +48,7 @@ function renderLayout() {
   const listPane = h('div.pane-list');
   const mainPane = h('div.pane-main');
   const tabContent = h('div.tab-content');
-  const bar = h('nav.tabbar', { 'aria-label': 'Основная навигация' });
+  const bar = h('nav.tabbar');
   listPane.append(tabContent, h('div.tabbar-wrap', null, bar));
   layout = { root: h('div.layout', null, listPane, mainPane), listPane, mainPane, tabContent, bar };
   app.append(layout.root);
@@ -70,8 +70,6 @@ function renderTabBar() {
   }
   for (const b of layout.bar.children) {
     b.classList.toggle('on', b.dataset.tab === currentTab);
-    if (b.dataset.tab === currentTab) b.setAttribute('aria-current', 'page');
-    else b.removeAttribute('aria-current');
     if (b.dataset.tab !== 'chats') continue;
     const text = unread ? (unread > 99 ? '99+' : String(unread)) : '';
     let badge = b.querySelector('.badge');

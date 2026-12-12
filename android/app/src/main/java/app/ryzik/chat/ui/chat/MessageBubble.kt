@@ -144,7 +144,7 @@ fun MessageBubble(
     val shape = if (mine) RoundedCornerShape(r, if (firstInGroup) r else small, if (lastInGroup) small else small, r)
     else RoundedCornerShape(if (firstInGroup) r else small, r, r, if (lastInGroup) small else small)
 
-    val bubbleColor = if (mine) scheme.primaryContainer else scheme.surfaceContainerLow
+    val bubbleColor = if (mine) scheme.primaryContainer else scheme.surfaceContainerHigh
     val onBubble = if (mine) scheme.onPrimaryContainer else scheme.onSurface
     val maxWidth = (LocalConfiguration.current.screenWidthDp * 0.78f).dp
 

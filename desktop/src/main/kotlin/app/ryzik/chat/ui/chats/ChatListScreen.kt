@@ -77,9 +77,6 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.foundation.layout.statusBarsPadding
 import app.ryzik.chat.ui.components.AvatarShape
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.ListItemDefaults
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -250,36 +247,22 @@ fun ChatListScreen(
     Scaffold(
         containerColor = homeColors.background,
         contentColor = homeColors.onBackground,
-        floatingActionButton = {
-            Box {
-                ExtendedFloatingActionButton(
-                    onClick = { fabOpen = true },
-                    icon = { Icon(Icons.Rounded.Edit, null) },
-                    text = { Text("Написать") },
-                    containerColor = homeColors.primaryContainer,
-                    contentColor = homeColors.onPrimaryContainer,
-                )
-                DropdownMenu(fabOpen, onDismissRequest = { fabOpen = false }) {
-                    DropdownMenuItem(text = { Text("Новый чат") }, leadingIcon = { Icon(Icons.Rounded.Person, null) }, onClick = { fabOpen = false; onNewChat() })
-                    DropdownMenuItem(text = { Text("Новая группа") }, leadingIcon = { Icon(Icons.Rounded.Group, null) }, onClick = { fabOpen = false; onNewGroup() })
-                    DropdownMenuItem(text = { Text("Новый канал") }, leadingIcon = { Icon(Icons.Rounded.Campaign, null) }, onClick = { fabOpen = false; onNewChannel() })
-                }
-            }
-        },
         topBar = {
-            Column(Modifier.background(homeColors.surface).statusBarsPadding()) {
-                TopAppBar(
-                    windowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
-                    title = { Text(if (showArchive) "Архив" else "Чаты", style = MaterialTheme.typography.headlineMedium) },
-                    colors = TopAppBarDefaults.topAppBarColors(containerColor = homeColors.surface),
-                )
+            Column(Modifier.statusBarsPadding()) {
                 Row(
                     Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     AnimatedContent(searching || showArchive, label = "lead") { back ->
                         if (back) RoundButton(Icons.AutoMirrored.Rounded.ArrowBack, "Назад") { searching = false; query = ""; showArchive = false }
-
+                        else Box {
+                            RoundButton(Icons.Rounded.Add, "Создать", primary = true) { fabOpen = true }
+                            DropdownMenu(fabOpen, onDismissRequest = { fabOpen = false }, shape = RoundedCornerShape(20.dp)) {
+                                DropdownMenuItem(text = { Text("Новый чат") }, leadingIcon = { Icon(Icons.Rounded.Person, null) }, onClick = { fabOpen = false; onNewChat() })
+                                DropdownMenuItem(text = { Text("Новая группа") }, leadingIcon = { Icon(Icons.Rounded.Group, null) }, onClick = { fabOpen = false; onNewGroup() })
+                                DropdownMenuItem(text = { Text("Новый канал") }, leadingIcon = { Icon(Icons.Rounded.Campaign, null) }, onClick = { fabOpen = false; onNewChannel() })
+                            }
+                        }
                     }
                     Spacer(Modifier.width(10.dp))
                     SearchPill(
@@ -290,7 +273,7 @@ fun ChatListScreen(
                         modifier = Modifier.weight(1f),
                     )
                     Spacer(Modifier.width(10.dp))
-                    IconButton(onClick = onOpenSettings, modifier = Modifier.size(48.dp).semantics { contentDescription = "Профиль и настройки" }) {
+                    Box(Modifier.clip(AvatarShape).clickable(onClick = onOpenSettings)) {
                         Avatar(me?.displayName ?: "?", repo.avatarUrl(me?.avatarFileId), 44.dp)
                     }
                 }
@@ -323,11 +306,14 @@ fun ChatListScreen(
                         modifier = Modifier.padding(vertical = 6.dp),
                     ) {
                         items(Filter.entries) { f ->
-                            FilterChip(
-                                selected = filter == f,
-                                onClick = { filter = f },
-                                label = { Text(f.title) },
-                                leadingIcon = if (filter == f) ({ Icon(Icons.Rounded.Done, null, Modifier.size(18.dp)) }) else null,
+                            val sel = filter == f
+                            val bg by androidx.compose.animation.animateColorAsState(if (sel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh, label = "chip")
+                            val fg by androidx.compose.animation.animateColorAsState(if (sel) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant, label = "chipFg")
+                            Text(
+                                f.title,
+                                style = MaterialTheme.typography.labelLarge,
+                                color = if (glassEnabled && sel) MaterialTheme.colorScheme.primary else fg,
+                                modifier = Modifier.then(if (sel && !glassEnabled) Modifier.background(bg, CircleShape) else homeGlassPanel(Modifier, CircleShape, bg)).clip(CircleShape).clickable { filter = f }.padding(horizontal = 16.dp, vertical = 9.dp),
                             )
                         }
                     }
@@ -339,7 +325,8 @@ fun ChatListScreen(
         PullToRefreshBox(
             isRefreshing = loading,
             onRefresh = { scope.launch { repo.refreshChats() } },
-            // The list supplies content for optional glass controls only.
+            // Capture only the list; floating header controls must not sample themselves.
+            // Content continues behind the transparent header in either mode.
             modifier = Modifier.fillMaxSize()
                 .then(if (glassEnabled) Modifier.layerBackdrop(homeBackdrop) else Modifier)
                 .background(homeColors.background),
@@ -382,7 +369,7 @@ fun ChatListScreen(
                         enabled = chat.type != "saved" && !chat.isService,
                         archived = chat.archived,
                         onSwiped = { scope.launch { runCatching { repo.setArchived(chat.id, !chat.archived) } } },
-                        modifier = Modifier.animateItem().padding(horizontal = 8.dp).clip(RoundedCornerShape(12.dp)),
+                        modifier = Modifier.animateItem().padding(horizontal = 12.dp, vertical = 4.dp).clip(RoundedCornerShape(24.dp)),
                     ) {
                     ChatRow(
                         chat = chat,
@@ -394,7 +381,7 @@ fun ChatListScreen(
                         compact = settings?.compactList == true,
                         avatarUrl = repo.avatarUrl(if (chat.type == "direct") repo.peerOf(chat)?.avatarFileId else chat.avatarFileId),
                         modifier = Modifier
-                            .background(if (chat.pinned) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.colorScheme.surface)
+                            .background(if (chat.pinned) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surfaceContainer)
                             .combinedClickable(onClick = { onOpenChat(chat.id) }, onLongClick = { menuChat = chat }),
                     )
                     }
@@ -601,7 +588,7 @@ private fun ChatRow(
     Row(
         modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = if (compact) 10.dp else 16.dp),
+            .padding(horizontal = 12.dp, vertical = if (compact) 8.dp else 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Avatar(title, avatarUrl, avatarSize, online = peer?.online == true, saved = chat.type == "saved", service = chat.isService)
@@ -627,8 +614,11 @@ private fun ChatRow(
                 Text(
                     formatListTime(chat.lastMessage?.createdAt ?: chat.createdAt),
                     style = MaterialTheme.typography.labelSmall,
-                    color = if (chat.unread > 0) scheme.primary else scheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 8.dp),
+                    color = if (chat.unread > 0) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(if (chat.unread > 0) scheme.primaryContainer else scheme.surfaceContainerHighest)
+                        .padding(horizontal = 8.dp, vertical = 3.dp),
                 )
             }
             Spacer(Modifier.height(2.dp))
@@ -684,12 +674,12 @@ private fun UnreadBadge(count: Int, muted: Boolean) {
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .defaultMinSize(minWidth = 24.dp, minHeight = 24.dp)
             .clip(CircleShape)
-            .background(if (muted) scheme.secondaryContainer else scheme.primary)
+            .background(if (muted) scheme.outline else scheme.primary)
             .padding(horizontal = 6.dp),
         contentAlignment = Alignment.Center,
     ) {
         AnimatedContent(count, label = "count") { c ->
-            Text(if (c > 999) "999+" else c.coerceAtLeast(1).toString(), style = MaterialTheme.typography.labelSmall, color = if (muted) scheme.onSecondaryContainer else scheme.onPrimary)
+            Text(if (c > 999) "999+" else c.coerceAtLeast(1).toString(), style = MaterialTheme.typography.labelSmall, color = scheme.onPrimary)
         }
     }
 }
@@ -700,7 +690,7 @@ private fun EmptyState(searching: Boolean, modifier: Modifier) {
         EmptyIcon(if (searching) Icons.Rounded.SearchOff else Icons.Rounded.ChatBubble)
         Spacer(Modifier.height(12.dp))
         Text(
-            if (searching) "Ничего не нашлось" else "Пока нет переписок. Нажмите «Написать», чтобы начать чат, создать группу или канал.",
+            if (searching) "Ничего не нашлось" else "Здесь пока пусто. Нажмите на карандаш в углу, чтобы написать другу, создать группу или канал.",
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -756,14 +746,21 @@ private fun SpeedDial(open: Boolean, expanded: Boolean, onToggle: () -> Unit, it
 }
 
 
-/** Standard icon action; a label is always exposed to accessibility services. */
+/** Круглая кнопка с иконкой для верхней строки. */
 @Composable
 fun RoundButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, primary: Boolean = false, onClick: () -> Unit) {
-    if (primary) androidx.compose.material3.FilledTonalIconButton(onClick = onClick, modifier = Modifier.size(48.dp)) { Icon(icon, label) }
-    else IconButton(onClick = onClick, modifier = Modifier.size(48.dp)) { Icon(icon, label) }
+    val scheme = MaterialTheme.colorScheme
+    val glass = LocalChatBackdrop.current != null
+    Box(
+        Modifier.size(44.dp)
+            .then(if (primary && !glass) Modifier.background(scheme.primary, CircleShape) else homeGlassPanel(Modifier, CircleShape, scheme.surfaceContainerHigh))
+            .clip(CircleShape)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) { Icon(icon, label, tint = if (primary && !glass) scheme.onPrimary else scheme.onSurface) }
 }
 
-/** Filled search field: hint and accessible name remain available with a populated query. */
+/** Поле поиска в виде «пилюли». */
 @Composable
 fun SearchPill(
     query: String,
@@ -772,22 +769,26 @@ fun SearchPill(
     modifier: Modifier = Modifier,
     onFocus: (Boolean) -> Unit = {},
 ) {
-    val colors = MaterialTheme.colorScheme
-    TextField(
-        value = query,
-        onValueChange = onQuery,
-        placeholder = { Text(placeholder, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-        leadingIcon = { Icon(Icons.Rounded.Search, null) },
-        trailingIcon = { if (query.isNotEmpty()) IconButton(onClick = { onQuery("") }) { Icon(Icons.Rounded.Close, "Очистить поиск") } },
-        singleLine = true,
-        shape = RoundedCornerShape(28.dp),
-        colors = TextFieldDefaults.colors(
-            focusedContainerColor = colors.surfaceContainerHigh,
-            unfocusedContainerColor = colors.surfaceContainerHigh,
-            focusedIndicatorColor = Color.Transparent,
-            unfocusedIndicatorColor = Color.Transparent,
-        ),
-        modifier = modifier.defaultMinSize(minHeight = 56.dp).onFocusChanged { onFocus(it.isFocused) }
-            .semantics { contentDescription = placeholder },
-    )
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        homeGlassPanel(modifier, CircleShape, scheme.surfaceContainerHigh).height(44.dp).padding(horizontal = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Rounded.Search, null, Modifier.size(20.dp), tint = scheme.onSurfaceVariant)
+        Spacer(Modifier.width(8.dp))
+        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+            if (query.isEmpty()) Text(placeholder, style = MaterialTheme.typography.bodyLarge, color = scheme.onSurfaceVariant, maxLines = 1)
+            androidx.compose.foundation.text.BasicTextField(
+                value = query,
+                onValueChange = onQuery,
+                singleLine = true,
+                textStyle = MaterialTheme.typography.bodyLarge.copy(color = scheme.onSurface),
+                cursorBrush = androidx.compose.ui.graphics.SolidColor(scheme.primary),
+                modifier = Modifier.fillMaxWidth().onFocusChanged { onFocus(it.isFocused) },
+            )
+        }
+        AnimatedVisibility(query.isNotEmpty()) {
+            Icon(Icons.Rounded.Close, "Очистить", Modifier.size(20.dp).clip(CircleShape).clickable { onQuery("") }, tint = scheme.onSurfaceVariant)
+        }
+    }
 }

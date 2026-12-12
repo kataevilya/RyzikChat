@@ -88,12 +88,17 @@ fun ContactsScreen(onOpenChat: (String) -> Unit, onOpenProfile: (String) -> Unit
 
     Scaffold(topBar = {
         Column {
-            TopAppBar(title = { Text("Контакты", style = MaterialTheme.typography.headlineMedium) })
-            app.ryzik.chat.ui.chats.SearchPill(
-                query = query,
-                onQuery = { query = it },
-                placeholder = "Имя или @юзернейм",
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+            TopAppBar(title = { Text("Контакты", fontWeight = FontWeight.Bold) })
+            TextField(
+                value = query,
+                onValueChange = { query = it },
+                placeholder = { Text("Найти или добавить по имени, @нику") },
+                leadingIcon = { Icon(Icons.Rounded.Search, null) },
+                trailingIcon = { if (query.isNotEmpty()) IconButton(onClick = { query = "" }) { Icon(Icons.Rounded.Close, "Очистить") } },
+                singleLine = true,
+                shape = RoundedCornerShape(28.dp),
+                colors = TextFieldDefaults.colors(focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
             )
         }
     }) { padding ->
@@ -105,7 +110,7 @@ fun ContactsScreen(onOpenChat: (String) -> Unit, onOpenProfile: (String) -> Unit
             },
             modifier = Modifier.fillMaxSize().padding(padding),
         ) {
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 104.dp)) {
                 item(key = "err") {
                     AnimatedVisibility(error != null) {
                         Text(error.orEmpty(), color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(16.dp))

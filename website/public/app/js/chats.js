@@ -20,14 +20,14 @@ export function chatListTab() {
   const sub = h('div.s');
   const bar = h('header.top-bar.large', null,
     h('div.top-title', null, h('div.t', null, 'Чаты'), sub),
-    h('div.top-actions'),
+    h('div.top-actions', null, iconBtn('edit_square', 'Новый чат', () => go('/new/chat'))),
   );
-  const input = h('input', { placeholder: 'Поиск чатов и людей', 'aria-label': 'Поиск чатов и людей', type: 'search' });
+  const input = h('input', { placeholder: 'Поиск чатов и людей', type: 'search' });
   const clearBtn = iconBtn('close', 'Очистить', () => { input.value = ''; onSearch(); }, 'hidden');
   const search = h('div.search', null, icon('search'), input, clearBtn);
   const chips = h('div.chips');
   const list = h('div.scroll');
-  const fab = h('button.fab', { title: 'Написать', 'aria-label': 'Написать: новый чат, группа или канал', onclick: (e) => fabMenu(e) }, icon('edit'), h('span', null, 'Написать'));
+  const fab = h('button.fab', { title: 'Создать', onclick: (e) => fabMenu(e) }, icon('edit'));
   const el = h('div.screen', null, bar, search, chips, list, fab);
 
   function onSearch() {
@@ -57,7 +57,7 @@ export function chatListTab() {
     chipsFor = filter;
     clear(chips);
     for (const [id, title] of FILTERS) {
-      chips.append(h('button.chip' + (filter === id ? '.on' : ''), { 'aria-pressed': filter === id ? 'true' : 'false', onclick: () => { filter = id; showArchive = false; render(); } }, filter === id ? icon('check') : null, title));
+      chips.append(h('button.chip' + (filter === id ? '.on' : ''), { onclick: () => { filter = id; showArchive = false; render(); } }, filter === id ? icon('check') : null, title));
     }
   }
 
@@ -167,8 +167,6 @@ export function chatListTab() {
     const fresh = !shown.has(c.id);
     shown.add(c.id);
     const el = h('div.chat-row' + (c.id === activeId ? '.active' : '') + (fresh ? '' : '.still'), {
-      role: 'button', tabindex: 0, 'aria-label': store.chatTitle(c),
-      onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go('/c/' + c.id); } },
       style: fresh ? { animationDelay: Math.min(i, 12) * 18 + 'ms' } : null,
       onclick: () => go('/c/' + c.id),
       oncontextmenu: (e) => { e.preventDefault(); rowMenu(e, c); },
