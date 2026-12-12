@@ -47,6 +47,7 @@ val fxPlatform = System.getProperty("os.name").let {
 }
 
 dependencies {
+    implementation("dev.chrisbanes.haze:haze:1.2.2")
     for (m in listOf("base", "graphics", "media", "swing")) implementation("org.openjfx:javafx-$m:21.0.5:$fxPlatform")
     implementation(compose.desktop.currentOs)
     implementation(compose.material3)

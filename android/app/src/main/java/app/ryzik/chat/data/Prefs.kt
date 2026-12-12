@@ -27,7 +27,7 @@ data class AppSettings(
     val dynamicColor: Boolean = true,
     val seedColor: Int = 0,
     val amoled: Boolean = false,
-    val liquidGlass: Boolean = false,
+    val liquidGlass: Boolean = true,
     val textSize: Float = 16f,
     val bubbleRadius: Float = 18f,
     val wallpaper: Int = 0,

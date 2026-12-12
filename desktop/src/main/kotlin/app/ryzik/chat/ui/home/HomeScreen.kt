@@ -1,6 +1,8 @@
 package app.ryzik.chat.ui.home
 
 
+import dev.chrisbanes.haze.hazeSource
+import app.ryzik.chat.ui.theme.glassBackdrop
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -72,11 +74,15 @@ enum class HomeTab(val title: String, val icon: ImageVector, val iconOff: ImageV
 @Composable
 fun HomeScreen(tab: HomeTab, onTab: (HomeTab) -> Unit, content: @Composable (HomeTab) -> Unit) {
     val chats by RyzikApp.instance.repo.chats.collectAsState()
+    val navigationBackdrop = remember { dev.chrisbanes.haze.HazeState() }
     val unread = chats.count { it.unread > 0 && !it.muted && !it.archived }
     BackHandler(enabled = tab != HomeTab.Chats) { onTab(HomeTab.Chats) }
     androidx.compose.runtime.CompositionLocalProvider(app.ryzik.chat.ui.theme.LocalLiquidGlass provides (tab != HomeTab.Settings)) {
+    Box(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxSize().glassBackdrop().background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.surface, MaterialTheme.colorScheme.tertiaryContainer))))
     Scaffold(
-        bottomBar = { FloatingTabBar(tab, onTab, unread) },
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
+        bottomBar = { androidx.compose.runtime.CompositionLocalProvider(app.ryzik.chat.ui.theme.LocalGlassBackdrop provides navigationBackdrop) { FloatingTabBar(tab, onTab, unread) } },
     ) { padding ->
         Box(
             Modifier
@@ -84,7 +90,8 @@ fun HomeScreen(tab: HomeTab, onTab: (HomeTab) -> Unit, content: @Composable (Hom
                 .padding(bottom = padding.calculateBottomPadding())
                 // Забираем только низ (там панель вкладок). Верх оставляем экранам,
                 // иначе их заголовки уезжали под строку состояния со шторкой уведомлений.
-                .consumeWindowInsets(PaddingValues(bottom = padding.calculateBottomPadding())),
+                .consumeWindowInsets(PaddingValues(bottom = padding.calculateBottomPadding()))
+                .then(if (tab != HomeTab.Settings) Modifier.hazeSource(navigationBackdrop) else Modifier),
         ) {
             AnimatedContent(
                 tab,
@@ -92,6 +99,7 @@ fun HomeScreen(tab: HomeTab, onTab: (HomeTab) -> Unit, content: @Composable (Hom
                 transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(120)) },
             ) { t -> content(t) }
         }
+    }
     }
     }
 }

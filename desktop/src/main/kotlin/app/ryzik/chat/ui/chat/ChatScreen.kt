@@ -137,6 +137,7 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import app.ryzik.chat.ui.theme.glassBackdrop
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -399,6 +400,7 @@ fun ChatScreen(
     }
 
     Box(Modifier.fillMaxSize()) {
+        Box(Modifier.matchParentSize().glassBackdrop()) {
         WallpaperBackground(wallpaperIndex, Modifier.matchParentSize())
             // Обои из фото: одни на всех участников чата. Поверх — лёгкое затемнение, чтобы читался текст.
             chat?.wallpaperFileId?.let { wp ->
@@ -410,6 +412,7 @@ fun ChatScreen(
                 )
                 Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface.copy(alpha = 0.28f)))
             }
+        }
             Box(Modifier.fillMaxSize()) {
                 LazyColumn(
                     state = listState,

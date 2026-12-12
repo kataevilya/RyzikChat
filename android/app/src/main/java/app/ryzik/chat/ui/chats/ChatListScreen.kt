@@ -84,6 +84,7 @@ import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import app.ryzik.chat.ui.theme.frostedGlass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -231,8 +232,9 @@ fun ChatListScreen(
     }
 
     Scaffold(
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
         topBar = {
-            Column(Modifier.statusBarsPadding()) {
+            Column(Modifier.frostedGlass().statusBarsPadding()) {
                 Row(
                     Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -554,8 +556,7 @@ private fun ChatRow(
     val scheme = MaterialTheme.colorScheme
     val avatarSize = if (compact) 44.dp else 54.dp
     Row(
-        modifier
-            .fillMaxWidth()
+        app.ryzik.chat.ui.theme.glassEdge(modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 3.dp), RoundedCornerShape(22.dp))
             .padding(horizontal = 12.dp, vertical = if (compact) 8.dp else 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -719,8 +720,8 @@ private fun SpeedDial(open: Boolean, expanded: Boolean, onToggle: () -> Unit, it
 fun RoundButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, primary: Boolean = false, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     Box(
-        Modifier.size(44.dp).clip(CircleShape)
-            .background(if (primary) scheme.primary else scheme.surfaceContainerHigh)
+        app.ryzik.chat.ui.theme.glassEdge(Modifier.size(44.dp), CircleShape)
+            .background((if (primary) scheme.primary else scheme.surfaceContainerHigh).copy(alpha = if (app.ryzik.chat.ui.theme.LocalLiquidGlass.current) 0.32f else 1f))
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) { Icon(icon, label, tint = if (primary) scheme.onPrimary else scheme.onSurface) }
@@ -737,7 +738,7 @@ fun SearchPill(
 ) {
     val scheme = MaterialTheme.colorScheme
     Row(
-        modifier.height(44.dp).clip(CircleShape).background(scheme.surfaceContainerHigh).padding(horizontal = 14.dp),
+        app.ryzik.chat.ui.theme.glassEdge(modifier.height(44.dp), CircleShape).background(scheme.surfaceContainerHigh.copy(alpha = if (app.ryzik.chat.ui.theme.LocalLiquidGlass.current) 0.18f else 1f)).padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(Icons.Rounded.Search, null, Modifier.size(20.dp), tint = scheme.onSurfaceVariant)
