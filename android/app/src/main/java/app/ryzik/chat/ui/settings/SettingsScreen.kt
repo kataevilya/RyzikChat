@@ -200,6 +200,7 @@ fun SettingsScreen(
         it.title.contains(query.trim(), ignoreCase = true) || it.subtitle.contains(query.trim(), ignoreCase = true)
     }
 
+    androidx.compose.runtime.CompositionLocalProvider(app.ryzik.chat.ui.theme.LocalLiquidGlass provides false) {
     Scaffold { padding ->
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 104.dp)) {
             item(key = "head") {
@@ -405,6 +406,7 @@ fun SettingsScreen(
             dismissButton = { TextButton(onClick = { confirmLogout = false }) { Text("Отмена") } },
         )
     }
+    }
 }
 
 /** Точка «есть новая версия» у пункта «Обновления». */
@@ -433,6 +435,7 @@ fun SettingsSectionScreen(section: SettingsSection, onBack: () -> Unit, onOpenTe
         scope.launch { app.prefs.update(block) }
     }
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    androidx.compose.runtime.CompositionLocalProvider(app.ryzik.chat.ui.theme.LocalLiquidGlass provides false) {
     Scaffold(
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
         topBar = {
@@ -458,6 +461,7 @@ fun SettingsSectionScreen(section: SettingsSection, onBack: () -> Unit, onOpenTe
             }
             Spacer(Modifier.height(32.dp))
         }
+    }
     }
 }
 

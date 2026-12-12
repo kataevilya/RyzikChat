@@ -15,10 +15,10 @@ val appVersionCode = Regex("""versionCode\s*=\s*(\d+)""").find(androidGradle)!!.
 val appVersionName = Regex("""versionName\s*=\s*"([^"]+)"""").find(androidGradle)!!.groupValues[1]
 
 kotlin {
-    compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
+    compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21) }
     sourceSets.main { kotlin.srcDir(layout.buildDirectory.dir("generated/buildinfo")) }
 }
-java { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
+java { sourceCompatibility = JavaVersion.VERSION_21; targetCompatibility = JavaVersion.VERSION_21 }
 
 val generateBuildInfo by tasks.registering {
     val out = layout.buildDirectory.dir("generated/buildinfo")

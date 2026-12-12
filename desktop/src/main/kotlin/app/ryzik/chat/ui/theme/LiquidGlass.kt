@@ -15,13 +15,9 @@ import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -46,7 +42,7 @@ fun Modifier.liquidGlass(backdrop: Backdrop, shape: Shape, scrolling: Boolean = 
         effects = {
             if (!scrolling) vibrancy()
             blur((if (scrolling) 12.dp else 6.dp).toPx())
-            if (!scrolling) lens(12.dp.toPx(), 22.dp.toPx())
+            if (!scrolling && shape is androidx.compose.foundation.shape.CornerBasedShape) lens(12.dp.toPx(), 22.dp.toPx())
         },
         highlight = { if (scrolling) Highlight.Plain else Highlight.Ambient },
         onDrawSurface = { drawRect(tint) },
