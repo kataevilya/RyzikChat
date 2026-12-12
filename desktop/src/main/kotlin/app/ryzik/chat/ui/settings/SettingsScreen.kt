@@ -480,7 +480,7 @@ private fun AppearanceSettings(s: AppSettings, update: ((AppSettings) -> AppSett
     val auth by RyzikApp.instance.repo.auth.collectAsState()
     val premium = (auth as? AuthState.LoggedIn)?.me?.isPremium == true
     Header("Liquid Glass")
-    SwitchRow("Liquid Glass", "Стеклянные панели в переписке и нижняя навигация. Выключите, чтобы вернуть обычный вид", s.liquidGlass) { v -> update { it.copy(liquidGlass = v) } }
+    SwitchRow("Liquid Glass", "Стеклянные панели в переписке, списке чатов и нижняя навигация. Выключите, чтобы вернуть обычный вид", s.liquidGlass) { v -> update { it.copy(liquidGlass = v) } }
     Text("Чтобы переместить панель, удерживайте её и потяните. Контакты, профиль и настройки сохраняют обычный вид.", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 28.dp, vertical = 6.dp))
     Header("Тема")
     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
