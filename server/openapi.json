@@ -3045,7 +3045,7 @@
       }
     },
     "/api/posts/{id}/vote": {
-      "put": {
+      "post": {
         "tags": [
           "Лента"
         ],
@@ -3090,6 +3090,13 @@
             "description": "Post is not visible to the current user"
           }
         }
+      }
+    },
+    "/api/posts/{id}/unvote": {
+      "post": {
+        "tags": ["Лента"],
+        "summary": "Отменить свой голос в опросе",
+        "responses": {"200": {"description": "Updated poll and vote totals"}}
       }
     },
     "/api/posts/{id}/view": {

@@ -104,6 +104,37 @@ class ChatRepository(val prefs: Prefs) {
     private val _chats = MutableStateFlow<List<Chat>>(emptyList())
     val chats: StateFlow<List<Chat>> = _chats.asStateFlow()
 
+    /** Лента постов. */
+    private val _feed = MutableStateFlow<List<Post>>(emptyList())
+    val feed: StateFlow<List<Post>> = _feed.asStateFlow()
+
+    /** Загрузить ленту постов. */
+    suspend fun loadFeed(before: Long? = null, limit: Int = 20): List<Post> {
+        val page = api.feed(before, limit)
+        if (before == null) _feed.value = page.posts
+        else _feed.value = _feed.value + page.posts
+        return page.posts
+    }
+
+    /** Голосовать в опросе поста. */
+    suspend fun votePost(id: String, optionIndex: Int) {
+        val p = api.votePost(id, optionIndex)
+        _feed.value = _feed.value.map { if (it.id == p.id) p else it }
+    }
+
+    /** Отменить голос в опросе поста. */
+    suspend fun unvotePost(id: String) {
+        val p = api.unvotePost(id)
+        _feed.value = _feed.value.map { if (it.id == p.id) p else it }
+    }
+
+    /** Создать пост в ленте. */
+    suspend fun createPost(type: String, text: String, poll: PollData?, privacy: String): Post {
+        val p = api.createPost(type, text, poll, privacy)
+        _feed.value = listOf(p) + _feed.value.filter { it.id != p.id }
+        return p
+    }
+
     private val _chatsLoading = MutableStateFlow(false)
     val chatsLoading: StateFlow<Boolean> = _chatsLoading.asStateFlow()
 

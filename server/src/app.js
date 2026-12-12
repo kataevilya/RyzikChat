@@ -2783,13 +2783,15 @@ export function createApp({ db, dataDir, hub, adminUsernames = [], updateSource 
   /** Пост глазами зрителя: сводка реакций, моя реакция, просмотры. */
   function postView(row, viewerId) {
     const poll = row.poll ? JSON.parse(row.poll) : null;
+    let pollVote = null;
+    let pollVoteCounts = [];
     if (poll) {
       const counts = Array(poll.options.length).fill(0);
       for (const vote of pollVotesStmt.all(row.id)) {
         if (vote.option_index >= 0 && vote.option_index < counts.length) counts[vote.option_index] = vote.n;
       }
-      poll.votes = counts;
-      poll.myVote = pollMyVoteStmt.get(row.id, viewerId)?.option_index ?? null;
+      pollVoteCounts = counts;
+      pollVote = viewerId ? pollMyVoteStmt.get(row.id, viewerId)?.option_index ?? null : null;
     }
     return {
       id: row.id,
@@ -2798,6 +2800,8 @@ export function createApp({ db, dataDir, hub, adminUsernames = [], updateSource 
       text: row.text,
       fileId: row.file_id ?? null,
       poll,
+      pollVote,
+      pollVoteCounts,
       privacy: row.privacy,
       createdAt: row.created_at,
       editedAt: row.edited_at ?? null,
@@ -2905,7 +2909,7 @@ export function createApp({ db, dataDir, hub, adminUsernames = [], updateSource 
     res.json(postView(updated, req.userId));
   });
 
-  app.put('/api/posts/:id/vote', (req, res) => {
+  app.post('/api/posts/:id/vote', (req, res) => {
     const row = requirePost(req.params.id, req.userId);
     if (row.type !== 'poll') throw new HttpError(400, 'not_a_poll', 'Это не опрос');
     const poll = JSON.parse(row.poll);
@@ -2916,6 +2920,15 @@ export function createApp({ db, dataDir, hub, adminUsernames = [], updateSource 
     db.prepare(`INSERT INTO post_poll_votes (post_id, user_id, option_index, created_at) VALUES (?, ?, ?, ?)
       ON CONFLICT(post_id, user_id) DO UPDATE SET option_index = excluded.option_index, created_at = excluded.created_at`)
       .run(row.id, req.userId, optionIndex, now());
+    const updated = postRow.get(row.id);
+    broadcastPost(updated, 'post.updated');
+    res.json(postView(updated, req.userId));
+  });
+
+  app.post('/api/posts/:id/unvote', (req, res) => {
+    const row = requirePost(req.params.id, req.userId);
+    if (row.type !== 'poll') throw new HttpError(400, 'not_a_poll', 'Это не опрос');
+    db.prepare('DELETE FROM post_poll_votes WHERE post_id = ? AND user_id = ?').run(row.id, req.userId);
     const updated = postRow.get(row.id);
     broadcastPost(updated, 'post.updated');
     res.json(postView(updated, req.userId));

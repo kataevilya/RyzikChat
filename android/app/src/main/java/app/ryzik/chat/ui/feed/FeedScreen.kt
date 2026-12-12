@@ -348,9 +348,9 @@ private fun PostPoll(post: Post) {
     val scope = rememberCoroutineScope()
     var busy by remember(post.id) { mutableStateOf(false) }
     var error by remember(post.id) { mutableStateOf<String?>(null) }
-    val counts = poll.options.indices.map { poll.votes.getOrElse(it) { 0 } }
+    val counts = poll.options.indices.map { post.pollVoteCounts.getOrElse(it) { 0 } }
     val total = counts.sum()
-    val showResults = poll.myVote != null || post.authorId == repo.myId
+    val showResults = post.pollVote != null || post.authorId == repo.myId
 
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
@@ -366,7 +366,7 @@ private fun PostPoll(post: Post) {
         Spacer(Modifier.height(8.dp))
         poll.options.forEachIndexed { index, option ->
             val votes = counts[index]
-            val selected = poll.myVote == index
+            val selected = post.pollVote == index
             val fraction = if (total == 0) 0f else votes.toFloat() / total
             Row(
                 Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(12.dp))
@@ -379,7 +379,9 @@ private fun PostPoll(post: Post) {
                             busy = true
                             error = null
                             scope.launch {
-                                runCatching { repo.votePost(post.id, index) }
+                                runCatching {
+                                    if (selected) repo.unvotePost(post.id) else repo.votePost(post.id, index)
+                                }
                                     .onFailure { error = it.userMessage() }
                                 busy = false
                             }

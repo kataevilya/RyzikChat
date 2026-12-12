@@ -357,8 +357,6 @@ data class StoryViewer(val user: User, val viewedAt: Long = 0, val reaction: Str
 data class PollData(
     val question: String = "",
     val options: List<String> = emptyList(),
-    val votes: List<Int> = emptyList(),
-    val myVote: Int? = null,
 )
 
 /** Сводка реакций одного эмодзи. */
@@ -374,6 +372,8 @@ data class Post(
     val text: String = "",
     val fileId: String? = null,
     val poll: PollData? = null,
+    val pollVote: Int? = null,
+    val pollVoteCounts: List<Int> = emptyList(),
     val privacy: String = "all",
     val createdAt: Long = 0,
     val editedAt: Long? = null,
