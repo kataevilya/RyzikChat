@@ -197,6 +197,7 @@ fun RyzikTheme(settings: AppSettings, season: SeasonStyle = SeasonStyle.None, co
             androidx.compose.material3.LocalContentColor provides animated.onSurface,
             LocalSeason provides season,
             LocalLiquidGlass provides settings.liquidGlass,
+            LocalGlassBackdrop provides com.kashif_e.backdrop.backdrops.rememberLayerBackdrop(),
             content = content,
         )
     }

@@ -12,7 +12,7 @@ permissions:
 
 # Один релиз за раз: Android и ПК не перезаписывают файлы друг друга.
 concurrency:
-  group: ryzikchat-release
+  group: ryzikchat-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:

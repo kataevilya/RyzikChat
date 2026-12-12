@@ -1,6 +1,12 @@
 package app.ryzik.chat.ui.home
 
 
+import com.kashif_e.backdrop.backdrops.rememberLayerBackdrop
+import app.ryzik.chat.ui.theme.LocalGlassBackdrop
+import app.ryzik.chat.ui.theme.LocalGlassScrolling
+import app.ryzik.chat.ui.theme.LocalLiquidGlass
+import app.ryzik.chat.ui.theme.glassSource
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -74,15 +80,25 @@ fun HomeScreen(tab: HomeTab, onTab: (HomeTab) -> Unit, content: @Composable (Hom
     val chats by RyzikApp.instance.repo.chats.collectAsState()
     val unread = chats.count { it.unread > 0 && !it.muted && !it.archived }
     BackHandler(enabled = tab != HomeTab.Chats) { onTab(HomeTab.Chats) }
+    val wallpaperBackdrop = rememberLayerBackdrop()
+    val navigationBackdrop = rememberLayerBackdrop()
+    val glass = LocalLiquidGlass.current && tab != HomeTab.Settings
+    CompositionLocalProvider(LocalLiquidGlass provides glass, LocalGlassBackdrop provides wallpaperBackdrop) {
+    Box(Modifier.fillMaxSize()) {
+    if (glass) Box(Modifier.fillMaxSize().glassSource(wallpaperBackdrop)) {
+        app.ryzik.chat.ui.theme.WallpaperBackground(1, Modifier.fillMaxSize())
+    }
     Scaffold(
-        bottomBar = { FloatingTabBar(tab, onTab, unread) },
+        containerColor = if (glass) androidx.compose.ui.graphics.Color.Transparent else MaterialTheme.colorScheme.background,
+        bottomBar = { CompositionLocalProvider(LocalGlassBackdrop provides navigationBackdrop, LocalGlassScrolling provides true) { FloatingTabBar(tab, onTab, unread) } },
     ) { padding ->
         Box(
             Modifier
                 .fillMaxSize()
                 // Забираем только низ (там панель вкладок). Верх оставляем экранам,
                 // иначе их заголовки уезжали под строку состояния со шторкой уведомлений.
-                .consumeWindowInsets(PaddingValues(bottom = padding.calculateBottomPadding())),
+                .consumeWindowInsets(PaddingValues(bottom = padding.calculateBottomPadding()))
+                .glassSource(navigationBackdrop),
         ) {
             AnimatedContent(
                 tab,
@@ -90,6 +106,8 @@ fun HomeScreen(tab: HomeTab, onTab: (HomeTab) -> Unit, content: @Composable (Hom
                 transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(120)) },
             ) { t -> content(t) }
         }
+    }
+    }
     }
 }
 
@@ -130,7 +148,7 @@ private fun TabItem(tab: HomeTab, selected: Boolean, badge: Int, onClick: () -> 
         Modifier
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .clip(CircleShape)
-            .background(bg)
+            .background(if (LocalLiquidGlass.current) bg.copy(alpha = if (selected) 0.38f else 0f) else bg)
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
             .height(48.dp)
             .padding(horizontal = 14.dp),

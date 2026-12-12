@@ -82,7 +82,7 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
-import app.ryzik.chat.ui.theme.GlassSurface as Surface
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -593,6 +593,7 @@ private fun AppearanceSettings(s: AppSettings, update: ((AppSettings) -> AppSett
         }
     }
     SwitchRow("Компактный список чатов", null, s.compactList) { v -> update { it.copy(compactList = v) } }
+    SwitchRow("Liquid Glass", "Стеклянные панели в стиле iOS. По умолчанию выключено", s.liquidGlass) { v -> update { it.copy(liquidGlass = v) } }
     SwitchRow("Анимации", "Пружинки, появление сообщений и прочая красота", s.animations) { v -> update { it.copy(animations = v) } }
 }
 
