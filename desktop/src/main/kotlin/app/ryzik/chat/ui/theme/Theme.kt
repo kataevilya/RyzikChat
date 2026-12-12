@@ -178,7 +178,10 @@ fun RyzikTheme(settings: AppSettings, season: SeasonStyle = SeasonStyle.None, co
         ThemeMode.Dark -> true
     }
     // Цветов из обоев (Material You) на ПК нет: всегда собираем тему из выбранного цвета.
-    var scheme = schemeFromSeed(SeedColors[settings.seedColor.coerceIn(SeedColors.indices)].first, dark)
+    var scheme = when {
+        settings.accentColor != null -> schemeFromSeed(Color(settings.accentColor), dark)
+        else -> schemeFromSeed(SeedColors[settings.seedColor.coerceIn(SeedColors.indices)].first, dark)
+    }
     // Сезонные акценты.
     scheme = scheme.seasonal(season, dark)
     if (dark && settings.amoled) {

@@ -97,6 +97,7 @@ import app.ryzik.chat.ui.components.VerifiedMark
 import app.ryzik.chat.RyzikApp
 import app.ryzik.chat.ui.flux.GiftShopSheet
 import app.ryzik.chat.ui.flux.ProfileGifts
+import app.ryzik.chat.data.AppSettings
 import app.ryzik.chat.data.AuthState
 import app.ryzik.chat.data.Badge
 import app.ryzik.chat.data.userMessage
@@ -120,6 +121,7 @@ fun ProfileScreen(
     onOpenSaved: () -> Unit = {},
 ) {
     val repo = RyzikApp.instance.repo
+    val accentSettings by RyzikApp.instance.prefs.settings.collectAsState(initial = AppSettings())
     val users by repo.users.collectAsState()
     val contacts by repo.contacts.collectAsState()
     val auth by repo.auth.collectAsState()
@@ -140,6 +142,7 @@ fun ProfileScreen(
     var openInvite by remember { mutableStateOf<String?>(null) }
     var channelPicker by remember { mutableStateOf(false) }
     var musicBusy by remember { mutableStateOf(false) }
+    var accentDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(userId) {
         runCatching { repo.loadUser(userId) }.onSuccess { blocked = it.isBlocked }.onFailure { error = it.userMessage() }
@@ -243,6 +246,21 @@ fun ProfileScreen(
                         name = user.displayName; bio = user.bio; editing = true
                     }
                     ProfileAction(Icons.Rounded.Palette, "Оформление", Modifier.weight(1f), onClick = onOpenProfileLook)
+                }
+                ElevatedCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                    ListItem(
+                        headlineContent = { Text("Цвет акцента") },
+                        supportingContent = { Text(if (accentSettings.accentColor != null) "Выбран в HEX (RRGGBB)" else "Цвет темы по умолчанию") },
+                        leadingContent = { Icon(Icons.Rounded.Palette, null, tint = MaterialTheme.colorScheme.primary) },
+                        modifier = Modifier.clickable { accentDialog = true },
+                    )
+                }
+                if (accentDialog) {
+                    AccentColorDialog(
+                        current = accentSettings.accentColor,
+                        onPick = { c -> scope.launch { RyzikApp.instance.prefs.update { s -> s.copy(accentColor = c) } } },
+                        onDismiss = { accentDialog = false },
+                    )
                 }
                 Spacer(Modifier.height(12.dp))
                 ElevatedCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {

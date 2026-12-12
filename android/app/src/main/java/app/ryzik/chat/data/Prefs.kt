@@ -31,6 +31,8 @@ data class AppSettings(
     val textSize: Float = 16f,
     val bubbleRadius: Float = 18f,
     val wallpaper: Int = 0,
+    /** Цвет акцента приложения (ARGB), выбранный в профиле. null — как обычно (Material You или seed). */
+    val accentColor: Int? = null,
     /** Сезонное оформление от администратора: снег, палитра и зимние обои. Можно отключить только у себя. */
     val seasonalTheme: Boolean = true,
     /** AI-помощник: любой OpenAI-совместимый API. Ключ хранится только на этом устройстве. */
@@ -97,6 +99,7 @@ class Prefs(private val context: Context) {
         val textSize = floatPreferencesKey("text_size")
         val radius = floatPreferencesKey("bubble_radius")
         val wallpaper = intPreferencesKey("wallpaper")
+        val accent = stringPreferencesKey("accent_color")
         val chatWallpapers = stringPreferencesKey("chat_wallpapers")
         val seasonalTheme = booleanPreferencesKey("seasonal_theme")
         val aiUrl = stringPreferencesKey("ai_url")
@@ -145,6 +148,7 @@ class Prefs(private val context: Context) {
             textSize = p[K.textSize] ?: d.textSize,
             bubbleRadius = p[K.radius] ?: d.bubbleRadius,
             wallpaper = p[K.wallpaper] ?: d.wallpaper,
+            accentColor = p[K.accent]?.let { runCatching { Integer.parseInt(it, 10) }.getOrNull() } ?: d.accentColor,
             seasonalTheme = p[K.seasonalTheme] ?: d.seasonalTheme,
             aiUrl = p[K.aiUrl] ?: d.aiUrl,
             aiKey = p[K.aiKey] ?: d.aiKey,
@@ -184,6 +188,7 @@ class Prefs(private val context: Context) {
             p[K.textSize] = s.textSize
             p[K.radius] = s.bubbleRadius
             p[K.wallpaper] = s.wallpaper
+            p[K.accent] = s.accentColor?.toString() ?: ""
             p[K.seasonalTheme] = s.seasonalTheme
             p[K.aiUrl] = s.aiUrl
             p[K.aiKey] = s.aiKey
