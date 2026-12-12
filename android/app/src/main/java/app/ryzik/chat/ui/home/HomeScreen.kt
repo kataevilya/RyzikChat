@@ -7,6 +7,8 @@ import com.kashif_e.backdrop.drawBackdrop
 import com.kashif_e.backdrop.effects.blur
 import com.kashif_e.backdrop.effects.lens
 import com.kashif_e.backdrop.effects.vibrancy
+import com.kashif_e.backdrop.shadow.Shadow
+import com.kashif_e.backdrop.shadow.InnerShadow
 import com.kashif_e.backdrop.highlight.Highlight
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -93,6 +95,7 @@ fun HomeScreen(tab: HomeTab, onTab: (HomeTab) -> Unit, content: @Composable (Hom
     val unread = chats.count { it.unread > 0 && !it.muted && !it.archived }
     BackHandler(enabled = tab != HomeTab.Chats) { onTab(HomeTab.Chats) }
     val settings by RyzikApp.instance.prefs.settings.collectAsState(initial = app.ryzik.chat.data.AppSettings())
+    val glassEnabled = settings.liquidGlass && android.os.Build.VERSION.SDK_INT >= 31
     val backdrop = rememberLayerBackdrop()
     var x by rememberSaveable { mutableFloatStateOf(0f) }
     var y by rememberSaveable { mutableFloatStateOf(0f) }
@@ -105,19 +108,21 @@ fun HomeScreen(tab: HomeTab, onTab: (HomeTab) -> Unit, content: @Composable (Hom
         val maxX = ((availableWidth - panelWidth) / 2f).coerceAtLeast(0f)
         val minY = -(availableHeight - panelHeight).coerceAtLeast(0f)
         // Screen content stays exactly on its original rendering path when glass is off.
-        Box(Modifier.fillMaxSize().then(if (settings.liquidGlass) Modifier.layerBackdrop(backdrop) else Modifier)) {
+        Box(Modifier.fillMaxSize().then(if (glassEnabled) Modifier.layerBackdrop(backdrop) else Modifier)) {
             AnimatedContent(tab, label = "tab", transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(120)) }) { t -> content(t) }
         }
         val tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.18f)
-        val glassModifier = if (settings.liquidGlass) Modifier.drawBackdrop(
+        val glassModifier = if (glassEnabled) Modifier.drawBackdrop(
             backdrop = backdrop,
             shape = { RoundedCornerShape(32.dp) },
             effects = {
                 vibrancy()
-                blur(6.dp.toPx())
-                lens(12.dp.toPx(), 24.dp.toPx())
+                blur(3.dp.toPx())
+                lens(24.dp.toPx(), 32.dp.toPx())
             },
-            highlight = { Highlight.Ambient },
+            highlight = { Highlight.Default },
+            shadow = { Shadow(radius = 12.dp, color = androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.18f)) },
+            innerShadow = { InnerShadow(radius = 4.dp, alpha = 0.35f) },
             onDrawSurface = { drawRect(tint) },
         ) else Modifier
         Box(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(8.dp)
@@ -133,11 +138,11 @@ fun HomeScreen(tab: HomeTab, onTab: (HomeTab) -> Unit, content: @Composable (Hom
             androidx.compose.material3.Surface(
                 modifier = glassModifier,
                 shape = RoundedCornerShape(32.dp),
-                color = if (settings.liquidGlass) androidx.compose.ui.graphics.Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh,
+                color = if (glassEnabled) androidx.compose.ui.graphics.Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh,
                 shadowElevation = 8.dp,
             ) {
                 Row(Modifier.padding(6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    HomeTab.entries.forEach { t -> TabItem(t, t == tab, if (t == HomeTab.Chats) unread else 0, settings.liquidGlass) { onTab(t) } }
+                    HomeTab.entries.forEach { t -> TabItem(t, t == tab, if (t == HomeTab.Chats) unread else 0, glassEnabled) { onTab(t) } }
                 }
             }
         }

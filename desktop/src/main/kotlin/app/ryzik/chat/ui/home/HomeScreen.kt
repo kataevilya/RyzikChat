@@ -7,6 +7,8 @@ import com.kashif_e.backdrop.drawBackdrop
 import com.kashif_e.backdrop.effects.blur
 import com.kashif_e.backdrop.effects.lens
 import com.kashif_e.backdrop.effects.vibrancy
+import com.kashif_e.backdrop.shadow.Shadow
+import com.kashif_e.backdrop.shadow.InnerShadow
 import com.kashif_e.backdrop.highlight.Highlight
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -114,10 +116,12 @@ fun HomeScreen(tab: HomeTab, onTab: (HomeTab) -> Unit, content: @Composable (Hom
             shape = { RoundedCornerShape(32.dp) },
             effects = {
                 vibrancy()
-                blur(6.dp.toPx())
-                lens(12.dp.toPx(), 24.dp.toPx())
+                blur(3.dp.toPx())
+                lens(24.dp.toPx(), 32.dp.toPx())
             },
-            highlight = { Highlight.Ambient },
+            highlight = { Highlight.Default },
+            shadow = { Shadow(radius = 12.dp, color = androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.18f)) },
+            innerShadow = { InnerShadow(radius = 4.dp, alpha = 0.35f) },
             onDrawSurface = { drawRect(tint) },
         ) else Modifier
         Box(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(8.dp)
