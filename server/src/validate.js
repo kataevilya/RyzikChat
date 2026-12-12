@@ -14,7 +14,7 @@ const STRING = [
 const STRING_LIST = ['memberIds', 'userIds', 'ids'];
 const NUMBER = ['resalePrice', 'amount', 'price', 'supply', 'messagePrice', 'months', 'days', 'seq', 'versionCode'];
 const BOOL = ['isPublic', 'isAdmin', 'isPremium', 'hidden', 'active', 'muted', 'pinned', 'archived', 'verified', 'deleteMessages', 'banDevice', 'banIp', 'flux', 'admins', 'badges'];
-const OBJECT = ['profileStyle'];
+const OBJECT = ['profileStyle', 'poll'];
 
 const RULES = new Map([
   ...STRING.map((k) => [k, ['строкой', (v) => typeof v === 'string' && v.length <= 1_000_000]]),

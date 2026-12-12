@@ -19,3 +19,8 @@ node_modules/
 *.jks
 *.keystore
 RYZIK_KEYSTORE_BASE64*.txt
+data/
+RyzikChat.zip
+RyzikChat.apk
+RyzikChat-Setup.exe
+RyzikChat-Windows-portable.zip

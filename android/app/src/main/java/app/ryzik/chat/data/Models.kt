@@ -352,6 +352,39 @@ data class StoryGroup(
 @Serializable
 data class StoryViewer(val user: User, val viewedAt: Long = 0, val reaction: String? = null)
 
+/** Опрос в посте: вопрос и варианты ответов. */
+@Serializable
+data class PollData(val question: String = "", val options: List<String> = emptyList())
+
+/** Сводка реакций одного эмодзи. */
+@Serializable
+data class PostReaction(val emoji: String, val count: Int = 0)
+
+/** Пост в ленте. type: text, photo, video, circle, poll. */
+@Serializable
+data class Post(
+    val id: String,
+    val authorId: String,
+    val type: String = "text",
+    val text: String = "",
+    val fileId: String? = null,
+    val poll: PollData? = null,
+    val privacy: String = "all",
+    val createdAt: Long = 0,
+    val editedAt: Long? = null,
+    val reactions: List<PostReaction> = emptyList(),
+    val myReaction: String? = null,
+    val views: Int = 0,
+)
+
+/** Кто посмотрел пост: список видит только автор. */
+@Serializable
+data class PostViewer(val user: User, val viewedAt: Long = 0)
+
+/** Страница ленты: hasMore = false — подгружать больше нечего. */
+@Serializable
+data class FeedPage(val posts: List<Post> = emptyList(), val hasMore: Boolean = false)
+
 @Serializable
 data class AuthResponse(val token: String, val user: User, val encryptedPrivateKey: String)
 
@@ -463,6 +496,9 @@ data class RealtimeEvent(
     /** story.new / story.deleted / story.reaction. */
     val story: Story? = null,
     val storyId: String? = null,
+    /** post.new / post.updated / post.reaction: пост в ленте, post.deleted — только id. */
+    val post: Post? = null,
+    val postId: String? = null,
     /** season.updated: сезон, который администратор включил для всех. */
     val season: String? = null,
     val updatedAt: Long? = null,

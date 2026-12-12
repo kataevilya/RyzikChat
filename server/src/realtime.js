@@ -5,6 +5,7 @@ import { WebSocketServer } from 'ws';
  * Клиент подключается к /ws?token=..., сервер шлёт JSON-события:
  *   message.new / message.updated / chat.new / chat.updated / chat.removed / chat.streak / read / typing / presence / user.updated
  *   story.new / story.deleted / story.reaction
+ *   post.new / post.updated / post.deleted / post.reaction
  * Клиент может слать: { type: "typing", chatId }, { type: "ping" } и { type: "presence", active }.
  * «В сети» — только пока приложение открыто: фоновое соединение подключается с ?active=0.
  */

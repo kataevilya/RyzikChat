@@ -5,6 +5,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -416,6 +417,28 @@ class ApiClient(
     suspend fun reactStory(id: String, emoji: String?) =
         call("PUT", "/api/stories/$id/reaction", buildJsonObject { put("emoji", emoji) }, Story.serializer())
     suspend fun storyViewers(id: String) = call("GET", "/api/stories/$id/viewers", null, ListSerializer(StoryViewer.serializer()))
+
+    // ---------- лента постов ----------
+
+    suspend fun feed(before: Long? = null, limit: Int = 20) = call(
+        "GET", "/api/feed?limit=$limit" + (before?.let { "&before=$it" } ?: ""), null, FeedPage.serializer(),
+    )
+    suspend fun createPost(type: String, text: String, fileId: String?, poll: PollData?, privacy: String) =
+        call("POST", "/api/posts", buildJsonObject {
+            put("type", type); put("text", text); put("privacy", privacy)
+            if (fileId != null) put("fileId", fileId)
+            if (poll != null) put("poll", buildJsonObject {
+                put("question", poll.question)
+                put("options", JsonArray(poll.options.map { JsonPrimitive(it) }))
+            })
+        }, Post.serializer())
+    suspend fun editPost(id: String, text: String, privacy: String) =
+        call("PATCH", "/api/posts/$id", buildJsonObject { put("text", text); put("privacy", privacy) }, Post.serializer())
+    suspend fun deletePost(id: String) = callUnit("DELETE", "/api/posts/$id")
+    suspend fun reactPost(id: String, emoji: String?) =
+        call("PUT", "/api/posts/$id/reaction", buildJsonObject { put("emoji", emoji) }, Post.serializer())
+    suspend fun viewPost(id: String) = call("POST", "/api/posts/$id/view", null, Post.serializer())
+    suspend fun postViewers(id: String) = call("GET", "/api/posts/$id/viewers", null, ListSerializer(PostViewer.serializer()))
 
     // ---------- badges / admin ----------
 

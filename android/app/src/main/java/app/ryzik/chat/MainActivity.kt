@@ -2,6 +2,7 @@ package app.ryzik.chat
 
 import app.ryzik.chat.ui.flux.FluxScreen
 import app.ryzik.chat.ui.flux.ConfettiOverlay
+import app.ryzik.chat.ui.feed.FeedScreen
 import app.ryzik.chat.dev.DevFlags
 import app.ryzik.chat.ui.dev.DevMenuScreen
 import app.ryzik.chat.ui.dev.FpsChip
@@ -272,6 +273,7 @@ private fun MainNav(pendingChat: String?, onPendingHandled: () -> Unit) {
                         onOpenSettings = { tab = HomeTab.Profile },
                         onOpenProfile = { nav.go("profile/$it") },
                     )
+                    HomeTab.Feed -> FeedScreen(onBack = { tab = HomeTab.Chats }, onOpenProfile = { nav.go("profile/$it") })
                     HomeTab.Contacts -> ContactsScreen(
                         onOpenChat = { nav.go("chat/$it") },
                         onOpenProfile = { nav.go("profile/$it") },
@@ -295,6 +297,9 @@ private fun MainNav(pendingChat: String?, onPendingHandled: () -> Unit) {
                     )
                 }
             }
+        }
+        composable("feed") {
+            FeedScreen(onBack = { nav.popBackStack() }, onOpenProfile = { nav.go("profile/$it") })
         }
         composable("chat/{id}") { e ->
             val id = e.arguments?.getString("id") ?: return@composable

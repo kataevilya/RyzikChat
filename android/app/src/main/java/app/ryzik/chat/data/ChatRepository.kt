@@ -376,6 +376,9 @@ class ChatRepository(private val context: Context, val prefs: Prefs) {
         _typing.value = emptyMap()
         _readStates.value = emptyMap()
         _contacts.value = emptyList()
+        _feed.value = emptyList()
+        feedHasMore = true
+        viewedPosts.clear()
     }
 
     private suspend fun resetLocal() {
@@ -684,6 +687,83 @@ class ChatRepository(private val context: Context, val prefs: Prefs) {
     suspend fun storyViewers(id: String) = api.storyViewers(id)
 
     suspend fun userStories(userId: String) = api.userStories(userId)
+
+    // ================= Лента =================
+
+    private val _feed = MutableStateFlow<List<Post>>(emptyList())
+    /** Лента постов: новые сверху. */
+    val feed: StateFlow<List<Post>> = _feed.asStateFlow()
+    private val _feedLoading = MutableStateFlow(false)
+    val feedLoading: StateFlow<Boolean> = _feedLoading.asStateFlow()
+    private var feedHasMore = true
+    /** Просмотренные посты: чтобы не считать просмотр дважды. */
+    private val viewedPosts = mutableSetOf<String>()
+
+    /** Страница ленты: без before — новая сверху, иначе подгрузка старых. */
+    suspend fun loadFeed(before: Long? = null) {
+        if (_feedLoading.value) return
+        _feedLoading.value = true
+        try {
+            val page = api.feed(before)
+            _feed.value = if (before == null) page.posts else _feed.value + page.posts
+            feedHasMore = page.hasMore
+            page.posts.map { it.authorId }.distinct().forEach { id ->
+                if (_users.value[id] == null) scope.launch { runCatching { loadUser(id) } }
+            }
+        } catch (_: Exception) {
+        } finally {
+            _feedLoading.value = false
+        }
+    }
+
+    /** Подгрузить старые посты (вызывается, когда список доскроллили). */
+    suspend fun loadOlderFeed() {
+        if (!feedHasMore || _feedLoading.value) return
+        loadFeed(_feed.value.lastOrNull()?.createdAt)
+    }
+
+    /** Опубликовать пост. Фото уменьшается до 1600 px, видео копируется как есть. */
+    suspend fun createPost(type: String, text: String, media: Uri?, poll: PollData?, privacy: String): Post {
+        val fileId = when {
+            media == null || type == "text" || type == "poll" -> null
+            type == "video" || type == "circle" -> withContext(Dispatchers.IO) {
+                val tmp = File(context.cacheDir, "post_${UUID.randomUUID()}")
+                context.contentResolver.openInputStream(media)!!.use { input -> tmp.outputStream().use { input.copyTo(it) } }
+                try { api.upload(tmp, context.contentResolver.getType(media) ?: "video/mp4").id } finally { tmp.delete() }
+            }
+            else -> uploadImageScaled(media, 1600, "image/jpeg")
+        }
+        return api.createPost(type, text, fileId, poll, privacy).also { p ->
+            _feed.value = listOf(p) + _feed.value.filter { it.id != p.id }
+        }
+    }
+
+    suspend fun editPost(id: String, text: String, privacy: String) {
+        val p = api.editPost(id, text, privacy)
+        _feed.value = _feed.value.map { if (it.id == p.id) p else it }
+    }
+
+    suspend fun deletePost(id: String) {
+        api.deletePost(id)
+        _feed.value = _feed.value.filterNot { it.id == id }
+    }
+
+    suspend fun reactPost(id: String, emoji: String?) {
+        val p = api.reactPost(id, emoji)
+        _feed.value = _feed.value.map { if (it.id == p.id) p else it }
+    }
+
+    /** Просмотр поста: на сервере в фоне, счётчик обновляется из ответа. */
+    fun viewPost(post: Post) {
+        if (post.authorId == myId || !viewedPosts.add(post.id)) return
+        scope.launch {
+            runCatching { api.viewPost(post.id) }.onSuccess { p ->
+                _feed.value = _feed.value.map { if (it.id == p.id) p else it }
+            }
+        }
+    }
+
+    suspend fun postViewers(id: String) = api.postViewers(id)
 
     // ================= Чаты =================
 
@@ -1398,6 +1478,8 @@ class ChatRepository(private val context: Context, val prefs: Prefs) {
     private suspend fun resync() {
         refreshChats()
         scope.launch { refreshStories() }
+        // Лента обновляется, только если человек её уже открывал.
+        if (_feed.value.isNotEmpty()) scope.launch { loadFeed() }
         for (id in messageFlows.keys) runCatching { loadLatest(id) }
     }
 
@@ -1461,6 +1543,14 @@ class ChatRepository(private val context: Context, val prefs: Prefs) {
                 chatsMutex.withLock { _chats.update { l -> l.map { if (it.id == id) it.copy(streak = ev.streak) else it } } }
             }
             "story.new", "story.deleted" -> refreshStories()
+            "post.new" -> ev.post?.let { p ->
+                ev.user?.let { rememberUsers(listOf(it)) }
+                if (_feed.value.none { it.id == p.id }) _feed.value = listOf(p) + _feed.value
+            }
+            "post.updated", "post.reaction" -> ev.post?.let { p ->
+                _feed.value = _feed.value.map { if (it.id == p.id) p else it }
+            }
+            "post.deleted" -> ev.postId?.let { id -> _feed.value = _feed.value.filterNot { it.id == id } }
             "chat.removed" -> ev.chatId?.let { id -> _chats.update { l -> l.filterNot { it.id == id } } }
             "typing" -> {
                 val chatId = ev.chatId ?: return

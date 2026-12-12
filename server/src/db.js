@@ -400,6 +400,28 @@ function migrate(db) {
     reaction TEXT,
     PRIMARY KEY (story_id, user_id)
   )`);
+  // Лента постов: живут бессрочно. type: text, photo, video, circle, poll; poll — JSON {question, options}.
+  db.exec(`CREATE TABLE IF NOT EXISTS posts (
+    id TEXT PRIMARY KEY,
+    author_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    type TEXT NOT NULL DEFAULT 'text',
+    text TEXT NOT NULL DEFAULT '',
+    file_id TEXT,
+    poll TEXT NOT NULL DEFAULT '',
+    privacy TEXT NOT NULL DEFAULT 'all',
+    created_at INTEGER NOT NULL,
+    edited_at INTEGER
+  )`);
+  db.exec('CREATE INDEX IF NOT EXISTS posts_created ON posts(created_at)');
+  db.exec(`CREATE TABLE IF NOT EXISTS post_reactions (
+    post_id TEXT NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
+    user_id TEXT NOT NULL,
+    emoji TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    PRIMARY KEY (post_id, user_id)
+  )`);
+  // Просмотры: одна таблица на посты канала и посты ленты (message_id = id поста).
+  if (!cols('post_views').includes('viewed_at')) db.exec('ALTER TABLE post_views ADD COLUMN viewed_at INTEGER NOT NULL DEFAULT 0');
 }
 
 /** Выполняет fn внутри транзакции. */

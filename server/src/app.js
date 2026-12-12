@@ -834,7 +834,7 @@ export function createApp({ db, dataDir, hub, adminUsernames = [], updateSource 
     const id = String(req.params.id);
     const used = db.prepare(`SELECT 1 FROM users WHERE avatar_file_id = ? OR music_file_id = ? UNION ALL SELECT 1 FROM chats WHERE avatar_file_id = ? OR wallpaper_file_id = ?
       UNION ALL SELECT 1 FROM stickers WHERE file_id = ? UNION ALL SELECT 1 FROM gift_items WHERE file_id = ?
-      UNION ALL SELECT 1 FROM stories WHERE file_id = ? AND expires_at > ? LIMIT 1`).get(id, id, id, id, id, id, id, now()) ||
+      UNION ALL SELECT 1 FROM stories WHERE file_id = ? AND expires_at > ? UNION ALL SELECT 1 FROM posts WHERE file_id = ? LIMIT 1`).get(id, id, id, id, id, id, id, now(), id) ||
       db.prepare("SELECT 1 FROM users WHERE profile_style LIKE ? LIMIT 1").get(`%"${id.replace(/[%_"]/g, '')}"%`);
     const row = used && db.prepare('SELECT * FROM files WHERE id = ?').get(id);
     if (!row) throw new HttpError(404, 'file_not_found', 'Файл не найден');
@@ -2758,6 +2758,157 @@ export function createApp({ db, dataDir, hub, adminUsernames = [], updateSource 
   }
   pruneStories();
   setInterval(() => { try { pruneStories(); } catch { /* база закрыта */ } }, 30 * 60_000).unref();
+
+  // ---------- лента постов ----------
+  // Пост живёт бессрочно: текст, фото, видео, кружок или опрос. privacy='contacts' —
+  // видят только контакты автора. Реакции ставятся долгим нажатием, просмотры считает
+  // сервер, список кто посмотрел — только у автора.
+  const POST_TYPES = new Set(['text', 'photo', 'video', 'circle', 'poll']);
+  const postRow = db.prepare('SELECT * FROM posts WHERE id = ?');
+  const postReactionsStmt = db.prepare('SELECT emoji, COUNT(*) AS n FROM post_reactions WHERE post_id = ? GROUP BY emoji');
+  const postMyReactionStmt = db.prepare('SELECT emoji FROM post_reactions WHERE post_id = ? AND user_id = ?');
+  const postViewsStmt = db.prepare('SELECT COUNT(*) AS n FROM post_views WHERE message_id = ?');
+  const allUserIdsStmt = db.prepare('SELECT id FROM users');
+
+  /** Может ли viewer видеть пост author с такой приватностью. */
+  function canSeePost(authorId, viewerId, privacy = 'all') {
+    if (authorId === viewerId) return true;
+    if (isBlocked(authorId, viewerId) || isBlocked(viewerId, authorId)) return false;
+    if (privacy === 'contacts') return !!contactStmt.get(authorId, viewerId);
+    return true;
+  }
+
+  /** Пост глазами зрителя: сводка реакций, моя реакция, просмотры. */
+  function postView(row, viewerId) {
+    return {
+      id: row.id,
+      authorId: row.author_id,
+      type: row.type,
+      text: row.text,
+      fileId: row.file_id ?? null,
+      poll: row.poll ? JSON.parse(row.poll) : null,
+      privacy: row.privacy,
+      createdAt: row.created_at,
+      editedAt: row.edited_at ?? null,
+      reactions: postReactionsStmt.all(row.id).map((r) => ({ emoji: r.emoji, count: r.n })),
+      myReaction: (viewerId ? postMyReactionStmt.get(row.id, viewerId)?.emoji : null) ?? null,
+      views: postViewsStmt.get(row.id).n,
+    };
+  }
+
+  function requirePost(id, viewerId) {
+    const row = postRow.get(String(id));
+    if (!row || !canSeePost(row.author_id, viewerId, row.privacy)) throw new HttpError(404, 'post_not_found', 'Пост не найден');
+    return row;
+  }
+
+  /** Кому рассылать события о посте (заблокировавшие друг друга не получают). */
+  function postAudience(row) {
+    const ids = row.privacy === 'contacts' ? storyAudience(row.author_id) : allUserIdsStmt.all().map((u) => u.id);
+    return ids.filter((uid) => canSeePost(row.author_id, uid, row.privacy));
+  }
+
+  /** Событие о посте тем, кто его видит: у каждого зрителя своя myReaction. */
+  function broadcastPost(row, type) {
+    for (const uid of postAudience(row)) {
+      hub.sendToUsers([uid], { type, post: postView(row, uid), user: getUser(row.author_id) });
+    }
+  }
+
+  /** Лента: новые сверху, ?before=<createdAt> подгружает более старые. */
+  app.get('/api/feed', (req, res) => {
+    const limit = Math.min(Math.max(Number(req.query.limit) || 20, 1), 50);
+    const before = Number(req.query.before) || now();
+    const rows = db.prepare('SELECT * FROM posts WHERE created_at < ? ORDER BY created_at DESC LIMIT ?').all(before, limit + 1);
+    const visible = rows.filter((r) => canSeePost(r.author_id, req.userId, r.privacy));
+    res.json({ posts: visible.slice(0, limit).map((r) => postView(r, req.userId)), hasMore: rows.length > limit });
+  });
+
+  app.post('/api/posts', (req, res) => {
+    requireNotRestricted(req.userId);
+    const b = req.body ?? {};
+    const type = String(b.type ?? 'text');
+    if (!POST_TYPES.has(type)) throw new HttpError(400, 'bad_type', 'Неизвестный тип поста');
+    const text = String(b.text ?? '').trim().slice(0, 4000);
+    const fileId = b.fileId ? String(b.fileId) : null;
+    const privacy = b.privacy === 'contacts' ? 'contacts' : 'all';
+    if (type === 'text' && !text) throw new HttpError(400, 'empty_post', 'Напиши текст поста');
+    if (type === 'photo' || type === 'video' || type === 'circle') {
+      const f = fileId && db.prepare('SELECT 1 FROM files WHERE id = ? AND owner_id = ?').get(fileId, req.userId);
+      if (!f) throw new HttpError(400, 'bad_file', 'Сначала загрузи фото или видео');
+    }
+    let poll = '';
+    if (type === 'poll') {
+      const question = String(b.poll?.question ?? '').trim().slice(0, 300);
+      const options = (Array.isArray(b.poll?.options) ? b.poll.options : [])
+        .map((o) => String(o).trim().slice(0, 100)).filter(Boolean);
+      if (!question || options.length < 2 || options.length > 10) {
+        throw new HttpError(400, 'bad_poll', 'Опросу нужен вопрос и от 2 до 10 вариантов');
+      }
+      poll = JSON.stringify({ question, options });
+    }
+    const id = newId();
+    db.prepare('INSERT INTO posts (id, author_id, type, text, file_id, poll, privacy, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+      .run(id, req.userId, type, text, fileId, poll, privacy, now());
+    broadcastPost(postRow.get(id), 'post.new');
+    res.status(201).json(postView(postRow.get(id), req.userId));
+  });
+
+  app.patch('/api/posts/:id', (req, res) => {
+    const row = postRow.get(String(req.params.id));
+    if (!row || row.author_id !== req.userId) throw new HttpError(404, 'post_not_found', 'Пост не найден');
+    const b = req.body ?? {};
+    const text = b.text != null ? String(b.text).trim().slice(0, 4000) : row.text;
+    const privacy = b.privacy != null ? (b.privacy === 'contacts' ? 'contacts' : 'all') : row.privacy;
+    if (row.type === 'text' && !text) throw new HttpError(400, 'empty_post', 'Напиши текст поста');
+    db.prepare('UPDATE posts SET text = ?, privacy = ?, edited_at = ? WHERE id = ?').run(text, privacy, now(), row.id);
+    const updated = postRow.get(row.id);
+    broadcastPost(updated, 'post.updated');
+    res.json(postView(updated, req.userId));
+  });
+
+  app.delete('/api/posts/:id', (req, res) => {
+    const row = postRow.get(String(req.params.id));
+    if (!row || row.author_id !== req.userId) throw new HttpError(404, 'post_not_found', 'Пост не найден');
+    const audience = postAudience(row);
+    tx(db, () => {
+      db.prepare('DELETE FROM posts WHERE id = ?').run(row.id);
+      // У постов канала просмотры лежат в той же таблице, у постов ленты FK нет — чистим сами.
+      db.prepare('DELETE FROM post_views WHERE message_id = ?').run(row.id);
+    });
+    hub.sendToUsers(audience, { type: 'post.deleted', postId: row.id, userId: row.author_id });
+    res.json({ ok: true });
+  });
+
+  app.put('/api/posts/:id/reaction', (req, res) => {
+    const row = requirePost(req.params.id, req.userId);
+    const emoji = req.body?.emoji ? String(req.body.emoji).slice(0, 16) : null;
+    if (emoji) {
+      db.prepare(`INSERT INTO post_reactions (post_id, user_id, emoji, created_at) VALUES (?, ?, ?, ?)
+        ON CONFLICT(post_id, user_id) DO UPDATE SET emoji = excluded.emoji`).run(row.id, req.userId, emoji, now());
+    } else {
+      db.prepare('DELETE FROM post_reactions WHERE post_id = ? AND user_id = ?').run(row.id, req.userId);
+    }
+    const updated = postRow.get(row.id);
+    broadcastPost(updated, 'post.reaction');
+    res.json(postView(updated, req.userId));
+  });
+
+  app.post('/api/posts/:id/view', (req, res) => {
+    const row = requirePost(req.params.id, req.userId);
+    if (row.author_id !== req.userId) {
+      db.prepare('INSERT OR IGNORE INTO post_views (message_id, user_id, viewed_at) VALUES (?, ?, ?)').run(row.id, req.userId, now());
+    }
+    res.json(postView(postRow.get(row.id), req.userId));
+  });
+
+  // Кто посмотрел — видит только автор.
+  app.get('/api/posts/:id/viewers', (req, res) => {
+    const row = postRow.get(String(req.params.id));
+    if (!row || row.author_id !== req.userId) throw new HttpError(404, 'post_not_found', 'Пост не найден');
+    const rows = db.prepare('SELECT user_id, viewed_at FROM post_views WHERE message_id = ? ORDER BY viewed_at DESC LIMIT 500').all(row.id);
+    res.json(rows.map((r) => ({ user: getUser(r.user_id), viewedAt: r.viewed_at })).filter((r) => r.user));
+  });
 
   app.use('/api', (_req, _res, next) => next(new HttpError(404, 'not_found', 'Нет такого метода')));
 
