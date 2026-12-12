@@ -50,7 +50,7 @@ import app.ryzik.chat.data.userMessage
 import coil.compose.AsyncImage
 import kotlinx.coroutines.launch
 
-/** Лента постов для десктопа: вертикальный список с опросами и голосованием. */
+/** Лента постов для десктопа в стиле Flint / ВК-шортс: скругленные карточки, газетная иконка, больше вариантов. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FeedScreen(
@@ -77,7 +77,7 @@ fun FeedScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Лента") },
+                title = { Text("📰 Лента") },
                 navigationIcon = { IconButton(onClick = onBack) { Text("←") } },
                 actions = {
                     IconButton(onClick = { showComposer = true }) {
@@ -91,6 +91,7 @@ fun FeedScreen(
                 FloatingActionButton(
                     onClick = { showComposer = true },
                     containerColor = MaterialTheme.colorScheme.primary,
+                    shape = RoundedCornerShape(50.dp),
                 ) {
                     Text("+", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onPrimary)
                 }
@@ -113,7 +114,7 @@ fun FeedScreen(
                         onUnvote = { scope.launch { repo.unvotePost(post.id) } },
                         onOpenComments = onOpenComments,
                     )
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(14.dp))
                 }
             }
             if (loading) {
@@ -130,7 +131,7 @@ fun FeedScreen(
     }
 }
 
-/** Карточка поста в ленте (десктоп). */
+/** Карточка поста в ленте (десктоп, стиль Flint). */
 @Composable
 private fun PostCard(
     post: Post,
@@ -143,13 +144,13 @@ private fun PostCard(
     Box(
         Modifier
             .fillMaxWidth()
-            .border(width = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
-            .clip(RoundedCornerShape(20.dp))
+            .border(width = 1.dp, color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
+            .clip(RoundedCornerShape(28.dp))
             .background(MaterialTheme.colorScheme.surfaceContainerLowest)
-            .padding(16.dp),
+            .padding(18.dp),
     ) {
         Column(Modifier.fillMaxSize()) {
-            // Автор
+            // Автор + время
             Row(
                 Modifier.clickable { onOpenProfile(post.authorId) }.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -157,9 +158,9 @@ private fun PostCard(
                 AsyncImage(
                     model = repo.avatarUrl(post.authorId),
                     contentDescription = null,
-                    modifier = Modifier.size(32.dp).clip(RoundedCornerShape(16.dp)),
+                    modifier = Modifier.size(36.dp).clip(RoundedCornerShape(18.dp)),
                 )
-                Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.width(10.dp))
                 Column {
                     Text(post.authorId, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     Text(
@@ -168,8 +169,14 @@ private fun PostCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+                Spacer(Modifier.weight(1f))
+                TextButton(
+                    onClick = { onOpenProfile(post.authorId) },
+                ) {
+                    Text("Профиль", style = MaterialTheme.typography.labelSmall)
+                }
             }
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(14.dp))
 
             // Контент
             when (post.type) {
@@ -186,17 +193,21 @@ private fun PostCard(
                 }
                 "photo" -> {
                     if (post.fileId != null) {
-                        AsyncImage(
-                            model = repo.avatarUrl(post.fileId),
-                            contentDescription = null,
-                            modifier = Modifier.fillMaxWidth().height(300.dp).clip(RoundedCornerShape(16.dp)),
-                            contentScale = ContentScale.Fit,
-                        )
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .height(320.dp)
+                                .clip(RoundedCornerShape(24.dp))
+                                .background(MaterialTheme.colorScheme.surfaceVariant),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text("📷", style = MaterialTheme.typography.displaySmall)
+                        }
                     }
                 }
                 "video", "circle" -> {
                     Box(
-                        Modifier.fillMaxWidth().height(300.dp).background(Color.Black).clip(RoundedCornerShape(16.dp)),
+                        Modifier.fillMaxWidth().height(320.dp).background(Color.Black).clip(RoundedCornerShape(24.dp)),
                         contentAlignment = Alignment.Center,
                     ) {
                         Text("🎥", style = MaterialTheme.typography.displaySmall, color = Color.White)
@@ -204,14 +215,17 @@ private fun PostCard(
                 }
                 else -> {
                     if (post.text.isNotBlank()) {
-                        Text(post.text, style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            post.text,
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
                     }
                 }
             }
 
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(14.dp))
 
-            // Реакции и комментарии
+            // Нижняя панель: просмотры, лайк, комментарии
             Row(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -228,14 +242,14 @@ private fun PostCard(
                 TextButton(
                     onClick = { onOpenComments(post.id) },
                 ) {
-                    Text("💬", style = MaterialTheme.typography.bodyLarge)
+                    Text("💬 Комментарии", style = MaterialTheme.typography.labelLarge)
                 }
             }
         }
     }
 }
 
-/** Опрос: вопрос, варианты с подсчётом голосов и возможность проголосовать. */
+/** Опрос: вопрос, варианты с прогресс-барами и голосованием (стиль Flint). */
 @Composable
 private fun PostPoll(
     poll: PollData?,
@@ -253,42 +267,46 @@ private fun PostPoll(
             val count = if (index < voteCounts.size) voteCounts[index] else 0
             val selected = myVote == index
             val percent = if (total > 0) (count * 100 / total) else 0
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .clickable(onClick = { if (selected) onUnvote() else onVote(index) })
-                    .padding(vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    option,
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(horizontal = 12.dp, vertical = 10.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant),
-                )
+            Column {
                 Row(
-                    Modifier.padding(end = 8.dp),
+                    Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("$count ($percent%)", style = MaterialTheme.typography.labelMedium)
+                    Text(option, style = MaterialTheme.typography.bodyMedium)
+                    Spacer(Modifier.width(8.dp))
+                    Text("$count ($percent%)", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Spacer(Modifier.height(6.dp))
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(10.dp)
+                        .clip(RoundedCornerShape(5.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant),
+                ) {
+                    Box(
+                        Modifier
+                            .width(((percent / 100f) * 200f).dp)
+                            .height(10.dp)
+                            .clip(RoundedCornerShape(5.dp))
+                            .background(if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)),
+                    )
                     if (selected) {
                         Text(
                             "✓",
+                            modifier = Modifier.align(Alignment.CenterEnd).padding(end = 8.dp),
                             style = MaterialTheme.typography.labelMedium,
-                            modifier = Modifier.padding(start = 4.dp),
-                            color = MaterialTheme.colorScheme.primary,
+                            color = Color.White,
                         )
                     }
                 }
+                Spacer(Modifier.height(10.dp))
             }
         }
     }
 }
 
-/** Диалог создания поста (десктоп). */
+/** Диалог создания поста (десктоп, больше вариантов: текст, опрос, фото, видео). */
 @Composable
 private fun PostComposerDialog(
     onDismiss: () -> Unit,
@@ -300,12 +318,14 @@ private fun PostComposerDialog(
     var text by remember { mutableStateOf("") }
     var pollQuestion by remember { mutableStateOf("") }
     var pollOptions by remember { mutableStateOf(listOf("", "")) }
+    var mediaType by remember { mutableStateOf<String?>(null) } // "photo" | "video" | null
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
 
     val canSend = !busy && when (type) {
         "text" -> text.isNotBlank()
         "poll" -> pollQuestion.isNotBlank() && pollOptions.count { it.isNotBlank() } >= 2
+        "photo", "video" -> mediaType != null
         else -> false
     }
 
@@ -313,31 +333,26 @@ private fun PostComposerDialog(
         onDismissRequest = onDismiss,
         title = { Text("Новый пост") },
         text = {
-            Column(Modifier.width(400.dp)) {
+            Column(Modifier.width(460.dp)) {
                 Row(
                     Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    TextButton(
-                        onClick = { type = "text" },
-                    ) {
-                        if (type == "text") {
-                            Text("Текст ●")
-                        } else {
-                            Text("Текст")
+                    val types = listOf("text" to "Текст", "poll" to "Опрос", "photo" to "Фото", "video" to "Видео")
+                    types.forEachIndexed { i, (t, label) ->
+                        TextButton(
+                            onClick = { type = t },
+                        ) {
+                            if (type == t) {
+                                Text("$label ●")
+                            } else {
+                                Text(label)
+                            }
                         }
-                    }
-                    TextButton(
-                        onClick = { type = "poll" },
-                    ) {
-                        if (type == "poll") {
-                            Text("Опрос ●")
-                        } else {
-                            Text("Опрос")
-                        }
+                        if (i < types.size - 1) Spacer(Modifier.width(4.dp))
                     }
                 }
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(14.dp))
                 when (type) {
                     "text" -> {
                         androidx.compose.material3.TextField(
@@ -345,7 +360,7 @@ private fun PostComposerDialog(
                             onValueChange = { text = it },
                             label = { Text("Текст поста") },
                             singleLine = false,
-                            maxLines = 5,
+                            maxLines = 6,
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
@@ -357,7 +372,7 @@ private fun PostComposerDialog(
                                 label = { Text("Вопрос опроса") },
                                 modifier = Modifier.fillMaxWidth(),
                             )
-                            Spacer(Modifier.height(8.dp))
+                            Spacer(Modifier.height(10.dp))
                             pollOptions.forEachIndexed { i, option ->
                                 Row {
                                     androidx.compose.material3.TextField(
@@ -380,7 +395,7 @@ private fun PostComposerDialog(
                                         }
                                     }
                                 }
-                                Spacer(Modifier.height(4.dp))
+                                Spacer(Modifier.height(6.dp))
                             }
                             if (pollOptions.size < 10) {
                                 TextButton(onClick = {
@@ -388,6 +403,32 @@ private fun PostComposerDialog(
                                 }) {
                                     Text("+ Добавить вариант")
                                 }
+                            }
+                        }
+                    }
+                    "photo", "video" -> {
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .height(200.dp)
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(MaterialTheme.colorScheme.surfaceVariant)
+                                .border(
+                                    width = if (mediaType == type) 2.dp else 1.dp,
+                                    color = if (mediaType == type) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                                ),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(if (type == "photo") "📷 Фото будет добавлено" else "🎥 Видео будет добавлено")
+                        }
+                        Spacer(Modifier.height(10.dp))
+                        Row {
+                            TextButton(onClick = { mediaType = type }) {
+                                Text("Прикрепить ${if (type == "photo") "фото" else "видео"}")
+                            }
+                            Spacer(Modifier.width(8.dp))
+                            TextButton(onClick = { mediaType = null }) {
+                                Text("Убрать")
                             }
                         }
                     }

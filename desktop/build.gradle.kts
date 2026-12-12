@@ -99,4 +99,5 @@ compose.desktop {
 tasks.register<Copy>("copyRuntimeDeps") {
     from(configurations.runtimeClasspath)
     into(layout.buildDirectory.dir("runtime-deps"))
+
 }

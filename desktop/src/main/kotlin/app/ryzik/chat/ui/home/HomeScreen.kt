@@ -47,8 +47,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Chat
-import androidx.compose.material.icons.automirrored.outlined.Chat
+import androidx.compose.material.icons.rounded.Chat
+import androidx.compose.material.icons.outlined.Chat
 import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.Contacts
 import androidx.compose.material.icons.rounded.Settings
@@ -76,8 +76,8 @@ import androidx.compose.ui.unit.dp
 import app.ryzik.chat.RyzikApp
 
 enum class HomeTab(val title: String, val icon: ImageVector, val iconOff: ImageVector) {
-    Chats("Чаты", Icons.AutoMirrored.Rounded.Chat, Icons.AutoMirrored.Outlined.Chat),
-    Feed("Лента", Icons.AutoMirrored.Rounded.Chat, Icons.AutoMirrored.Outlined.Chat),
+    Chats("Чаты", Icons.Rounded.Chat, Icons.Outlined.Chat),
+    Feed("Лента", Icons.Rounded.Chat, Icons.Outlined.Chat),
     Contacts("Контакты", Icons.Rounded.Contacts, Icons.Outlined.Contacts),
     Profile("Профиль", Icons.Rounded.AccountCircle, Icons.Outlined.AccountCircle),
     Settings("Настройки", Icons.Rounded.Settings, Icons.Outlined.Settings),
