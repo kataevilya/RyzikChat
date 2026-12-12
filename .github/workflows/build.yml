@@ -13,7 +13,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: ryzikchat-${{ github.workflow }}-${{ github.ref }}
+  group: ryzikchat-release
   cancel-in-progress: false
 
 jobs:
