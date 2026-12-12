@@ -2884,6 +2884,7 @@ export function createApp({ db, dataDir, hub, adminUsernames = [], updateSource 
   const postRow = db.prepare('SELECT * FROM posts WHERE id = ?');
   const postReactionsStmt = db.prepare('SELECT emoji, COUNT(*) AS n FROM post_reactions WHERE post_id = ? GROUP BY emoji');
   const postMyReactionStmt = db.prepare('SELECT emoji FROM post_reactions WHERE post_id = ? AND user_id = ?');
+  const postCommentCountStmt = db.prepare('SELECT COUNT(*) AS n FROM post_comments WHERE post_id = ?');
   const pollVotesStmt = db.prepare('SELECT option_index, COUNT(*) AS n FROM post_poll_votes WHERE post_id = ? GROUP BY option_index');
   const pollMyVoteStmt = db.prepare('SELECT option_index FROM post_poll_votes WHERE post_id = ? AND user_id = ?');
   const postViewsStmt = db.prepare('SELECT COUNT(*) AS n FROM post_views WHERE message_id = ?');
@@ -2925,6 +2926,7 @@ export function createApp({ db, dataDir, hub, adminUsernames = [], updateSource 
       reactions: postReactionsStmt.all(row.id).map((r) => ({ emoji: r.emoji, count: r.n })),
       myReaction: (viewerId ? postMyReactionStmt.get(row.id, viewerId)?.emoji : null) ?? null,
       views: postViewsStmt.get(row.id).n,
+      comments: postCommentCountStmt.get(row.id).n,
     };
   }
 
@@ -3010,6 +3012,34 @@ export function createApp({ db, dataDir, hub, adminUsernames = [], updateSource 
     });
     hub.sendToUsers(audience, { type: 'post.deleted', postId: row.id, userId: row.author_id });
     res.json({ ok: true });
+  });
+
+  app.get('/api/posts/:id/comments', (req, res) => {
+    const post = requirePost(req.params.id, req.userId);
+    const rows = db.prepare('SELECT * FROM post_comments WHERE post_id = ? ORDER BY created_at DESC, id DESC LIMIT 100').all(post.id).reverse();
+    const comments = rows.map((row) => ({
+      id: row.id, postId: row.post_id, userId: row.user_id, text: row.text, createdAt: row.created_at,
+      user: getUser(row.user_id, req.userId),
+    }));
+    res.json({ comments, count: postCommentCountStmt.get(post.id).n });
+  });
+
+  app.post('/api/posts/:id/comments', (req, res) => {
+    requireNotRestricted(req.userId);
+    const post = requirePost(req.params.id, req.userId);
+    const text = String(req.body?.text ?? '').trim().slice(0, 2000);
+    if (!text) throw new HttpError(400, 'empty_comment', 'Напишите комментарий');
+    const id = newId();
+    const createdAt = now();
+    db.prepare('INSERT INTO post_comments (id, post_id, user_id, text, created_at) VALUES (?, ?, ?, ?, ?)')
+      .run(id, post.id, req.userId, text, createdAt);
+    const count = postCommentCountStmt.get(post.id).n;
+    for (const viewerId of postAudience(post)) {
+      const comment = { id, postId: post.id, userId: req.userId, text, createdAt, user: getUser(req.userId, viewerId) };
+      hub.sendToUsers([viewerId], { type: 'post.comment', postId: post.id, count, postComment: comment, user: comment.user });
+    }
+    const comment = { id, postId: post.id, userId: req.userId, text, createdAt, user: getUser(req.userId, req.userId) };
+    res.status(201).json({ comment, count });
   });
 
   app.put('/api/posts/:id/reaction', (req, res) => {

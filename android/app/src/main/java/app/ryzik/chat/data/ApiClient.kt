@@ -452,6 +452,10 @@ class ApiClient(
         call("PUT", "/api/posts/$id/reaction", buildJsonObject { put("emoji", emoji) }, Post.serializer())
     suspend fun viewPost(id: String) = call("POST", "/api/posts/$id/view", null, Post.serializer())
     suspend fun postViewers(id: String) = call("GET", "/api/posts/$id/viewers", null, ListSerializer(PostViewer.serializer()))
+    suspend fun postComments(id: String) = call("GET", "/api/posts/$id/comments", null, PostCommentsPage.serializer())
+    suspend fun sendPostComment(id: String, text: String) = call(
+        "POST", "/api/posts/$id/comments", buildJsonObject { put("text", text) }, PostCommentResult.serializer(),
+    )
 
     // ---------- badges / admin ----------
 

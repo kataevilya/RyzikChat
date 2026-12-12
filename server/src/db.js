@@ -442,6 +442,14 @@ function migrate(db) {
     created_at INTEGER NOT NULL,
     PRIMARY KEY (post_id, user_id)
   )`);
+  db.exec(`CREATE TABLE IF NOT EXISTS post_comments (
+    id TEXT PRIMARY KEY,
+    post_id TEXT NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    text TEXT NOT NULL,
+    created_at INTEGER NOT NULL
+  )`);
+  db.exec('CREATE INDEX IF NOT EXISTS post_comments_created ON post_comments(post_id, created_at, id)');
   // Просмотры: одна таблица на посты канала и посты ленты (message_id = id поста).
   if (!cols('post_views').includes('viewed_at')) db.exec('ALTER TABLE post_views ADD COLUMN viewed_at INTEGER NOT NULL DEFAULT 0');
 }

@@ -28,6 +28,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.ChatBubbleOutline
 import androidx.compose.material.icons.rounded.HowToVote
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Newspaper
@@ -40,7 +41,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -107,6 +107,7 @@ fun FeedScreen(onBack: () -> Unit, onOpenProfile: (String) -> Unit) {
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     var composing by remember { mutableStateOf(false) }
+    var commentsPostId by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) { if (feed.isEmpty()) repo.loadFeed() }
     LaunchedEffect(listState, feed.size) {
@@ -127,13 +128,6 @@ fun FeedScreen(onBack: () -> Unit, onOpenProfile: (String) -> Unit) {
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
             )
         },
-        floatingActionButton = {
-            ExtendedFloatingActionButton(
-                onClick = { composing = true },
-                icon = { Icon(Icons.Rounded.Edit, null) },
-                text = { Text("Новый пост") },
-            )
-        },
     ) { insets ->
         PullToRefreshBox(
             isRefreshing = loading && feed.isNotEmpty(),
@@ -143,7 +137,7 @@ fun FeedScreen(onBack: () -> Unit, onOpenProfile: (String) -> Unit) {
             LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 104.dp),
+                contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 136.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 if (feed.isEmpty() && loading) item(key = "loading") {
@@ -168,6 +162,7 @@ fun FeedScreen(onBack: () -> Unit, onOpenProfile: (String) -> Unit) {
                         post = post,
                         active = listState.firstVisibleItemIndex == index,
                         onOpenProfile = onOpenProfile,
+                        onOpenComments = { commentsPostId = it },
                     )
                 }
                 if (loading && feed.isNotEmpty()) item(key = "loading-more") {
@@ -180,11 +175,12 @@ fun FeedScreen(onBack: () -> Unit, onOpenProfile: (String) -> Unit) {
         }
     }
     if (composing) PostComposer(onDismiss = { composing = false })
+    commentsPostId?.let { id -> FeedCommentsSheet(id) { commentsPostId = null } }
 }
 
 /** One post card groups its author, content, poll and actions into a scannable unit. */
 @Composable
-private fun FeedPostCard(post: Post, active: Boolean, onOpenProfile: (String) -> Unit) {
+private fun FeedPostCard(post: Post, active: Boolean, onOpenProfile: (String) -> Unit, onOpenComments: (String) -> Unit) {
     val repo = RyzikApp.instance.repo
     val users by repo.users.collectAsState()
     val author = users[post.authorId]
@@ -329,6 +325,11 @@ private fun FeedPostCard(post: Post, active: Boolean, onOpenProfile: (String) ->
                         Text(post.views.toString())
                     }
                 }
+            }
+            TextButton(onClick = { onOpenComments(post.id) }) {
+                Icon(Icons.Rounded.ChatBubbleOutline, null, Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(if (post.comments == 0) "Комментировать" else "Комментарии · ${post.comments}")
             }
             actionError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
         }

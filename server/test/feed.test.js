@@ -63,6 +63,7 @@ test('лента: создание, приватность, реакции, пр
   assert.deepEqual(poll.body.poll, { question: 'Который час?', options: ['День', 'Ночь'] });
   assert.deepEqual(poll.body.pollVoteCounts, [0, 0]);
   assert.equal(poll.body.pollVote, null);
+  assert.equal(post.body.comments, 0);
 
   await new Promise((r) => setTimeout(r, 100));
   let feed = (await api('GET', '/api/feed', null, bob)).body;
@@ -72,6 +73,19 @@ test('лента: создание, приватность, реакции, пр
   const pollForBob = feed.posts.find((p) => p.id === poll.body.id);
   assert.deepEqual(pollForBob.pollVoteCounts, [0, 0]);
   assert.equal(pollForBob.pollVote, null);
+
+  const comment = await api('POST', `/api/posts/${post.body.id}/comments`, { text: 'Отличный пост!' }, bob);
+  assert.equal(comment.status, 201);
+  assert.equal(comment.body.comment.text, 'Отличный пост!');
+  assert.equal(comment.body.count, 1);
+  const comments = await api('GET', `/api/posts/${post.body.id}/comments`, null, alice);
+  assert.equal(comments.body.count, 1);
+  assert.equal(comments.body.comments[0].userId, b.body.user.id);
+  assert.equal(comments.body.comments[0].user.id, b.body.user.id);
+  assert.equal((await api('GET', '/api/feed', null, alice)).body.posts.find((p) => p.id === post.body.id).comments, 1);
+  await new Promise((r) => setTimeout(r, 50));
+  assert.ok(events.some((e) => e.type === 'post.comment' && e.postId === post.body.id));
+  assert.equal((await api('POST', `/api/posts/${post.body.id}/comments`, { text: '   ' }, bob)).status, 400);
   assert.equal(feed.hasMore, false);
   assert.equal(events.filter((e) => e.type === 'post.new').length, 2, 'боб получил только видимые посты');
 
@@ -100,6 +114,7 @@ test('лента: создание, приватность, реакции, пр
   const privatePoll = await api('POST', '/api/posts', { type: 'poll', privacy: 'contacts', poll: { question: 'Secret?', options: ['yes', 'no'] } }, alice);
   const outsider = await reg('outsider');
   assert.equal((await api('POST', `/api/posts/${privatePoll.body.id}/vote`, { optionIndex: 0 }, outsider.body.token)).status, 404, 'hidden poll cannot be voted on');
+  assert.equal((await api('GET', `/api/posts/${privatePoll.body.id}/comments`, null, outsider.body.token)).status, 404, 'hidden post comments stay private');
 
   // Реакции: своя, чужая, снятие.
   const r1 = await api('PUT', `/api/posts/${post.body.id}/reaction`, { emoji: '❤️' }, bob);

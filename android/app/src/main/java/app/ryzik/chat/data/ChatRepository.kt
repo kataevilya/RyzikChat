@@ -786,6 +786,17 @@ class ChatRepository(private val context: Context, val prefs: Prefs) {
 
     suspend fun postViewers(id: String) = api.postViewers(id)
 
+    private val _postCommentEvents = MutableSharedFlow<PostComment>(extraBufferCapacity = 32)
+    val postCommentEvents: SharedFlow<PostComment> = _postCommentEvents
+
+    suspend fun postComments(id: String) = api.postComments(id)
+
+    suspend fun sendPostComment(id: String, text: String): PostComment {
+        val result = api.sendPostComment(id, text)
+        _feed.value = _feed.value.map { if (it.id == id) it.copy(comments = result.count) else it }
+        return result.comment
+    }
+
     // ================= Чаты =================
 
     /** Текущий сезон с сервера. Если сети нет — остаётся прежний (по умолчанию зима). */
@@ -1572,6 +1583,13 @@ class ChatRepository(private val context: Context, val prefs: Prefs) {
                 _feed.value = _feed.value.map { if (it.id == p.id) p else it }
             }
             "post.deleted" -> ev.postId?.let { id -> _feed.value = _feed.value.filterNot { it.id == id } }
+            "post.comment" -> {
+                val comment = ev.postComment ?: return
+                ev.user?.let { rememberUsers(listOf(it)) }
+                val postId = ev.postId ?: comment.postId
+                _feed.value = _feed.value.map { if (it.id == postId) it.copy(comments = ev.count ?: it.comments + 1) else it }
+                _postCommentEvents.tryEmit(comment)
+            }
             "chat.removed" -> ev.chatId?.let { id -> _chats.update { l -> l.filterNot { it.id == id } } }
             "typing" -> {
                 val chatId = ev.chatId ?: return
