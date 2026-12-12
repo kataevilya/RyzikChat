@@ -1,5 +1,7 @@
 package app.ryzik.chat.ui.settings
 
+import app.ryzik.chat.ui.theme.LocalLiquidGlass
+
 import androidx.compose.material.icons.rounded.DeleteForever
 import androidx.compose.material.icons.rounded.AlternateEmail
 import androidx.compose.material.icons.rounded.Bolt
@@ -200,7 +202,7 @@ fun SettingsScreen(
         it.title.contains(query.trim(), ignoreCase = true) || it.subtitle.contains(query.trim(), ignoreCase = true)
     }
 
-    androidx.compose.runtime.CompositionLocalProvider(app.ryzik.chat.ui.theme.LocalLiquidGlass provides false) {
+    androidx.compose.runtime.CompositionLocalProvider(LocalLiquidGlass provides false) {
     Scaffold { padding ->
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 104.dp)) {
             item(key = "head") {
@@ -435,7 +437,7 @@ fun SettingsSectionScreen(section: SettingsSection, onBack: () -> Unit, onOpenTe
         scope.launch { app.prefs.update(block) }
     }
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-    androidx.compose.runtime.CompositionLocalProvider(app.ryzik.chat.ui.theme.LocalLiquidGlass provides false) {
+    androidx.compose.runtime.CompositionLocalProvider(LocalLiquidGlass provides false) {
     Scaffold(
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
         topBar = {
