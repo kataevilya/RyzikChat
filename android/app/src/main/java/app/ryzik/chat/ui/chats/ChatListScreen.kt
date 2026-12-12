@@ -8,7 +8,6 @@ import androidx.compose.material.icons.rounded.SearchOff
 import app.ryzik.chat.ui.theme.GlassSurface as Surface
 import app.ryzik.chat.ui.theme.LocalChatBackdrop
 import app.ryzik.chat.ui.theme.homeGlassPanel
-import app.ryzik.chat.ui.theme.WallpaperBackground
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 import com.kashif_e.backdrop.backdrops.rememberLayerBackdrop
@@ -239,14 +238,20 @@ fun ChatListScreen(
 
     val homeBackdrop = rememberLayerBackdrop()
     val glassEnabled = settings?.liquidGlass == true && android.os.Build.VERSION.SDK_INT >= 31
-    Box(Modifier.fillMaxSize()) {
-        if (glassEnabled) {
-            // Only wallpaper is sampled: cards never capture themselves or each other.
-            WallpaperBackground(settings?.wallpaper ?: 0, Modifier.fillMaxSize().layerBackdrop(homeBackdrop))
-        }
+    val homeColors = if (glassEnabled) MaterialTheme.colorScheme.copy(
+        background = Color.Black,
+        surface = Color.Black,
+        surfaceContainer = Color.Black,
+        surfaceContainerHigh = Color.Black,
+        onBackground = Color.White,
+        onSurface = Color.White,
+        onSurfaceVariant = Color(0xFFBDBDBD),
+    ) else MaterialTheme.colorScheme
+    MaterialTheme(colorScheme = homeColors) {
         CompositionLocalProvider(LocalChatBackdrop provides if (glassEnabled) homeBackdrop else null) {
     Scaffold(
-        containerColor = if (glassEnabled) Color.Transparent else MaterialTheme.colorScheme.background,
+        containerColor = homeColors.background,
+        contentColor = homeColors.onBackground,
         topBar = {
             Column(Modifier.statusBarsPadding()) {
                 Row(
@@ -303,8 +308,8 @@ fun ChatListScreen(
                             Text(
                                 f.title,
                                 style = MaterialTheme.typography.labelLarge,
-                                color = fg,
-                                modifier = Modifier.then(if (sel) Modifier.background(bg, CircleShape) else homeGlassPanel(Modifier, CircleShape, bg)).clip(CircleShape).clickable { filter = f }.padding(horizontal = 16.dp, vertical = 9.dp),
+                                color = if (glassEnabled && sel) MaterialTheme.colorScheme.primary else fg,
+                                modifier = Modifier.then(if (sel && !glassEnabled) Modifier.background(bg, CircleShape) else homeGlassPanel(Modifier, CircleShape, bg)).clip(CircleShape).clickable { filter = f }.padding(horizontal = 16.dp, vertical = 9.dp),
                             )
                         }
                     }
@@ -316,9 +321,11 @@ fun ChatListScreen(
         PullToRefreshBox(
             isRefreshing = loading,
             onRefresh = { scope.launch { repo.refreshChats() } },
-            modifier = Modifier.fillMaxSize().padding(padding),
+            // Capture only the list; floating header controls must not sample themselves.
+            modifier = if (glassEnabled) Modifier.fillMaxSize().layerBackdrop(homeBackdrop).background(Color.Black)
+                else Modifier.fillMaxSize().padding(padding),
         ) {
-            LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 4.dp, bottom = 104.dp)) {
+            LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(top = if (glassEnabled) padding.calculateTopPadding() + 4.dp else 4.dp, bottom = 104.dp)) {
                 if (!searching && !showArchive) {
                     item(key = "stories") {
                         StoriesBar(
@@ -333,7 +340,7 @@ fun ChatListScreen(
                     item(key = "archive") {
                         Row(
                             Modifier.animateItem().padding(horizontal = 12.dp, vertical = 4.dp).fillMaxWidth()
-                                .then(homeGlassPanel(Modifier, RoundedCornerShape(24.dp), MaterialTheme.colorScheme.surfaceContainer))
+                                .clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.surfaceContainer)
                                 .combinedClickable(onClick = { showArchive = true }).padding(12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
@@ -368,7 +375,7 @@ fun ChatListScreen(
                         compact = settings?.compactList == true,
                         avatarUrl = repo.avatarUrl(if (chat.type == "direct") repo.peerOf(chat)?.avatarFileId else chat.avatarFileId),
                         modifier = Modifier
-                            .then(homeGlassPanel(Modifier, RoundedCornerShape(24.dp), if (chat.pinned) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surfaceContainer))
+                            .background(if (chat.pinned) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surfaceContainer)
                             .combinedClickable(onClick = { onOpenChat(chat.id) }, onLongClick = { menuChat = chat }),
                     )
                     }
@@ -737,13 +744,14 @@ private fun SpeedDial(open: Boolean, expanded: Boolean, onToggle: () -> Unit, it
 @Composable
 fun RoundButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, primary: Boolean = false, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
+    val glass = LocalChatBackdrop.current != null
     Box(
         Modifier.size(44.dp)
-            .then(if (primary) Modifier.background(scheme.primary, CircleShape) else homeGlassPanel(Modifier, CircleShape, scheme.surfaceContainerHigh))
+            .then(if (primary && !glass) Modifier.background(scheme.primary, CircleShape) else homeGlassPanel(Modifier, CircleShape, scheme.surfaceContainerHigh))
             .clip(CircleShape)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
-    ) { Icon(icon, label, tint = if (primary) scheme.onPrimary else scheme.onSurface) }
+    ) { Icon(icon, label, tint = if (primary && !glass) scheme.onPrimary else scheme.onSurface) }
 }
 
 /** Поле поиска в виде «пилюли». */
