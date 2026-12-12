@@ -35,7 +35,7 @@ fun Modifier.glassSource(backdrop: LayerBackdrop): Modifier =
 @Composable
 fun Modifier.liquidGlass(backdrop: Backdrop, shape: Shape, scrolling: Boolean = false): Modifier {
     if (!LocalLiquidGlass.current) return this
-    val tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.24f)
+    val tint = MaterialTheme.colorScheme.surface.copy(alpha = if (android.os.Build.VERSION.SDK_INT >= 31) 0.24f else 0.88f)
     return drawBackdrop(
         backdrop = backdrop,
         shape = { shape },

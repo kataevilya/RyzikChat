@@ -233,7 +233,7 @@ fun ChatListScreen(
     Scaffold(
         containerColor = if (app.ryzik.chat.ui.theme.LocalLiquidGlass.current) androidx.compose.ui.graphics.Color.Transparent else MaterialTheme.colorScheme.background,
         topBar = {
-            Column(Modifier.statusBarsPadding()) {
+            Column(app.ryzik.chat.ui.theme.glassEdge(Modifier, androidx.compose.ui.graphics.RectangleShape).statusBarsPadding()) {
                 Row(
                     Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -555,9 +555,10 @@ private fun ChatRow(
     val scheme = MaterialTheme.colorScheme
     val avatarSize = if (compact) 44.dp else 54.dp
     Row(
-        modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = if (compact) 8.dp else 12.dp),
+        app.ryzik.chat.ui.theme.glassEdge(
+            if (app.ryzik.chat.ui.theme.LocalLiquidGlass.current) modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 3.dp) else modifier.fillMaxWidth(),
+            RoundedCornerShape(22.dp),
+        ).padding(horizontal = 12.dp, vertical = if (compact) 8.dp else 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Avatar(title, avatarUrl, avatarSize, online = peer?.online == true, saved = chat.type == "saved", service = chat.isService)
