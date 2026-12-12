@@ -395,13 +395,14 @@ class ApiClient(
         return AppJson.decodeFromString(UploadedFile.serializer(), text)
     }
 
-    suspend fun download(fileId: String, dest: File) = withContext(Dispatchers.IO) {
+    suspend fun download(fileId: String, dest: File): String = withContext(Dispatchers.IO) {
         val response = http.newCall(request("/api/files/$fileId").get().build()).execute()
         response.use {
             if (!it.isSuccessful) throw ApiException(it.code, "download_failed", "Не удалось скачать файл")
             val tmp = File(dest.path + ".part")
             tmp.outputStream().use { out -> it.body!!.byteStream().copyTo(out) }
             tmp.renameTo(dest)
+            it.header("Content-Type")?.substringBefore(';') ?: "application/octet-stream"
         }
     }
 
@@ -453,8 +454,14 @@ class ApiClient(
     suspend fun viewPost(id: String) = call("POST", "/api/posts/$id/view", null, Post.serializer())
     suspend fun postViewers(id: String) = call("GET", "/api/posts/$id/viewers", null, ListSerializer(PostViewer.serializer()))
     suspend fun postComments(id: String) = call("GET", "/api/posts/$id/comments", null, PostCommentsPage.serializer())
-    suspend fun sendPostComment(id: String, text: String) = call(
-        "POST", "/api/posts/$id/comments", buildJsonObject { put("text", text) }, PostCommentResult.serializer(),
+    suspend fun sendPostComment(id: String, text: String, fileId: String? = null) = call(
+        "POST", "/api/posts/$id/comments", buildJsonObject { put("text", text); if (fileId != null) put("fileId", fileId) }, PostCommentResult.serializer(),
+    )
+    suspend fun likePostComment(postId: String, commentId: String, liked: Boolean) = call(
+        "PUT", "/api/posts/$postId/comments/$commentId/like", buildJsonObject { put("liked", liked) }, PostCommentResult.serializer(),
+    )
+    suspend fun pinPostComment(postId: String, commentId: String, pinned: Boolean) = call(
+        "PUT", "/api/posts/$postId/comments/$commentId/pin", buildJsonObject { put("pinned", pinned) }, PostCommentResult.serializer(),
     )
 
     // ---------- badges / admin ----------

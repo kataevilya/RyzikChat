@@ -78,11 +78,36 @@ test('лента: создание, приватность, реакции, пр
   assert.equal(comment.status, 201);
   assert.equal(comment.body.comment.text, 'Отличный пост!');
   assert.equal(comment.body.count, 1);
+  assert.equal(comment.body.comment.likes, 0);
+  assert.equal(comment.body.comment.isPinned, false);
   const comments = await api('GET', `/api/posts/${post.body.id}/comments`, null, alice);
   assert.equal(comments.body.count, 1);
   assert.equal(comments.body.comments[0].userId, b.body.user.id);
   assert.equal(comments.body.comments[0].user.id, b.body.user.id);
-  assert.equal((await api('GET', '/api/feed', null, alice)).body.posts.find((p) => p.id === post.body.id).comments, 1);
+
+  const commentLike = await api('PUT', `/api/posts/${post.body.id}/comments/${comment.body.comment.id}/like`, { liked: true }, bob);
+  assert.equal(commentLike.body.comment.liked, true);
+  assert.equal(commentLike.body.comment.likes, 1);
+  assert.equal((await api('PUT', `/api/posts/${post.body.id}/comments/${comment.body.comment.id}/pin`, { pinned: true }, bob)).status, 403, 'only the post owner can pin a comment');
+  const pin = await api('PUT', `/api/posts/${post.body.id}/comments/${comment.body.comment.id}/pin`, { pinned: true }, alice);
+  assert.equal(pin.body.comment.isPinned, true);
+
+  const photoForm = new FormData();
+  photoForm.append('mime', 'image/jpeg');
+  photoForm.append('file', new Blob([Buffer.from('test-image')], { type: 'image/jpeg' }), 'comment.jpg');
+  const photoUpload = await fetch(`${base}/api/files`, { method: 'POST', headers: { authorization: `Bearer ${bob}` }, body: photoForm });
+  assert.equal(photoUpload.status, 201);
+  const photoFile = await photoUpload.json();
+  const photoComment = await api('POST', `/api/posts/${post.body.id}/comments`, { text: '', fileId: photoFile.id }, bob);
+  assert.equal(photoComment.status, 201);
+  assert.equal(photoComment.body.comment.fileId, photoFile.id);
+  assert.equal((await fetch(`${base}/api/avatars/${photoFile.id}`)).status, 200);
+  const listedComments = await api('GET', `/api/posts/${post.body.id}/comments`, null, alice);
+  assert.equal(listedComments.body.count, 2);
+  assert.equal(listedComments.body.comments.find((c) => c.id === comment.body.comment.id).likes, 1);
+  assert.equal(listedComments.body.comments.find((c) => c.id === comment.body.comment.id).isPinned, true);
+  assert.equal(listedComments.body.comments.find((c) => c.id === photoComment.body.comment.id).fileId, photoFile.id);
+  assert.equal((await api('GET', '/api/feed', null, alice)).body.posts.find((p) => p.id === post.body.id).comments, 2);
   await new Promise((r) => setTimeout(r, 50));
   assert.ok(events.some((e) => e.type === 'post.comment' && e.postId === post.body.id));
   assert.equal((await api('POST', `/api/posts/${post.body.id}/comments`, { text: '   ' }, bob)).status, 400);

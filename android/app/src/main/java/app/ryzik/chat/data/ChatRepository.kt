@@ -791,10 +791,113 @@ class ChatRepository(private val context: Context, val prefs: Prefs) {
 
     suspend fun postComments(id: String) = api.postComments(id)
 
-    suspend fun sendPostComment(id: String, text: String): PostComment {
-        val result = api.sendPostComment(id, text)
+    suspend fun uploadPostCommentPhoto(uri: Uri): String = uploadImageScaled(uri, 1600, "image/jpeg")
+
+    suspend fun sendPostComment(id: String, text: String, fileId: String? = null): PostComment {
+        val result = api.sendPostComment(id, text, fileId)
         _feed.value = _feed.value.map { if (it.id == id) it.copy(comments = result.count) else it }
         return result.comment
+    }
+
+    suspend fun likePostComment(postId: String, commentId: String, liked: Boolean): PostComment =
+        api.likePostComment(postId, commentId, liked).comment
+
+    suspend fun pinPostComment(postId: String, commentId: String, pinned: Boolean): PostComment =
+        api.pinPostComment(postId, commentId, pinned).comment
+
+    suspend fun savePostToFavorites(post: Post) {
+        val chat = savedChat() ?: run { refreshChats(); savedChat() }
+            ?: throw IllegalStateException("Чат «Избранное» пока недоступен")
+        sharePostToChat(post, chat.id)
+    }
+
+    suspend fun sharePostToChat(post: Post, chatId: String) {
+        val author = _users.value[post.authorId]?.displayName ?: "RyzikChat"
+        val caption = buildString {
+            append("Пост из ленты · " + author)
+            if (post.text.isNotBlank()) append("\n" + post.text)
+            post.poll?.let { poll ->
+                append("\n" + poll.question)
+                poll.options.forEachIndexed { index, option -> append("\n${index + 1}. $option") }
+            }
+        }.take(4000)
+        val mediaType = when (post.type) {
+            "photo" -> "image"
+            "video", "circle" -> "video"
+            else -> null
+        }
+        val fileId = post.fileId
+        if (mediaType == null || fileId == null) {
+            sendTextForShare(chatId, caption)
+            return
+        }
+
+        val clientId = UUID.randomUUID().toString()
+        val local = File(mediaDir, "local_$clientId")
+        var queued = false
+        try {
+            val mime = withContext(Dispatchers.IO) { api.download(fileId, local) }
+                .takeIf { it.isNotBlank() } ?: if (mediaType == "image") "image/jpeg" else "video/mp4"
+            val fileExtension = when (mime.lowercase()) {
+                "image/jpeg" -> "jpg"
+                "image/png" -> "png"
+                "image/webp" -> "webp"
+                "video/quicktime" -> "mov"
+                "video/webm" -> "webm"
+                else -> "mp4"
+            }
+            var width = 0
+            var height = 0
+            var duration = 0L
+            if (mediaType == "image") {
+                val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeFile(local.path, options)
+                width = options.outWidth.coerceAtLeast(0)
+                height = options.outHeight.coerceAtLeast(0)
+            } else runCatching {
+                val retriever = MediaMetadataRetriever()
+                try {
+                    retriever.setDataSource(local.path)
+                    width = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull() ?: 0
+                    height = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull() ?: 0
+                    duration = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
+                } finally {
+                    retriever.release()
+                }
+            }
+            val content = Content(
+                text = caption,
+                file = FileRef(
+                    id = "", key = "",
+                    name = "post.$fileExtension",
+                    size = local.length(), mime = mime, width = width, height = height, durationMs = duration,
+                ),
+            )
+            merge(chatId, listOf(pending(chatId, clientId, mediaType, content, null, null, local)))
+            queued = true
+            uploadAndSendAwait(chatId, mediaType, local, content, null, clientId)
+        } catch (e: Exception) {
+            if (!queued) local.delete()
+            throw e
+        }
+    }
+
+    private suspend fun sendTextForShare(chatId: String, text: String) {
+        val clientId = UUID.randomUUID().toString()
+        val content = Content(text = text)
+        merge(chatId, listOf(pending(chatId, clientId, "text", content, null, null)))
+        try {
+            val sent = withSendRetry { postMessage(chatId, "text", content, null, null, clientId) }
+            decryptCache["${sent.id}:0"] = Decrypted(content)
+            merge(chatId, listOf(decrypt(sent)))
+            bumpChat(sent)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            markFailed(chatId, clientId)
+            _sendErrors.tryEmit(chatId to sendErrorText(e))
+            throw e
+        }
     }
 
     // ================= Чаты =================
@@ -1287,6 +1390,17 @@ class ChatRepository(private val context: Context, val prefs: Prefs) {
 
     private fun uploadAndSend(chatId: String, type: String, local: File, content: Content, replyTo: String?, clientId: String) {
         scope.launch(Dispatchers.IO) {
+            try {
+                uploadAndSendAwait(chatId, type, local, content, replyTo, clientId)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    private suspend fun uploadAndSendAwait(chatId: String, type: String, local: File, content: Content, replyTo: String?, clientId: String) =
+        withContext(Dispatchers.IO) {
             val enc = File(context.cacheDir, "enc_$clientId")
             try {
                 val total = local.length().coerceAtLeast(1)
@@ -1294,7 +1408,6 @@ class ChatRepository(private val context: Context, val prefs: Prefs) {
                     enc.outputStream().use { out -> E2E.encryptFile(input, out) { setProgress(chatId, clientId, 0.1f * it / total) } }
                 }
                 val up = withSendRetry { api.upload(enc, "application/octet-stream") { setProgress(chatId, clientId, 0.1f + 0.9f * it) } }
-                // Отправленный файл уже лежит у нас в расшифрованном виде.
                 val ready = File(mediaDir, up.id)
                 local.copyTo(ready, overwrite = true)
                 media.getOrPut(up.id) { MutableStateFlow(MediaState.Idle) }.value = MediaState.Ready(ready)
@@ -1309,13 +1422,13 @@ class ChatRepository(private val context: Context, val prefs: Prefs) {
             } catch (e: Exception) {
                 markFailed(chatId, clientId)
                 val text = sendErrorText(e)
-            DevLog.log("отправка", text)
-            _sendErrors.tryEmit(chatId to text)
+                DevLog.log("отправка", text)
+                _sendErrors.tryEmit(chatId to text)
+                throw e
             } finally {
                 enc.delete()
             }
         }
-    }
 
     suspend fun editMessage(msg: UiMessage, newText: String) {
         val c = (msg.content ?: return).copy(text = newText.trim())
@@ -1590,6 +1703,7 @@ class ChatRepository(private val context: Context, val prefs: Prefs) {
                 _feed.value = _feed.value.map { if (it.id == postId) it.copy(comments = ev.count ?: it.comments + 1) else it }
                 _postCommentEvents.tryEmit(comment)
             }
+            "post.comment.updated" -> ev.postComment?.let { _postCommentEvents.tryEmit(it) }
             "chat.removed" -> ev.chatId?.let { id -> _chats.update { l -> l.filterNot { it.id == id } } }
             "typing" -> {
                 val chatId = ev.chatId ?: return

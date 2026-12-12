@@ -447,9 +447,20 @@ function migrate(db) {
     post_id TEXT NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
     user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     text TEXT NOT NULL,
+    file_id TEXT,
+    is_pinned INTEGER NOT NULL DEFAULT 0,
     created_at INTEGER NOT NULL
   )`);
+  if (!cols('post_comments').includes('file_id')) db.exec('ALTER TABLE post_comments ADD COLUMN file_id TEXT');
+  if (!cols('post_comments').includes('is_pinned')) db.exec('ALTER TABLE post_comments ADD COLUMN is_pinned INTEGER NOT NULL DEFAULT 0');
   db.exec('CREATE INDEX IF NOT EXISTS post_comments_created ON post_comments(post_id, created_at, id)');
+  db.exec(`CREATE TABLE IF NOT EXISTS post_comment_reactions (
+    comment_id TEXT NOT NULL REFERENCES post_comments(id) ON DELETE CASCADE,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at INTEGER NOT NULL,
+    PRIMARY KEY (comment_id, user_id)
+  )`);
+  db.exec('CREATE INDEX IF NOT EXISTS post_comment_reactions_comment ON post_comment_reactions(comment_id)');
   // Просмотры: одна таблица на посты канала и посты ленты (message_id = id поста).
   if (!cols('post_views').includes('viewed_at')) db.exec('ALTER TABLE post_views ADD COLUMN viewed_at INTEGER NOT NULL DEFAULT 0');
 }

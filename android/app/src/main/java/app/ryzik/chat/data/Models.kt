@@ -392,6 +392,10 @@ data class PostComment(
     val postId: String,
     val userId: String,
     val text: String,
+    val fileId: String? = null,
+    val isPinned: Boolean = false,
+    val likes: Int = 0,
+    val liked: Boolean = false,
     val createdAt: Long = 0,
     val user: User? = null,
 )

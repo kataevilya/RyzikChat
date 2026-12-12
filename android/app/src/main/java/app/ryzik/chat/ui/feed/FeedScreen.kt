@@ -28,12 +28,15 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.ChatBubbleOutline
 import androidx.compose.material.icons.rounded.HowToVote
+import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Newspaper
 import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material.icons.rounded.RemoveRedEye
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -42,10 +45,8 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -94,9 +95,6 @@ import app.ryzik.chat.ui.components.formatTime
 import coil.compose.AsyncImage
 import kotlinx.coroutines.launch
 
-/** Долгое нажатие открывает панель реакций. */
-private val REACTIONS = listOf("❤️", "👍", "🔥", "😂", "😮", "😢", "😡")
-
 /** Familiar, readable social timeline with full-width post actions. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -108,6 +106,7 @@ fun FeedScreen(onBack: () -> Unit, onOpenProfile: (String) -> Unit) {
     val scope = rememberCoroutineScope()
     var composing by remember { mutableStateOf(false) }
     var commentsPostId by remember { mutableStateOf<String?>(null) }
+    var sharingPost by remember { mutableStateOf<Post?>(null) }
 
     LaunchedEffect(Unit) { if (feed.isEmpty()) repo.loadFeed() }
     LaunchedEffect(listState, feed.size) {
@@ -163,6 +162,7 @@ fun FeedScreen(onBack: () -> Unit, onOpenProfile: (String) -> Unit) {
                         active = listState.firstVisibleItemIndex == index,
                         onOpenProfile = onOpenProfile,
                         onOpenComments = { commentsPostId = it },
+                        onShare = { sharingPost = it },
                     )
                 }
                 if (loading && feed.isNotEmpty()) item(key = "loading-more") {
@@ -175,12 +175,16 @@ fun FeedScreen(onBack: () -> Unit, onOpenProfile: (String) -> Unit) {
         }
     }
     if (composing) PostComposer(onDismiss = { composing = false })
-    commentsPostId?.let { id -> FeedCommentsSheet(id) { commentsPostId = null } }
+    commentsPostId?.let { id ->
+        val authorId = feed.firstOrNull { it.id == id }?.authorId.orEmpty()
+        FeedCommentsSheet(id, authorId) { commentsPostId = null }
+    }
+    sharingPost?.let { post -> FeedShareSheet(post) { sharingPost = null } }
 }
 
 /** One post card groups its author, content, poll and actions into a scannable unit. */
 @Composable
-private fun FeedPostCard(post: Post, active: Boolean, onOpenProfile: (String) -> Unit, onOpenComments: (String) -> Unit) {
+private fun FeedPostCard(post: Post, active: Boolean, onOpenProfile: (String) -> Unit, onOpenComments: (String) -> Unit, onShare: (Post) -> Unit) {
     val repo = RyzikApp.instance.repo
     val users by repo.users.collectAsState()
     val author = users[post.authorId]
@@ -189,8 +193,11 @@ private fun FeedPostCard(post: Post, active: Boolean, onOpenProfile: (String) ->
     var editing by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
     var showViewers by remember { mutableStateOf(false) }
+    var savingFavorite by remember { mutableStateOf(false) }
+    var savedToFavorites by remember(post.id) { mutableStateOf(false) }
     var actionError by remember { mutableStateOf<String?>(null) }
-    val totalReactions = post.reactions.sumOf { it.count }
+    val likes = post.reactions.filter { it.emoji == "❤️" }.sumOf { it.count }
+    val liked = post.myReaction == "❤️"
 
     LaunchedEffect(post.id) { repo.viewPost(post) }
     if (editing) EditPostDialog(post) { editing = false }
@@ -226,6 +233,26 @@ private fun FeedPostCard(post: Post, active: Boolean, onOpenProfile: (String) ->
                             (if (post.privacy == "contacts") " · только контакты" else ""),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                IconButton(
+                    enabled = !savingFavorite && !savedToFavorites,
+                    onClick = {
+                        savingFavorite = true
+                        actionError = null
+                        scope.launch {
+                            runCatching { repo.savePostToFavorites(post) }
+                                .onSuccess { savedToFavorites = true }
+                                .onFailure { actionError = it.userMessage() }
+                            savingFavorite = false
+                        }
+                    },
+                ) {
+                    if (savingFavorite) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                    else Icon(
+                        Icons.Rounded.Bookmark,
+                        if (savedToFavorites) "Сохранено в Избранное" else "В Избранное",
+                        tint = if (savedToFavorites) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 if (post.authorId == repo.myId) {
@@ -276,60 +303,43 @@ private fun FeedPostCard(post: Post, active: Boolean, onOpenProfile: (String) ->
                 }
             }
 
-            Spacer(Modifier.height(12.dp))
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+            Spacer(Modifier.height(10.dp))
             Row(
-                Modifier.fillMaxWidth().padding(top = 4.dp),
+                Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(18.dp),
             ) {
-                var reactionsMenu by remember { mutableStateOf(false) }
-                FilledTonalButton(onClick = {
-                    scope.launch {
-                        actionError = null
-                        runCatching { repo.reactPost(post.id, if (post.myReaction == "❤️") null else "❤️") }
-                            .onFailure { actionError = it.userMessage() }
-                    }
-                }) {
-                    Icon(Icons.Rounded.Favorite, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
-                    Spacer(Modifier.width(6.dp))
-                    Text(post.myReaction ?: "Нравится")
-                    if (totalReactions > 0) {
-                        Spacer(Modifier.width(4.dp))
-                        Text(totalReactions.toString(), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-                Box {
-                    IconButton(onClick = { reactionsMenu = true }) { Text("☺", fontSize = 20.sp) }
-                    DropdownMenu(reactionsMenu, onDismissRequest = { reactionsMenu = false }) {
-                        REACTIONS.forEach { emoji ->
-                            DropdownMenuItem(
-                                text = { Text(emoji, fontSize = 20.sp) },
-                                onClick = {
-                                    reactionsMenu = false
-                                    scope.launch {
-                                        actionError = null
-                                        runCatching { repo.reactPost(post.id, if (post.myReaction == emoji) null else emoji) }
-                                            .onFailure { actionError = it.userMessage() }
-                                    }
-                                },
-                            )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = {
+                        scope.launch {
+                            actionError = null
+                            runCatching { repo.reactPost(post.id, if (liked) null else "❤️") }
+                                .onFailure { actionError = it.userMessage() }
                         }
+                    }) {
+                        Icon(
+                            if (liked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                            "Нравится",
+                            tint = if (liked) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
+                    Text(likes.toString(), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = { onOpenComments(post.id) }) {
+                        Icon(Icons.Rounded.ChatBubbleOutline, "Комментарии", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Text(post.comments.toString(), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                IconButton(onClick = { onShare(post) }) { Icon(Icons.Rounded.Share, "Поделиться", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
                 Spacer(Modifier.weight(1f))
                 if (post.authorId == repo.myId) {
-                    FilledTonalButton(onClick = { showViewers = true }) {
-                        Icon(Icons.Rounded.RemoveRedEye, "Просмотры", Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text(post.views.toString())
+                    Row(Modifier.clickable { showViewers = true }.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Rounded.RemoveRedEye, "Просмотры", Modifier.size(17.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Spacer(Modifier.width(4.dp))
+                        Text(post.views.toString(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
-            }
-            TextButton(onClick = { onOpenComments(post.id) }) {
-                Icon(Icons.Rounded.ChatBubbleOutline, null, Modifier.size(18.dp))
-                Spacer(Modifier.width(6.dp))
-                Text(if (post.comments == 0) "Комментировать" else "Комментарии · ${post.comments}")
             }
             actionError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
         }

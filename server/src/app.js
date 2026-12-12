@@ -850,7 +850,8 @@ export function createApp({ db, dataDir, hub, adminUsernames = [], updateSource 
     const id = String(req.params.id);
     const used = db.prepare(`SELECT 1 FROM users WHERE avatar_file_id = ? OR music_file_id = ? UNION ALL SELECT 1 FROM chats WHERE avatar_file_id = ? OR wallpaper_file_id = ?
       UNION ALL SELECT 1 FROM stickers WHERE file_id = ? UNION ALL SELECT 1 FROM gift_items WHERE file_id = ?
-      UNION ALL SELECT 1 FROM stories WHERE file_id = ? AND expires_at > ? UNION ALL SELECT 1 FROM posts WHERE file_id = ? LIMIT 1`).get(id, id, id, id, id, id, id, now(), id) ||
+      UNION ALL SELECT 1 FROM stories WHERE file_id = ? AND expires_at > ? UNION ALL SELECT 1 FROM posts WHERE file_id = ?
+      UNION ALL SELECT 1 FROM post_comments WHERE file_id = ? LIMIT 1`).get(id, id, id, id, id, id, id, now(), id, id) ||
       db.prepare("SELECT 1 FROM users WHERE profile_style LIKE ? LIMIT 1").get(`%"${id.replace(/[%_"]/g, '')}"%`);
     const row = used && db.prepare('SELECT * FROM files WHERE id = ?').get(id);
     if (!row) throw new HttpError(404, 'file_not_found', 'Файл не найден');
@@ -2885,6 +2886,8 @@ export function createApp({ db, dataDir, hub, adminUsernames = [], updateSource 
   const postReactionsStmt = db.prepare('SELECT emoji, COUNT(*) AS n FROM post_reactions WHERE post_id = ? GROUP BY emoji');
   const postMyReactionStmt = db.prepare('SELECT emoji FROM post_reactions WHERE post_id = ? AND user_id = ?');
   const postCommentCountStmt = db.prepare('SELECT COUNT(*) AS n FROM post_comments WHERE post_id = ?');
+  const postCommentLikeCountStmt = db.prepare('SELECT COUNT(*) AS n FROM post_comment_reactions WHERE comment_id = ?');
+  const postCommentMyLikeStmt = db.prepare('SELECT 1 FROM post_comment_reactions WHERE comment_id = ? AND user_id = ?');
   const pollVotesStmt = db.prepare('SELECT option_index, COUNT(*) AS n FROM post_poll_votes WHERE post_id = ? GROUP BY option_index');
   const pollMyVoteStmt = db.prepare('SELECT option_index FROM post_poll_votes WHERE post_id = ? AND user_id = ?');
   const postViewsStmt = db.prepare('SELECT COUNT(*) AS n FROM post_views WHERE message_id = ?');
@@ -2928,6 +2931,25 @@ export function createApp({ db, dataDir, hub, adminUsernames = [], updateSource 
       views: postViewsStmt.get(row.id).n,
       comments: postCommentCountStmt.get(row.id).n,
     };
+  }
+
+  function postCommentView(row, viewerId) {
+    return {
+      id: row.id, postId: row.post_id, userId: row.user_id, text: row.text,
+      fileId: row.file_id ?? null, isPinned: !!row.is_pinned, createdAt: row.created_at,
+      likes: postCommentLikeCountStmt.get(row.id).n,
+      liked: !!(viewerId && postCommentMyLikeStmt.get(row.id, viewerId)),
+      user: getUser(row.user_id, viewerId),
+    };
+  }
+
+  function broadcastPostComment(post, comment) {
+    for (const viewerId of postAudience(post)) {
+      hub.sendToUsers([viewerId], {
+        type: 'post.comment.updated', postId: post.id,
+        postComment: postCommentView(comment, viewerId),
+      });
+    }
   }
 
   function requirePost(id, viewerId) {
@@ -3016,11 +3038,8 @@ export function createApp({ db, dataDir, hub, adminUsernames = [], updateSource 
 
   app.get('/api/posts/:id/comments', (req, res) => {
     const post = requirePost(req.params.id, req.userId);
-    const rows = db.prepare('SELECT * FROM post_comments WHERE post_id = ? ORDER BY created_at DESC, id DESC LIMIT 100').all(post.id).reverse();
-    const comments = rows.map((row) => ({
-      id: row.id, postId: row.post_id, userId: row.user_id, text: row.text, createdAt: row.created_at,
-      user: getUser(row.user_id, req.userId),
-    }));
+    const rows = db.prepare('SELECT * FROM post_comments WHERE post_id = ? ORDER BY is_pinned DESC, created_at DESC, id DESC LIMIT 100').all(post.id);
+    const comments = rows.map((row) => postCommentView(row, req.userId));
     res.json({ comments, count: postCommentCountStmt.get(post.id).n });
   });
 
@@ -3028,18 +3047,52 @@ export function createApp({ db, dataDir, hub, adminUsernames = [], updateSource 
     requireNotRestricted(req.userId);
     const post = requirePost(req.params.id, req.userId);
     const text = String(req.body?.text ?? '').trim().slice(0, 2000);
-    if (!text) throw new HttpError(400, 'empty_comment', 'Напишите комментарий');
+    const fileId = req.body?.fileId ? String(req.body.fileId) : null;
+    if (!text && !fileId) throw new HttpError(400, 'empty_comment', 'Напишите комментарий');
+    if (fileId && !db.prepare('SELECT 1 FROM files WHERE id = ? AND owner_id = ?').get(fileId, req.userId)) {
+      throw new HttpError(400, 'bad_file', 'Сначала загрузите фото');
+    }
     const id = newId();
     const createdAt = now();
-    db.prepare('INSERT INTO post_comments (id, post_id, user_id, text, created_at) VALUES (?, ?, ?, ?, ?)')
-      .run(id, post.id, req.userId, text, createdAt);
+    db.prepare('INSERT INTO post_comments (id, post_id, user_id, text, file_id, created_at) VALUES (?, ?, ?, ?, ?, ?)')
+      .run(id, post.id, req.userId, text, fileId, createdAt);
+    const row = db.prepare('SELECT * FROM post_comments WHERE id = ?').get(id);
     const count = postCommentCountStmt.get(post.id).n;
     for (const viewerId of postAudience(post)) {
-      const comment = { id, postId: post.id, userId: req.userId, text, createdAt, user: getUser(req.userId, viewerId) };
+      const comment = postCommentView(row, viewerId);
       hub.sendToUsers([viewerId], { type: 'post.comment', postId: post.id, count, postComment: comment, user: comment.user });
     }
-    const comment = { id, postId: post.id, userId: req.userId, text, createdAt, user: getUser(req.userId, req.userId) };
-    res.status(201).json({ comment, count });
+    res.status(201).json({ comment: postCommentView(row, req.userId), count });
+  });
+
+  app.put('/api/posts/:id/comments/:commentId/like', (req, res) => {
+    const post = requirePost(req.params.id, req.userId);
+    const comment = db.prepare('SELECT * FROM post_comments WHERE id = ? AND post_id = ?').get(String(req.params.commentId), post.id);
+    if (!comment) throw new HttpError(404, 'comment_not_found', 'Комментарий не найден');
+    if (req.body?.liked === true) {
+      db.prepare('INSERT OR IGNORE INTO post_comment_reactions (comment_id, user_id, created_at) VALUES (?, ?, ?)')
+        .run(comment.id, req.userId, now());
+    } else {
+      db.prepare('DELETE FROM post_comment_reactions WHERE comment_id = ? AND user_id = ?').run(comment.id, req.userId);
+    }
+    const updated = db.prepare('SELECT * FROM post_comments WHERE id = ?').get(comment.id);
+    broadcastPostComment(post, updated);
+    res.json({ comment: postCommentView(updated, req.userId) });
+  });
+
+  app.put('/api/posts/:id/comments/:commentId/pin', (req, res) => {
+    const post = requirePost(req.params.id, req.userId);
+    if (post.author_id !== req.userId) throw new HttpError(403, 'forbidden', 'Закрепить комментарий может автор поста');
+    const comment = db.prepare('SELECT * FROM post_comments WHERE id = ? AND post_id = ?').get(String(req.params.commentId), post.id);
+    if (!comment) throw new HttpError(404, 'comment_not_found', 'Комментарий не найден');
+    const pinned = req.body?.pinned === true;
+    tx(db, () => {
+      if (pinned) db.prepare('UPDATE post_comments SET is_pinned = 0 WHERE post_id = ?').run(post.id);
+      db.prepare('UPDATE post_comments SET is_pinned = ? WHERE id = ?').run(pinned ? 1 : 0, comment.id);
+    });
+    const updated = db.prepare('SELECT * FROM post_comments WHERE id = ?').get(comment.id);
+    broadcastPostComment(post, updated);
+    res.json({ comment: postCommentView(updated, req.userId) });
   });
 
   app.put('/api/posts/:id/reaction', (req, res) => {
