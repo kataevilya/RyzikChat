@@ -3,7 +3,7 @@ name: ПК-версия
 
 on:
   push:
-    branches: [main]
+    branches: [main, ryzikchat]
     paths: ["desktop/**", "android/app/build.gradle.kts", ".github/workflows/desktop.yml"]
   workflow_dispatch:
 

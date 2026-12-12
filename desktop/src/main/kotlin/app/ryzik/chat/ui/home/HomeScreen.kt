@@ -74,6 +74,7 @@ fun HomeScreen(tab: HomeTab, onTab: (HomeTab) -> Unit, content: @Composable (Hom
     val chats by RyzikApp.instance.repo.chats.collectAsState()
     val unread = chats.count { it.unread > 0 && !it.muted && !it.archived }
     BackHandler(enabled = tab != HomeTab.Chats) { onTab(HomeTab.Chats) }
+    androidx.compose.runtime.CompositionLocalProvider(app.ryzik.chat.ui.theme.LocalLiquidGlass provides (tab != HomeTab.Settings)) {
     Scaffold(
         bottomBar = { FloatingTabBar(tab, onTab, unread) },
     ) { padding ->
@@ -91,6 +92,7 @@ fun HomeScreen(tab: HomeTab, onTab: (HomeTab) -> Unit, content: @Composable (Hom
                 transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(120)) },
             ) { t -> content(t) }
         }
+    }
     }
 }
 
