@@ -432,6 +432,12 @@ class ApiClient(
                 put("options", JsonArray(poll.options.map { JsonPrimitive(it) }))
             })
         }, Post.serializer())
+    /** Голосовать в опросе поста (или сменить вариант). */
+    suspend fun votePost(id: String, optionIndex: Int) =
+        call("POST", "/api/posts/$id/vote", buildJsonObject { put("optionIndex", optionIndex) }, Post.serializer())
+    /** Отменить голос в опросе поста. */
+    suspend fun unvotePost(id: String) =
+        call("POST", "/api/posts/$id/unvote", buildJsonObject {}, Post.serializer())
     suspend fun editPost(id: String, text: String, privacy: String) =
         call("PATCH", "/api/posts/$id", buildJsonObject { put("text", text); put("privacy", privacy) }, Post.serializer())
     suspend fun deletePost(id: String) = callUnit("DELETE", "/api/posts/$id")

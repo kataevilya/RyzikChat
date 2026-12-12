@@ -77,6 +77,7 @@ import app.ryzik.chat.RyzikApp
 
 enum class HomeTab(val title: String, val icon: ImageVector, val iconOff: ImageVector) {
     Chats("Чаты", Icons.AutoMirrored.Rounded.Chat, Icons.AutoMirrored.Outlined.Chat),
+    Feed("Лента", Icons.AutoMirrored.Rounded.Chat, Icons.AutoMirrored.Outlined.Chat),
     Contacts("Контакты", Icons.Rounded.Contacts, Icons.Outlined.Contacts),
     Profile("Профиль", Icons.Rounded.AccountCircle, Icons.Outlined.AccountCircle),
     Settings("Настройки", Icons.Rounded.Settings, Icons.Outlined.Settings),

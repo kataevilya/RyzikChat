@@ -5,6 +5,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -526,4 +527,22 @@ class ApiClient(
 
     suspend fun setAdmin(userId: String, isAdmin: Boolean) =
         call("PUT", "/api/admin/users/$userId/admin", buildJsonObject { put("isAdmin", isAdmin) }, User.serializer())
+    /** Голосовать в опросе поста (или сменить вариант). */
+    suspend fun votePost(id: String, optionIndex: Int) =
+        call("POST", "/api/posts/$id/vote", buildJsonObject { put("optionIndex", optionIndex) }, Post.serializer())
+    /** Отменить голос в опросе поста. */
+    suspend fun unvotePost(id: String) =
+        call("POST", "/api/posts/$id/unvote", buildJsonObject {}, Post.serializer())
+    /** Лента постов: ?before=&limit=. */
+    suspend fun feed(before: Long?, limit: Int) =
+        call("GET", "/api/feed?before=${before ?: 0}&limit=$limit", null, FeedPage.serializer())
+    /** Создать пост в ленте. */
+    suspend fun createPost(type: String, text: String, poll: PollData?, privacy: String) =
+        call("POST", "/api/posts", buildJsonObject {
+            put("type", type); put("text", text); put("privacy", privacy)
+            if (poll != null) put("poll", buildJsonObject {
+                put("question", poll.question)
+                put("options", JsonArray(poll.options.map { JsonPrimitive(it) }))
+            })
+        }, Post.serializer())
 }

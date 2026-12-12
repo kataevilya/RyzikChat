@@ -369,6 +369,8 @@ data class Post(
     val text: String = "",
     val fileId: String? = null,
     val poll: PollData? = null,
+    val pollVote: Int? = null,
+    val pollVoteCounts: List<Int> = emptyList(),
     val privacy: String = "all",
     val createdAt: Long = 0,
     val editedAt: Long? = null,

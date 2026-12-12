@@ -2780,13 +2780,22 @@ export function createApp({ db, dataDir, hub, adminUsernames = [], updateSource 
 
   /** Пост глазами зрителя: сводка реакций, моя реакция, просмотры. */
   function postView(row, viewerId) {
+    const poll = row.poll ? JSON.parse(row.poll) : null;
+    let pollVote = null;
+    let pollVoteCounts = null;
+    if (poll) {
+      pollVote = viewerId ? db.prepare('SELECT option_index FROM post_poll_votes WHERE post_id = ? AND user_id = ?').get(row.id, viewerId)?.option_index ?? null : null;
+      pollVoteCounts = poll.options.map((_, i) => db.prepare('SELECT COUNT(*) AS n FROM post_poll_votes WHERE post_id = ? AND option_index = ?').get(row.id, i).n);
+    }
     return {
       id: row.id,
       authorId: row.author_id,
       type: row.type,
       text: row.text,
       fileId: row.file_id ?? null,
-      poll: row.poll ? JSON.parse(row.poll) : null,
+      poll,
+      pollVote,
+      pollVoteCounts,
       privacy: row.privacy,
       createdAt: row.created_at,
       editedAt: row.edited_at ?? null,
@@ -2891,6 +2900,33 @@ export function createApp({ db, dataDir, hub, adminUsernames = [], updateSource 
     }
     const updated = postRow.get(row.id);
     broadcastPost(updated, 'post.reaction');
+    res.json(postView(updated, req.userId));
+  });
+
+  /** Голосование в опросе поста ленты. */
+  app.post('/api/posts/:id/vote', (req, res) => {
+    const row = requirePost(req.params.id, req.userId);
+    const poll = row.poll ? JSON.parse(row.poll) : null;
+    if (!poll) throw new HttpError(400, 'not_a_poll', 'В этом посте нет опроса');
+    const optionIndex = Math.floor(Number(req.body?.optionIndex ?? -1));
+    if (optionIndex < 0 || optionIndex >= poll.options.length) throw new HttpError(400, 'bad_option', 'Неверный вариант ответа');
+    const existing = db.prepare('SELECT option_index FROM post_poll_votes WHERE post_id = ? AND user_id = ?').get(row.id, req.userId);
+    if (existing) {
+      db.prepare('UPDATE post_poll_votes SET option_index = ?, created_at = ? WHERE post_id = ? AND user_id = ?').run(optionIndex, now(), row.id, req.userId);
+    } else {
+      db.prepare('INSERT INTO post_poll_votes (post_id, user_id, option_index, created_at) VALUES (?, ?, ?, ?)').run(row.id, req.userId, optionIndex, now());
+    }
+    const updated = postRow.get(row.id);
+    broadcastPost(updated, 'post.updated');
+    res.json(postView(updated, req.userId));
+  });
+
+  /** Отмена голоса в опросе поста ленты. */
+  app.post('/api/posts/:id/unvote', (req, res) => {
+    const row = requirePost(req.params.id, req.userId);
+    db.prepare('DELETE FROM post_poll_votes WHERE post_id = ? AND user_id = ?').run(row.id, req.userId);
+    const updated = postRow.get(row.id);
+    broadcastPost(updated, 'post.updated');
     res.json(postView(updated, req.userId));
   });
 

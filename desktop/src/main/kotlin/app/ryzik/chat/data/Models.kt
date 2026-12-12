@@ -523,3 +523,34 @@ data class MassResetResult(
 
 @Serializable
 data class ServerUpdateResult(val updated: Boolean, val version: String, val latest: String? = null, val restarting: Boolean = false)
+
+/** Вариант ответа в опросе. */
+@Serializable
+data class PollData(val question: String = "", val options: List<String> = emptyList())
+
+/** Реакция на пост. */
+@Serializable
+data class PostReaction(val emoji: String, val count: Int = 0)
+
+/** Пост в ленте. type: text, photo, video, circle, poll. */
+@Serializable
+data class Post(
+    val id: String,
+    val authorId: String,
+    val type: String = "text",
+    val text: String = "",
+    val fileId: String? = null,
+    val poll: PollData? = null,
+    val pollVote: Int? = null,
+    val pollVoteCounts: List<Int> = emptyList(),
+    val privacy: String = "all",
+    val createdAt: Long = 0,
+    val editedAt: Long? = null,
+    val reactions: List<PostReaction> = emptyList(),
+    val myReaction: String? = null,
+    val views: Int = 0,
+)
+
+/** Страница ленты постов. */
+@Serializable
+data class FeedPage(val posts: List<Post> = emptyList(), val hasMore: Boolean = false)

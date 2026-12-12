@@ -213,7 +213,15 @@ private fun ShortsPost(post: Post, active: Boolean, onOpenProfile: (String) -> U
                 )
                 "video", "circle" -> ShortsVideo(repo.avatarUrl(post.fileId), active, post.type == "circle")
                 "poll" -> Box(Modifier.fillMaxSize().padding(horizontal = 24.dp), contentAlignment = Alignment.Center) {
-                    DarkTheme { PostPoll(post.poll) }
+                    DarkTheme {
+                        PostPoll(
+                            poll = post.poll,
+                            myVote = post.pollVote,
+                            voteCounts = post.pollVoteCounts,
+                            onVote = { i -> scope.launch { repo.votePost(post.id, i) } },
+                            onUnvote = { scope.launch { repo.unvotePost(post.id) } },
+                        )
+                    }
                 }
                 else -> Box(Modifier.fillMaxSize().padding(horizontal = 24.dp), contentAlignment = Alignment.Center) {
                     PostText(post.text, onOpenProfile, Color.White, MaterialTheme.typography.titleLarge)
@@ -465,24 +473,55 @@ private fun PostText(
     Text(annotated, style = style, color = color)
 }
 
-/** Опрос: вопрос и варианты. */
+/** Опрос: вопрос, варианты с подсчётом голосов и возможность проголосовать. */
 @Composable
-private fun PostPoll(poll: PollData?) {
+private fun PostPoll(
+    poll: PollData?,
+    myVote: Int?,
+    voteCounts: List<Int>,
+    onVote: (Int) -> Unit,
+    onUnvote: () -> Unit,
+) {
     if (poll == null) return
+    val total = voteCounts.sum()
     Column {
         Text(poll.question, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-        Spacer(Modifier.height(8.dp))
-        poll.options.forEach { option ->
-            Text(
-                option,
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier
+        Spacer(Modifier.height(12.dp))
+        poll.options.forEachIndexed { index, option ->
+            val count = if (index < voteCounts.size) voteCounts[index] else 0
+            val selected = myVote == index
+            val percent = if (total > 0) (count * 100 / total) else 0
+            Row(
+                Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 4.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
-            )
+                    .clickable(onClick = { if (selected) onUnvote() else onVote(index) })
+                    .padding(vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    option,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(horizontal = 12.dp, vertical = 10.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant),
+                )
+                Row(
+                    Modifier.padding(end = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("$count ($percent%)", style = MaterialTheme.typography.labelMedium)
+                    if (selected) {
+                        Text(
+                            "✓",
+                            style = MaterialTheme.typography.labelMedium,
+                            modifier = Modifier.padding(start = 4.dp),
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                }
+            }
         }
     }
 }

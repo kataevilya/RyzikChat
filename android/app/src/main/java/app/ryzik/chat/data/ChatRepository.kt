@@ -738,6 +738,16 @@ class ChatRepository(private val context: Context, val prefs: Prefs) {
         }
     }
 
+    suspend fun votePost(id: String, optionIndex: Int) {
+        val p = api.votePost(id, optionIndex)
+        _feed.value = _feed.value.map { if (it.id == p.id) p else it }
+    }
+
+    suspend fun unvotePost(id: String) {
+        val p = api.unvotePost(id)
+        _feed.value = _feed.value.map { if (it.id == p.id) p else it }
+    }
+
     suspend fun editPost(id: String, text: String, privacy: String) {
         val p = api.editPost(id, text, privacy)
         _feed.value = _feed.value.map { if (it.id == p.id) p else it }
