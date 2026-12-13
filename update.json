@@ -1,1 +1,10 @@
-{"versionCode":70,"versionName":"0.8.50","notes":"Обновлена лента; добавлено голосование в опросах","apk":"https://github.com/kataevilya/RyzikChat/releases/download/ryzikchat-latest/RyzikChat.apk"}
+{
+  "versionCode": 72,
+  "versionName": "0.8.52",
+  "notes": "Лента: опросы, голосование, комментарии; desktop Flint-стиль",
+  "serverUrl": "https://ryzik3489-ryzikchat.hf.space",
+  "desktop": {
+    "exe": "https://github.com/kataevilya/RyzikChat/releases/download/ryzikchat-latest/RyzikChat-Setup.exe",
+    "msi": "https://github.com/kataevilya/RyzikChat/releases/download/ryzikchat-latest/RyzikChat-Setup.msi"
+  }
+}
