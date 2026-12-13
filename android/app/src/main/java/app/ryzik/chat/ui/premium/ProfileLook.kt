@@ -163,6 +163,7 @@ fun ProfileHeader(
     isPremium: Boolean,
     isAdmin: Boolean,
     emojiStatus: String?,
+    emojiStatusStickerFileId: String? = null,
     style: ProfileStyle?,
     bannerUrl: String?,
     modifier: Modifier = Modifier,
@@ -238,7 +239,13 @@ fun ProfileHeader(
                 modifier = Modifier.weight(1f, fill = false),
             )
             if (verified) { Spacer(Modifier.width(4.dp)); VerifiedMark(24.dp) }
-            if (isPremium) {
+            if (emojiStatusStickerFileId != null) {
+                AsyncImage(
+                    model = RyzikApp.instance.repo.avatarUrl(emojiStatusStickerFileId),
+                    contentDescription = "Эмодзи-статус",
+                    modifier = Modifier.padding(start = 4.dp).size(24.dp).clip(CircleShape),
+                )
+            } else if (isPremium) {
                 if (!emojiStatus.isNullOrBlank()) EmojiStatus(emojiStatus, 24.sp) else { Spacer(Modifier.width(4.dp)); PremiumStar(24.dp) }
             }
             if (isAdmin) {
@@ -294,6 +301,7 @@ fun ProfileLookScreen(onBack: () -> Unit, onOpenPremium: () -> Unit) {
     val scope = rememberCoroutineScope()
     var style by remember { mutableStateOf(me.profileStyle ?: ProfileStyle()) }
     var status by remember { mutableStateOf(me.emojiStatus.orEmpty()) }
+    var statusChanged by remember { mutableStateOf(false) }
     var banner by remember { mutableStateOf<Uri?>(null) }
     var saving by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -306,7 +314,7 @@ fun ProfileLookScreen(onBack: () -> Unit, onOpenPremium: () -> Unit) {
             runCatching {
                 var st = style
                 banner?.let { st = st.copy(bannerFileId = repo.uploadAvatar(it)) }
-                repo.updatePremiumLook(status, st.takeIf { it != ProfileStyle() })
+                repo.updatePremiumLook(status.takeIf { statusChanged }, st.takeIf { it != ProfileStyle() })
             }.onSuccess { onBack() }.onFailure { error = it.userMessage() }
             saving = false
         }
@@ -331,6 +339,7 @@ fun ProfileLookScreen(onBack: () -> Unit, onOpenPremium: () -> Unit) {
                     isPremium = true,
                     isAdmin = me.isAdmin,
                     emojiStatus = status,
+                    emojiStatusStickerFileId = me.emojiStatusStickerFileId.takeUnless { statusChanged },
                     style = style,
                     bannerUrl = banner?.toString() ?: repo.avatarUrl(style.bannerFileId),
                 )
@@ -369,11 +378,11 @@ fun ProfileLookScreen(onBack: () -> Unit, onOpenPremium: () -> Unit) {
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    Choice(selected = status.isBlank(), onClick = { status = "" }) {
+                    Choice(selected = status.isBlank() && me.emojiStatusStickerFileId == null, onClick = { status = ""; statusChanged = true }) {
                         Icon(Icons.Rounded.Block, "Без статуса", Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     ProfileLook.statuses.forEach { e ->
-                        Choice(selected = status == e, onClick = { status = e }) { Text(e, fontSize = 22.sp) }
+                        Choice(selected = status == e, onClick = { status = e; statusChanged = true }) { Text(e, fontSize = 22.sp) }
                     }
                 }
             }
@@ -462,7 +471,7 @@ fun ProfileLookScreen(onBack: () -> Unit, onOpenPremium: () -> Unit) {
             item {
                 Spacer(Modifier.height(16.dp))
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { style = ProfileStyle(); status = ""; banner = null }, modifier = Modifier.weight(1f)) { Text("Сбросить") }
+                    OutlinedButton(onClick = { style = ProfileStyle(); status = ""; statusChanged = true; banner = null }, modifier = Modifier.weight(1f)) { Text("Сбросить") }
                     Button(onClick = ::save, enabled = !saving, modifier = Modifier.weight(1f)) {
                         Text(if (premium) "Сохранить" else "Получить Премиум")
                     }

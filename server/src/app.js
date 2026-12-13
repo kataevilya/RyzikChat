@@ -96,8 +96,22 @@ export function createApp({ db, dataDir, hub, adminUsernames = [], updateSource 
     return !!db.prepare('SELECT 1 FROM chats WHERE lower(username) = lower(?)').get(name);
   }
 
-  function publicUser(row) {
+  function canSeePresence(row, viewerId) {
+    if (!row || !viewerId) return false;
+    if (row.id === viewerId) return true;
+    const viewer = db.prepare('SELECT is_admin FROM users WHERE id = ?').get(viewerId);
+    if (viewer?.is_admin) return true;
+    const privacy = row.online_privacy ?? 'all';
+    if (privacy === 'nobody') return false;
+    return privacy !== 'contacts' || !!db.prepare('SELECT 1 FROM contacts WHERE user_id = ? AND contact_id = ?').get(row.id, viewerId);
+  }
+
+  function publicUser(row, viewerId = null) {
     if (!row) return null;
+    const canViewPresence = (row.online_privacy ?? 'all') === 'all' || canSeePresence(row, viewerId);
+    const emojiSticker = row.emoji_status_sticker_id
+      ? db.prepare('SELECT s.file_id FROM stickers s JOIN sticker_packs p ON p.id = s.pack_id WHERE s.id = ? AND p.owner_id = ?').get(row.emoji_status_sticker_id, row.id)
+      : null;
     return {
       id: row.id,
       username: row.username,
@@ -110,13 +124,15 @@ export function createApp({ db, dataDir, hub, adminUsernames = [], updateSource 
       isPremium: hasPremium(row),
       // Оформление профиля и эмодзи-статус — возможности Премиума.
       emojiStatus: hasPremium(row) ? row.emoji_status ?? null : null,
+      emojiStatusStickerFileId: emojiSticker?.file_id ?? null,
       profileStyle: hasPremium(row) && row.profile_style ? safeJson(row.profile_style) : null,
       // Сколько FLUX стоит написать этому человеку, если вы не у него в контактах.
       messagePrice: row.message_price ?? 0,
       callPrivacy: row.call_privacy ?? 'all',
       publicKey: row.public_key,
-      online: hub.isOnline(row.id),
-      lastSeen: row.last_seen,
+      online: canViewPresence && hub.isOnline(row.id),
+      lastSeen: canViewPresence ? row.last_seen : 0,
+      ...(row.id === viewerId ? { onlinePrivacy: row.online_privacy ?? 'all' } : {}),
       badges: badgesOf.all(row.id),
       // Дополнительные @юзернеймы, купленные за FLUX.
       extraUsernames: extraUsernamesOf.all(row.id).map((r) => r.username),
@@ -165,7 +181,7 @@ export function createApp({ db, dataDir, hub, adminUsernames = [], updateSource 
   }
 
   const getUserRow = db.prepare('SELECT * FROM users WHERE id = ?');
-  const getUser = (id) => publicUser(getUserRow.get(id));
+  const getUser = (id, viewerId = null) => publicUser(getUserRow.get(id), viewerId);
 
   const memberIdsStmt = db.prepare('SELECT user_id FROM chat_members WHERE chat_id = ?');
   const memberIds = (chatId) => memberIdsStmt.all(chatId).map((r) => r.user_id);
@@ -258,7 +274,7 @@ export function createApp({ db, dataDir, hub, adminUsernames = [], updateSource 
       inviteCode: me && (chat.is_public || ['owner', 'admin'].includes(me.role)) ? chat.invite_code ?? null : null,
       createdBy: chat.created_by,
       createdAt: chat.created_at,
-      members: members.map((m) => ({ user: getUser(m.user_id), role: m.role })),
+      members: members.map((m) => ({ user: getUser(m.user_id, userId), role: m.role })),
       memberCount: memberCountStmt.get(chatId).n,
       myRole: me?.role ?? null,
       lastMessage: last ? publicMessage(last) : null,
@@ -562,7 +578,7 @@ export function createApp({ db, dataDir, hub, adminUsernames = [], updateSource 
 
   /** Пользователь глазами `viewerId`: в контактах ли он и заблокирован ли. */
   function userFor(id, viewerId) {
-    const u = getUser(id);
+    const u = getUser(id, viewerId);
     if (!u) return null;
     return { ...u, isContact: !!contactStmt.get(viewerId, id), isBlocked: isBlocked(viewerId, id), isService: id === SYSTEM_ID };
   }
@@ -738,7 +754,7 @@ export function createApp({ db, dataDir, hub, adminUsernames = [], updateSource 
     joinNews(result.id);
     postInfo(result.id, `Добро пожаловать в RyzikChat!\n\nЭто служебный чат. Сюда приходят уведомления о входах в аккаунт и важные новости. ` +
       'Для защиты включите двухэтапную проверку в настройках конфиденциальности.');
-    res.status(201).json({ token: result.token, user: getUser(result.id), encryptedPrivateKey });
+    res.status(201).json({ token: result.token, user: getUser(result.id, result.id), encryptedPrivateKey });
   });
 
   app.post('/api/auth/login', (req, res) => {
@@ -780,7 +796,7 @@ export function createApp({ db, dataDir, hub, adminUsernames = [], updateSource 
     const token = createSession(row.id, device, req);
     postInfo(row.id, `Новый вход в ваш аккаунт с устройства «${String(device || 'неизвестно').slice(0, 60)}». ` +
       'Если это были не вы, завершите чужие сеансы и смените пароль в настройках конфиденциальности.');
-    return { token, user: publicUser(row), encryptedPrivateKey: row.encrypted_private_key };
+    return { token, user: publicUser(row, row.id), encryptedPrivateKey: row.encrypted_private_key };
   }
 
   // ---------- обновления приложения ----------
@@ -834,7 +850,8 @@ export function createApp({ db, dataDir, hub, adminUsernames = [], updateSource 
     const id = String(req.params.id);
     const used = db.prepare(`SELECT 1 FROM users WHERE avatar_file_id = ? OR music_file_id = ? UNION ALL SELECT 1 FROM chats WHERE avatar_file_id = ? OR wallpaper_file_id = ?
       UNION ALL SELECT 1 FROM stickers WHERE file_id = ? UNION ALL SELECT 1 FROM gift_items WHERE file_id = ?
-      UNION ALL SELECT 1 FROM stories WHERE file_id = ? AND expires_at > ? UNION ALL SELECT 1 FROM posts WHERE file_id = ? LIMIT 1`).get(id, id, id, id, id, id, id, now(), id) ||
+      UNION ALL SELECT 1 FROM stories WHERE file_id = ? AND expires_at > ? UNION ALL SELECT 1 FROM posts WHERE file_id = ?
+      UNION ALL SELECT 1 FROM post_comments WHERE file_id = ? LIMIT 1`).get(id, id, id, id, id, id, id, now(), id, id) ||
       db.prepare("SELECT 1 FROM users WHERE profile_style LIKE ? LIMIT 1").get(`%"${id.replace(/[%_"]/g, '')}"%`);
     const row = used && db.prepare('SELECT * FROM files WHERE id = ?').get(id);
     if (!row) throw new HttpError(404, 'file_not_found', 'Файл не найден');
@@ -881,7 +898,7 @@ export function createApp({ db, dataDir, hub, adminUsernames = [], updateSource 
   const meView = (id) => {
     const row = getUserRow.get(id);
     return {
-      ...publicUser(row), has2fa: !!row?.twofa_hash, twofaHint: row?.twofa_hint ?? '',
+      ...publicUser(row, id), has2fa: !!row?.twofa_hash, twofaHint: row?.twofa_hint ?? '',
       restrictedUntil: isRestrictedRow(row) ? row.restricted_until : null,
       restrictReason: isRestrictedRow(row) ? row.restrict_reason ?? '' : '',
       flux: row?.flux ?? 0,
@@ -943,7 +960,7 @@ export function createApp({ db, dataDir, hub, adminUsernames = [], updateSource 
   app.get('/api/contacts', (req, res) => {
     const rows = db.prepare(`SELECT u.* FROM contacts c JOIN users u ON u.id = c.contact_id
       WHERE c.user_id = ? ORDER BY u.display_name COLLATE NOCASE`).all(req.userId);
-    res.json(rows.map(publicUser));
+    res.json(rows.map((row) => publicUser(row, req.userId)));
   });
 
   app.put('/api/contacts/:id', (req, res) => {
@@ -961,7 +978,7 @@ export function createApp({ db, dataDir, hub, adminUsernames = [], updateSource 
 
   app.get('/api/blocks', (req, res) => {
     const rows = db.prepare('SELECT u.* FROM blocks b JOIN users u ON u.id = b.blocked_id WHERE b.user_id = ?').all(req.userId);
-    res.json(rows.map(publicUser));
+    res.json(rows.map((row) => publicUser(row, req.userId)));
   });
 
   app.put('/api/blocks/:id', (req, res) => {
@@ -1004,6 +1021,22 @@ export function createApp({ db, dataDir, hub, adminUsernames = [], updateSource 
       const v = ['all', 'contacts', 'nobody'].includes(req.body.callPrivacy) ? req.body.callPrivacy : 'all';
       db.prepare('UPDATE users SET call_privacy = ? WHERE id = ?').run(v, req.userId);
     }
+    if (req.body?.onlinePrivacy !== undefined) {
+      const v = ['all', 'contacts', 'nobody'].includes(req.body.onlinePrivacy) ? req.body.onlinePrivacy : null;
+      if (!v) throw new HttpError(400, 'bad_online_privacy', 'Выберите, кто может видеть ваш статус');
+      db.prepare('UPDATE users SET online_privacy = ? WHERE id = ?').run(v, req.userId);
+    }
+    if (req.body?.emojiStatusStickerId !== undefined) {
+      const stickerId = req.body.emojiStatusStickerId ? String(req.body.emojiStatusStickerId) : null;
+      if (stickerId && !db.prepare(`SELECT 1 FROM stickers s JOIN sticker_packs p ON p.id = s.pack_id
+        WHERE s.id = ? AND p.owner_id = ?`).get(stickerId, req.userId)) {
+        throw new HttpError(400, 'bad_status_sticker', 'Выберите эмодзи из своего набора');
+      }
+      db.prepare('UPDATE users SET emoji_status_sticker_id = ?, emoji_status = NULL WHERE id = ?').run(stickerId, req.userId);
+    }
+    if (req.body?.emojiStatus !== undefined) {
+      db.prepare('UPDATE users SET emoji_status_sticker_id = NULL WHERE id = ?').run(req.userId);
+    }
     if (req.body?.musicFileId !== undefined) {
       const fileId = req.body.musicFileId ? String(req.body.musicFileId) : null;
       if (fileId) {
@@ -1028,9 +1061,30 @@ export function createApp({ db, dataDir, hub, adminUsernames = [], updateSource 
       const price = Math.max(0, Math.min(10_000, Math.floor(Number(req.body.messagePrice) || 0)));
       db.prepare('UPDATE users SET message_price = ? WHERE id = ?').run(price, req.userId);
     }
-    const me = getUser(req.userId);
-    hub.broadcastUser(req.userId, { type: 'user.updated', user: me });
+    const me = getUser(req.userId, req.userId);
+    hub.broadcastUser(req.userId, { type: 'user.updated', user: getUser(req.userId) });
+    if (req.body?.onlinePrivacy !== undefined) hub.locals?.broadcastPresence?.(req.userId, hub.isOnline(req.userId), getUserRow.get(req.userId).last_seen);
     res.json(me);
+  });
+
+  app.post('/api/users/:id/report', (req, res) => {
+    const target = getUserRow.get(String(req.params.id));
+    if (!target || target.id === req.userId || target.id === SYSTEM_ID || target.is_admin) {
+      throw new HttpError(404, 'user_not_found', 'Нельзя пожаловаться на этого пользователя');
+    }
+    const reason = String(req.body?.reason ?? '').trim().slice(0, 800);
+    if (reason.length < 3) throw new HttpError(400, 'bad_reason', 'Опишите причину жалобы');
+    const recent = db.prepare('SELECT COUNT(*) AS n FROM user_reports WHERE reporter_id = ? AND created_at > ?')
+      .get(req.userId, now() - 60 * 60_000).n;
+    if (recent >= 10) throw new HttpError(429, 'report_limit', 'Слишком много жалоб за короткое время');
+    const id = newId();
+    const reporter = getUserRow.get(req.userId);
+    db.prepare('INSERT INTO user_reports (id, reporter_id, target_id, reason, created_at) VALUES (?, ?, ?, ?, ?)')
+      .run(id, req.userId, target.id, reason, now());
+    const admins = db.prepare('SELECT id FROM users WHERE is_admin = 1 AND is_bot = 0 AND id != ?').all(SYSTEM_ID);
+    const notice = `Жалоба на @${target.username}\nОт: @${reporter.username}\nПричина: ${reason}\n\n[report:${id}]`;
+    for (const admin of admins) postInfo(admin.id, notice);
+    res.status(201).json({ id, sentToAdmins: admins.length });
   });
 
   // Смена @юзернейма. Ключи шифрования выводятся из юзернейма и пароля, поэтому приложение
@@ -1058,8 +1112,8 @@ export function createApp({ db, dataDir, hub, adminUsernames = [], updateSource 
       db.prepare('UPDATE users SET username = ?, password_hash = ?, encrypted_private_key = ? WHERE id = ?')
         .run(username, hashPassword(newPassword), encryptedPrivateKey, req.userId);
     });
-    const me = getUser(req.userId);
-    hub.broadcastUser(req.userId, { type: 'user.updated', user: me });
+    const me = getUser(req.userId, req.userId);
+    hub.broadcastUser(req.userId, { type: 'user.updated', user: getUser(req.userId) });
     res.json(meView(req.userId));
   });
 
@@ -1085,7 +1139,7 @@ export function createApp({ db, dataDir, hub, adminUsernames = [], updateSource 
     const rows = db.prepare(`SELECT * FROM users WHERE id != ? AND id != ? AND (username LIKE ? ESCAPE '\\' OR display_name LIKE ? ESCAPE '\\'
         OR id IN (SELECT user_id FROM user_usernames WHERE username LIKE ? ESCAPE '\\'))
       ORDER BY username LIMIT 30`).all(req.userId, SYSTEM_ID, like, like, like);
-    res.json(rows.filter((r) => !isBannedRow(r)).map(publicUser));
+    res.json(rows.filter((r) => !isBannedRow(r)).map((row) => publicUser(row, req.userId)));
   });
 
   app.get('/api/users/:id', (req, res) => {
@@ -1359,7 +1413,7 @@ export function createApp({ db, dataDir, hub, adminUsernames = [], updateSource 
     broadcastChat(group.id, { type: 'message.new', message: msg });
     const count = commentCountStmt.get(post.id).n;
     // Подписчикам канала — новое число комментариев и сам комментарий (для открытого экрана комментариев).
-    const sender = getUser(req.userId);
+    const sender = getUser(req.userId, req.userId);
     hub.sendToUsers([...memberIds(channel.id), req.userId], { type: 'comment.new', chatId: channel.id, messageId: post.id, count, message: msg, user: sender });
     res.status(201).json(msg);
   });
@@ -1580,7 +1634,7 @@ export function createApp({ db, dataDir, hub, adminUsernames = [], updateSource 
     const where = 'FROM chat_members WHERE chat_id = ? AND last_read_seq >= ? AND user_id != ? AND user_id != ?';
     const args = [msg.chat_id, msg.seq, req.userId, SYSTEM_ID];
     const count = db.prepare(`SELECT COUNT(*) AS n ${where}`).get(...args).n;
-    const users = db.prepare(`SELECT user_id ${where} ORDER BY joined_at LIMIT 200`).all(...args).map((r) => getUser(r.user_id)).filter(Boolean);
+    const users = db.prepare(`SELECT user_id ${where} ORDER BY joined_at LIMIT 200`).all(...args).map((r) => getUser(r.user_id, req.userId)).filter(Boolean);
     res.json({ count, users });
   });
 
@@ -1748,6 +1802,7 @@ export function createApp({ db, dataDir, hub, adminUsernames = [], updateSource 
   // ---------- стикеры ----------
   // Стикер — картинка (PNG/WebP), загруженная открыто. Паки можно пересылать друзьям по ссылке.
   const MAX_STICKERS = 120;
+  const STICKER_PACK_PRICE = 100;
   const packRow = db.prepare('SELECT * FROM sticker_packs WHERE id = ?');
   const packStickers = db.prepare('SELECT id, file_id, emoji FROM stickers WHERE pack_id = ? ORDER BY position, created_at');
   const isAdded = db.prepare('SELECT 1 FROM user_sticker_packs WHERE user_id = ? AND pack_id = ?');
@@ -1782,9 +1837,11 @@ export function createApp({ db, dataDir, hub, adminUsernames = [], updateSource 
     if (!title) throw new HttpError(400, 'bad_title', 'Придумайте название набора');
     const id = newId();
     tx(db, () => {
+      moveFlux(req.userId, -STICKER_PACK_PRICE, 'sticker_pack', `Набор эмодзи «${title}»`);
       db.prepare('INSERT INTO sticker_packs (id, owner_id, title, created_at) VALUES (?, ?, ?, ?)').run(id, req.userId, title, now());
       db.prepare('INSERT INTO user_sticker_packs (user_id, pack_id, added_at) VALUES (?, ?, ?)').run(req.userId, id, now());
     });
+    hub.sendToUsers([req.userId], { type: 'user.updated', user: meView(req.userId) });
     res.status(201).json(packView(id, req.userId));
   });
 
@@ -1802,7 +1859,9 @@ export function createApp({ db, dataDir, hub, adminUsernames = [], updateSource 
 
   app.delete('/api/stickers/packs/:id', (req, res) => {
     const p = requirePack(req.params.id, req.userId, true);
+    db.prepare('UPDATE users SET emoji_status_sticker_id = NULL WHERE emoji_status_sticker_id IN (SELECT id FROM stickers WHERE pack_id = ?)').run(p.id);
     db.prepare('DELETE FROM sticker_packs WHERE id = ?').run(p.id);
+    hub.sendToUsers([req.userId], { type: 'user.updated', user: meView(req.userId) });
     res.json({ ok: true });
   });
 
@@ -1820,7 +1879,9 @@ export function createApp({ db, dataDir, hub, adminUsernames = [], updateSource 
 
   app.delete('/api/stickers/packs/:id/stickers/:sid', (req, res) => {
     const p = requirePack(req.params.id, req.userId, true);
+    db.prepare('UPDATE users SET emoji_status_sticker_id = NULL WHERE emoji_status_sticker_id = ?').run(String(req.params.sid));
     db.prepare('DELETE FROM stickers WHERE id = ? AND pack_id = ?').run(String(req.params.sid), p.id);
+    hub.sendToUsers([req.userId], { type: 'user.updated', user: meView(req.userId) });
     res.json(packView(p.id, req.userId));
   });
 
@@ -2278,6 +2339,63 @@ export function createApp({ db, dataDir, hub, adminUsernames = [], updateSource 
   }
 
   // Поиск пользователей для модерации; без q — заблокированные и ограниченные.
+  app.get('/api/admin/reports', adminOnly, (req, res) => {
+    const status = String(req.query.status ?? 'open');
+    if (!['open', 'resolved', 'all'].includes(status)) throw new HttpError(400, 'bad_status', 'Неизвестный статус жалобы');
+    const where = status === 'all' ? '' : 'WHERE r.status = ?';
+    const rows = db.prepare(`SELECT r.*, reporter.username AS reporter_username, target.username AS target_username
+      FROM user_reports r JOIN users reporter ON reporter.id = r.reporter_id JOIN users target ON target.id = r.target_id
+      ${where} ORDER BY r.created_at DESC LIMIT 200`).all(...(status === 'all' ? [] : [status]));
+    res.json(rows.map((r) => ({
+      id: r.id, reporterId: r.reporter_id, reporterUsername: r.reporter_username,
+      targetId: r.target_id, targetUsername: r.target_username, reason: r.reason,
+      status: r.status, action: r.action ?? null, actionBy: r.action_by ?? null,
+      createdAt: r.created_at, resolvedAt: r.resolved_at ?? null,
+    })));
+  });
+
+  app.post('/api/admin/reports/:id/action', adminOnly, (req, res) => {
+    const report = db.prepare('SELECT * FROM user_reports WHERE id = ?').get(String(req.params.id));
+    if (!report) throw new HttpError(404, 'report_not_found', 'Жалоба не найдена');
+    if (report.status !== 'open') throw new HttpError(409, 'report_resolved', 'Эта жалоба уже обработана');
+    const action = String(req.body?.action ?? '');
+    if (!['restrict', 'ban'].includes(action)) throw new HttpError(400, 'bad_action', 'Выберите ограничение или бан');
+    const target = moderatedTarget({ params: { id: report.target_id }, userId: req.userId });
+    const reason = `Жалоба: ${report.reason}`.slice(0, 300);
+    const until = action === 'ban' ? FOREVER : now() + 7 * 86_400_000;
+    tx(db, () => {
+      const changed = db.prepare(`UPDATE user_reports SET status = 'resolved', action = ?, action_by = ?, resolved_at = ?
+        WHERE id = ? AND status = 'open'`).run(action, req.userId, now(), report.id).changes;
+      if (!changed) throw new HttpError(409, 'report_resolved', 'Эта жалоба уже обработана');
+      if (action === 'ban') {
+        db.prepare('UPDATE users SET banned_until = ?, ban_reason = ? WHERE id = ?').run(until, reason, target.id);
+        db.prepare('DELETE FROM sessions WHERE user_id = ?').run(target.id);
+      } else {
+        db.prepare('UPDATE users SET restricted_until = ?, restrict_reason = ? WHERE id = ?').run(until, reason, target.id);
+      }
+      logModeration(req.userId, action, 'user', target.id, target.username, reason, until);
+    });
+    if (action === 'ban') hub.disconnectUser(target.id);
+    else {
+      postInfo(target.id, `Ваш аккаунт ограничен на 7 дней после рассмотрения жалобы. Причина: ${report.reason}`);
+      hub.sendToUsers([target.id], { type: 'user.updated', user: meView(target.id) });
+    }
+    const admins = db.prepare('SELECT id FROM users WHERE is_admin = 1 AND is_bot = 0 AND id != ?').all(SYSTEM_ID);
+    const marker = `[report:${report.id}]`;
+    const reportMessages = db.prepare(`SELECT m.id, cm.user_id, m.payload FROM messages m
+      JOIN chats c ON c.id = m.chat_id JOIN chat_members cm ON cm.chat_id = c.id
+      WHERE c.created_by = ? AND cm.user_id != ? AND m.payload LIKE ?`).all(SYSTEM_ID, SYSTEM_ID, `%${marker}%`);
+    for (const message of reportMessages) {
+      const payload = safeJson(message.payload);
+      if (!payload?.plain?.text?.includes(marker)) continue;
+      payload.plain.text = payload.plain.text.replace(marker, `[report-done:${report.id}]`);
+      db.prepare('UPDATE messages SET payload = ? WHERE id = ?').run(JSON.stringify(payload), message.id);
+      hub.sendToUsers([message.user_id], { type: 'message.updated', message: publicMessage(getMessageRowById.get(message.id)) });
+    }
+    for (const admin of admins) postInfo(admin.id, `Жалоба на @${target.username} обработана: ${action === 'ban' ? 'бан' : 'ограничение на 7 дней'}.\n\n[report-done:${report.id}]`);
+    res.json({ ok: true, action, target: adminUserView(getUserRow.get(target.id)) });
+  });
+
   app.get('/api/admin/users', adminOnly, (req, res) => {
     const q = String(req.query.q ?? '').trim().replace(/^@/, '');
     const rows = q
@@ -2767,6 +2885,9 @@ export function createApp({ db, dataDir, hub, adminUsernames = [], updateSource 
   const postRow = db.prepare('SELECT * FROM posts WHERE id = ?');
   const postReactionsStmt = db.prepare('SELECT emoji, COUNT(*) AS n FROM post_reactions WHERE post_id = ? GROUP BY emoji');
   const postMyReactionStmt = db.prepare('SELECT emoji FROM post_reactions WHERE post_id = ? AND user_id = ?');
+  const postCommentCountStmt = db.prepare('SELECT COUNT(*) AS n FROM post_comments WHERE post_id = ?');
+  const postCommentLikeCountStmt = db.prepare('SELECT COUNT(*) AS n FROM post_comment_reactions WHERE comment_id = ?');
+  const postCommentMyLikeStmt = db.prepare('SELECT 1 FROM post_comment_reactions WHERE comment_id = ? AND user_id = ?');
   const pollVotesStmt = db.prepare('SELECT option_index, COUNT(*) AS n FROM post_poll_votes WHERE post_id = ? GROUP BY option_index');
   const pollMyVoteStmt = db.prepare('SELECT option_index FROM post_poll_votes WHERE post_id = ? AND user_id = ?');
   const postViewsStmt = db.prepare('SELECT COUNT(*) AS n FROM post_views WHERE message_id = ?');
@@ -2808,7 +2929,27 @@ export function createApp({ db, dataDir, hub, adminUsernames = [], updateSource 
       reactions: postReactionsStmt.all(row.id).map((r) => ({ emoji: r.emoji, count: r.n })),
       myReaction: (viewerId ? postMyReactionStmt.get(row.id, viewerId)?.emoji : null) ?? null,
       views: postViewsStmt.get(row.id).n,
+      comments: postCommentCountStmt.get(row.id).n,
     };
+  }
+
+  function postCommentView(row, viewerId) {
+    return {
+      id: row.id, postId: row.post_id, userId: row.user_id, text: row.text,
+      fileId: row.file_id ?? null, isPinned: !!row.is_pinned, createdAt: row.created_at,
+      likes: postCommentLikeCountStmt.get(row.id).n,
+      liked: !!(viewerId && postCommentMyLikeStmt.get(row.id, viewerId)),
+      user: getUser(row.user_id, viewerId),
+    };
+  }
+
+  function broadcastPostComment(post, comment) {
+    for (const viewerId of postAudience(post)) {
+      hub.sendToUsers([viewerId], {
+        type: 'post.comment.updated', postId: post.id,
+        postComment: postCommentView(comment, viewerId),
+      });
+    }
   }
 
   function requirePost(id, viewerId) {
@@ -2893,6 +3034,65 @@ export function createApp({ db, dataDir, hub, adminUsernames = [], updateSource 
     });
     hub.sendToUsers(audience, { type: 'post.deleted', postId: row.id, userId: row.author_id });
     res.json({ ok: true });
+  });
+
+  app.get('/api/posts/:id/comments', (req, res) => {
+    const post = requirePost(req.params.id, req.userId);
+    const rows = db.prepare('SELECT * FROM post_comments WHERE post_id = ? ORDER BY is_pinned DESC, created_at DESC, id DESC LIMIT 100').all(post.id);
+    const comments = rows.map((row) => postCommentView(row, req.userId));
+    res.json({ comments, count: postCommentCountStmt.get(post.id).n });
+  });
+
+  app.post('/api/posts/:id/comments', (req, res) => {
+    requireNotRestricted(req.userId);
+    const post = requirePost(req.params.id, req.userId);
+    const text = String(req.body?.text ?? '').trim().slice(0, 2000);
+    const fileId = req.body?.fileId ? String(req.body.fileId) : null;
+    if (!text && !fileId) throw new HttpError(400, 'empty_comment', 'Напишите комментарий');
+    if (fileId && !db.prepare('SELECT 1 FROM files WHERE id = ? AND owner_id = ?').get(fileId, req.userId)) {
+      throw new HttpError(400, 'bad_file', 'Сначала загрузите фото');
+    }
+    const id = newId();
+    const createdAt = now();
+    db.prepare('INSERT INTO post_comments (id, post_id, user_id, text, file_id, created_at) VALUES (?, ?, ?, ?, ?, ?)')
+      .run(id, post.id, req.userId, text, fileId, createdAt);
+    const row = db.prepare('SELECT * FROM post_comments WHERE id = ?').get(id);
+    const count = postCommentCountStmt.get(post.id).n;
+    for (const viewerId of postAudience(post)) {
+      const comment = postCommentView(row, viewerId);
+      hub.sendToUsers([viewerId], { type: 'post.comment', postId: post.id, count, postComment: comment, user: comment.user });
+    }
+    res.status(201).json({ comment: postCommentView(row, req.userId), count });
+  });
+
+  app.put('/api/posts/:id/comments/:commentId/like', (req, res) => {
+    const post = requirePost(req.params.id, req.userId);
+    const comment = db.prepare('SELECT * FROM post_comments WHERE id = ? AND post_id = ?').get(String(req.params.commentId), post.id);
+    if (!comment) throw new HttpError(404, 'comment_not_found', 'Комментарий не найден');
+    if (req.body?.liked === true) {
+      db.prepare('INSERT OR IGNORE INTO post_comment_reactions (comment_id, user_id, created_at) VALUES (?, ?, ?)')
+        .run(comment.id, req.userId, now());
+    } else {
+      db.prepare('DELETE FROM post_comment_reactions WHERE comment_id = ? AND user_id = ?').run(comment.id, req.userId);
+    }
+    const updated = db.prepare('SELECT * FROM post_comments WHERE id = ?').get(comment.id);
+    broadcastPostComment(post, updated);
+    res.json({ comment: postCommentView(updated, req.userId) });
+  });
+
+  app.put('/api/posts/:id/comments/:commentId/pin', (req, res) => {
+    const post = requirePost(req.params.id, req.userId);
+    if (post.author_id !== req.userId) throw new HttpError(403, 'forbidden', 'Закрепить комментарий может автор поста');
+    const comment = db.prepare('SELECT * FROM post_comments WHERE id = ? AND post_id = ?').get(String(req.params.commentId), post.id);
+    if (!comment) throw new HttpError(404, 'comment_not_found', 'Комментарий не найден');
+    const pinned = req.body?.pinned === true;
+    tx(db, () => {
+      if (pinned) db.prepare('UPDATE post_comments SET is_pinned = 0 WHERE post_id = ?').run(post.id);
+      db.prepare('UPDATE post_comments SET is_pinned = ? WHERE id = ?').run(pinned ? 1 : 0, comment.id);
+    });
+    const updated = db.prepare('SELECT * FROM post_comments WHERE id = ?').get(comment.id);
+    broadcastPostComment(post, updated);
+    res.json({ comment: postCommentView(updated, req.userId) });
   });
 
   app.put('/api/posts/:id/reaction', (req, res) => {
@@ -2988,6 +3188,18 @@ export function createApp({ db, dataDir, hub, adminUsernames = [], updateSource 
     return true;
   };
   app.locals.touchLastSeen = (userId) => db.prepare('UPDATE users SET last_seen = ? WHERE id = ?').run(now(), userId);
+  app.locals.broadcastPresence = (userId, online, lastSeen) => {
+    const row = getUserRow.get(userId);
+    if (!row) return;
+    for (const peerId of new Set([userId, ...app.locals.sharedChatPeers(userId)])) {
+      const visible = canSeePresence(row, peerId);
+      hub.sendToUsers([peerId], {
+        type: 'presence', userId,
+        online: visible && online,
+        lastSeen: visible ? lastSeen : 0,
+      });
+    }
+  };
 
   return app;
 }

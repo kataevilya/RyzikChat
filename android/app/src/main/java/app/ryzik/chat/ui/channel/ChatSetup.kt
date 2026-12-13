@@ -1,6 +1,13 @@
 package app.ryzik.chat.ui.channel
 
 import android.net.Uri
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import java.io.File
+import java.util.UUID
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -17,6 +24,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -24,12 +36,25 @@ import androidx.compose.material.icons.rounded.CameraAlt
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -38,13 +63,13 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.ryzik.chat.data.userMessage
 import app.ryzik.chat.ui.components.Avatar
-import kotlinx.coroutines.launch
 import androidx.compose.runtime.setValue
 
 /** Аватарка, по нажатию на которую выбирается картинка из галереи. */
 @Composable
 fun AvatarPicker(name: String, url: String?, size: Dp, busy: Boolean = false, enabled: Boolean = true, onPicked: (Uri) -> Unit) {
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> if (uri != null) onPicked(uri) }
+    var cropUri by remember { mutableStateOf<Uri?>(null) }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> if (uri != null) cropUri = uri }
     Box(
         Modifier
             .size(size)
@@ -64,6 +89,100 @@ fun AvatarPicker(name: String, url: String?, size: Dp, busy: Boolean = false, en
             else Icon(Icons.Rounded.CameraAlt, "Выбрать фото", Modifier.size(size * 0.18f), tint = MaterialTheme.colorScheme.onPrimary)
         }
     }
+    cropUri?.let { uri -> AvatarCropDialog(uri, onDismiss = { cropUri = null }, onCropped = { cropped -> cropUri = null; onPicked(cropped) }) }
+}
+
+@Composable
+fun AvatarCropDialog(uri: Uri, onDismiss: () -> Unit, onCropped: (Uri) -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var bitmap by remember(uri) { mutableStateOf<Bitmap?>(null) }
+    var scale by remember(uri) { mutableStateOf(1f) }
+    var pan by remember(uri) { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
+    var viewportPx by remember(uri) { mutableStateOf(0f) }
+    var busy by remember(uri) { mutableStateOf(false) }
+    var error by remember(uri) { mutableStateOf<String?>(null) }
+    LaunchedEffect(uri) {
+        bitmap = withContext(Dispatchers.IO) {
+            val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
+            var sample = 1
+            while (maxOf(options.outWidth, options.outHeight) / sample > 2048) sample *= 2
+            options.inJustDecodeBounds = false
+            options.inSampleSize = sample
+            context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
+        }
+        if (bitmap == null) error = "Не удалось открыть изображение"
+    }
+    AlertDialog(
+        onDismissRequest = { if (!busy) onDismiss() },
+        title = { Text("Обрезать аватар") },
+        text = {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                val image = bitmap
+                if (image == null && error == null) CircularProgressIndicator()
+                if (image != null) {
+                    Box(
+                        Modifier.fillMaxWidth().aspectRatio(1f).onSizeChanged { viewportPx = it.width.toFloat() }.clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Image(
+                            bitmap = image.asImageBitmap(),
+                            contentDescription = "Предпросмотр аватара",
+                            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize().graphicsLayer {
+                                scaleX = scale
+                                scaleY = scale
+                                translationX = pan.x
+                                translationY = pan.y
+                            }.pointerInput(image) {
+                                detectTransformGestures { _, drag, zoom, _ ->
+                                    scale = (scale * zoom).coerceIn(1f, 4f)
+                                    pan = androidx.compose.ui.geometry.Offset(
+                                        (pan.x + drag.x).coerceIn(-size.width.toFloat() * 1.2f, size.width.toFloat() * 1.2f),
+                                        (pan.y + drag.y).coerceIn(-size.height.toFloat() * 1.2f, size.height.toFloat() * 1.2f),
+                                    )
+                                }
+                            },
+                        )
+                        Box(Modifier.fillMaxSize().border(2.dp, Color.White.copy(alpha = 0.85f), CircleShape))
+                    }
+                    Text("Перетащите фото и увеличьте его жестом", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = !busy && bitmap != null, onClick = {
+                val source = bitmap ?: return@TextButton
+                busy = true
+                scope.launch {
+                    runCatching {
+                        withContext(Dispatchers.IO) {
+                            val viewport = viewportPx.takeIf { it > 0f } ?: with(context.resources.displayMetrics) { 280f * density }
+                            val baseScale = viewport / minOf(source.width, source.height).toFloat()
+                            val cropSize = (minOf(source.width, source.height) / scale).toInt().coerceIn(1, minOf(source.width, source.height))
+                            val sourcePanX = pan.x / (baseScale * scale)
+                            val sourcePanY = pan.y / (baseScale * scale)
+                            val centerX = (source.width / 2f - sourcePanX).coerceIn(cropSize / 2f, source.width - cropSize / 2f)
+                            val centerY = (source.height / 2f - sourcePanY).coerceIn(cropSize / 2f, source.height - cropSize / 2f)
+                            val left = (centerX - cropSize / 2f).toInt().coerceIn(0, source.width - cropSize)
+                            val top = (centerY - cropSize / 2f).toInt().coerceIn(0, source.height - cropSize)
+                            val square = Bitmap.createBitmap(source, left, top, cropSize, cropSize)
+                            val output = Bitmap.createScaledBitmap(square, 512, 512, true)
+                            if (output !== square) square.recycle()
+                            val file = File(context.cacheDir, "avatar_crop_${UUID.randomUUID()}.jpg")
+                            file.outputStream().use { output.compress(Bitmap.CompressFormat.JPEG, 92, it) }
+                            output.recycle()
+                            Uri.fromFile(file)
+                        }
+                    }.onSuccess(onCropped).onFailure { error = it.message ?: "Не удалось обрезать изображение" }
+                    busy = false
+                }
+            }) { Text(if (busy) "Готовим…" else "Готово") }
+        },
+        dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text("Отмена") } },
+    )
 }
 
 /** Выбор: публичный (ищется, вступить может любой) или частный (только по ссылке-приглашению). */

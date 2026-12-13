@@ -121,6 +121,8 @@ function migrate(db) {
   const cols = (table) => db.prepare(`PRAGMA table_info(${table})`).all().map((c) => c.name);
   if (!cols('users').includes('is_premium')) db.exec('ALTER TABLE users ADD COLUMN is_premium INTEGER NOT NULL DEFAULT 0');
   if (!cols('users').includes('emoji_status')) db.exec('ALTER TABLE users ADD COLUMN emoji_status TEXT');
+  if (!cols('users').includes('emoji_status_sticker_id')) db.exec('ALTER TABLE users ADD COLUMN emoji_status_sticker_id TEXT');
+  if (!cols('users').includes('online_privacy')) db.exec("ALTER TABLE users ADD COLUMN online_privacy TEXT NOT NULL DEFAULT 'all'");
   if (!cols('users').includes('twofa_hash')) {
     db.exec('ALTER TABLE users ADD COLUMN twofa_hash TEXT');
     db.exec('ALTER TABLE users ADD COLUMN twofa_hint TEXT');
@@ -298,6 +300,19 @@ function migrate(db) {
       added_at INTEGER NOT NULL,
       PRIMARY KEY (user_id, pack_id)
     );
+    CREATE TABLE IF NOT EXISTS user_reports (
+      id TEXT PRIMARY KEY,
+      reporter_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      target_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      reason TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'open',
+      action TEXT,
+      action_by TEXT REFERENCES users(id) ON DELETE SET NULL,
+      created_at INTEGER NOT NULL,
+      resolved_at INTEGER
+    );
+    CREATE INDEX IF NOT EXISTS user_reports_status_created ON user_reports(status, created_at);
+    CREATE INDEX IF NOT EXISTS user_reports_reporter_created ON user_reports(reporter_id, created_at);
     -- Коды подтверждения: вход с нового устройства и привязка почты.
     CREATE TABLE IF NOT EXISTS codes (
       id TEXT PRIMARY KEY,
@@ -427,6 +442,25 @@ function migrate(db) {
     created_at INTEGER NOT NULL,
     PRIMARY KEY (post_id, user_id)
   )`);
+  db.exec(`CREATE TABLE IF NOT EXISTS post_comments (
+    id TEXT PRIMARY KEY,
+    post_id TEXT NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    text TEXT NOT NULL,
+    file_id TEXT,
+    is_pinned INTEGER NOT NULL DEFAULT 0,
+    created_at INTEGER NOT NULL
+  )`);
+  if (!cols('post_comments').includes('file_id')) db.exec('ALTER TABLE post_comments ADD COLUMN file_id TEXT');
+  if (!cols('post_comments').includes('is_pinned')) db.exec('ALTER TABLE post_comments ADD COLUMN is_pinned INTEGER NOT NULL DEFAULT 0');
+  db.exec('CREATE INDEX IF NOT EXISTS post_comments_created ON post_comments(post_id, created_at, id)');
+  db.exec(`CREATE TABLE IF NOT EXISTS post_comment_reactions (
+    comment_id TEXT NOT NULL REFERENCES post_comments(id) ON DELETE CASCADE,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at INTEGER NOT NULL,
+    PRIMARY KEY (comment_id, user_id)
+  )`);
+  db.exec('CREATE INDEX IF NOT EXISTS post_comment_reactions_comment ON post_comment_reactions(comment_id)');
   // Просмотры: одна таблица на посты канала и посты ленты (message_id = id поста).
   if (!cols('post_views').includes('viewed_at')) db.exec('ALTER TABLE post_views ADD COLUMN viewed_at INTEGER NOT NULL DEFAULT 0');
 }

@@ -370,13 +370,18 @@ test('обои чата видят все участники', async () => {
 test('свои стикеры: набор, добавление, пересылка другу', async () => {
   const x = (await reg('stickx')).body;
   const y = (await reg('sticky')).body;
+  assert.equal((await api('POST', '/api/stickers/packs', { title: 'Котики' }, x.token)).status, 402, 'набор стоит 100 FLUX');
+  srv.db.prepare('UPDATE users SET flux = 100 WHERE id = ?').run(x.user.id);
   const pack = (await api('POST', '/api/stickers/packs', { title: 'Котики' }, x.token)).body;
   assert.equal(pack.isMine, true);
   assert.equal(pack.isAdded, true);
+  assert.equal((await api('GET', '/api/flux', null, x.token)).body.balance, 0);
   const pic = await uploadImage(x.token, 'cat');
   const withSticker = await api('POST', `/api/stickers/packs/${pack.id}/stickers`, { fileId: pic, emoji: '😺' }, x.token);
   assert.equal(withSticker.status, 201);
   assert.equal(withSticker.body.stickers.length, 1);
+  const sid = withSticker.body.stickers[0].id;
+  assert.equal((await api('PATCH', '/api/me', { emojiStatusStickerId: sid }, x.token)).body.emojiStatusStickerFileId, pic);
   assert.equal(await (await fetch(`${base}/api/avatars/${pic}`)).text(), 'cat', 'стикер открывается без токена');
   // Друг открывает набор по ссылке и добавляет себе, но менять его не может.
   const shared = (await api('GET', `/api/stickers/packs/${pack.id}`, null, y.token)).body;
@@ -385,8 +390,8 @@ test('свои стикеры: набор, добавление, пересыл�
   assert.deepEqual((await api('GET', '/api/stickers', null, y.token)).body.map((p) => p.title), ['Котики']);
   assert.equal((await api('POST', `/api/stickers/packs/${pack.id}/stickers`, { fileId: pic }, y.token)).status, 403);
   assert.equal((await api('DELETE', `/api/stickers/packs/${pack.id}/added`, null, y.token)).body.isAdded, false);
-  const sid = withSticker.body.stickers[0].id;
   assert.equal((await api('DELETE', `/api/stickers/packs/${pack.id}/stickers/${sid}`, null, x.token)).body.stickers.length, 0);
+  assert.equal((await api('GET', '/api/me', null, x.token)).body.emojiStatusStickerFileId, null);
 });
 
 test('обновления приложения раздаёт сам сервер', async () => {

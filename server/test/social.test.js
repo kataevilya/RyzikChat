@@ -126,3 +126,35 @@ test('истории: статус видят собеседники, просм
   srv.db.prepare('UPDATE stories SET expires_at = ? WHERE id = ?').run(Date.now() - 1, st.body.id);
   assert.equal((await api('GET', '/api/stories', null, b.token)).body.length, 0);
 });
+
+test('presence privacy and user reports', async () => {
+  const reporter = await reg('reporter');
+  const target = await reg('report_target');
+  const adminA = await reg('report_admin_a');
+  const adminB = await reg('report_admin_b');
+  srv.db.prepare('UPDATE users SET is_admin = 1 WHERE id IN (?, ?)').run(adminA.user.id, adminB.user.id);
+  srv.db.prepare("UPDATE users SET online_privacy = 'contacts', last_seen = 12345 WHERE id = ?").run(target.user.id);
+
+  let profile = (await api('GET', `/api/users/${target.user.id}`, null, reporter.token)).body;
+  assert.equal(profile.lastSeen, 0, 'non-contact cannot see last activity');
+  await api('PUT', `/api/contacts/${reporter.user.id}`, null, target.token);
+  profile = (await api('GET', `/api/users/${target.user.id}`, null, reporter.token)).body;
+  assert.equal(profile.lastSeen, 12345, 'contact can see last activity');
+  await api('PATCH', '/api/me', { onlinePrivacy: 'nobody' }, target.token);
+  profile = (await api('GET', `/api/users/${target.user.id}`, null, reporter.token)).body;
+  assert.equal(profile.lastSeen, 0, 'nobody setting hides activity from contacts');
+  assert.equal((await api('PATCH', '/api/me', { onlinePrivacy: 'contacts' }, reporter.token)).body.onlinePrivacy, 'contacts');
+
+  const created = await api('POST', `/api/users/${target.user.id}/report`, { reason: 'Spam in direct messages' }, reporter.token);
+  assert.equal(created.status, 201);
+  const adminCount = srv.db.prepare('SELECT COUNT(*) AS n FROM users WHERE is_admin = 1 AND is_bot = 0').get().n;
+  assert.equal(created.body.sentToAdmins, adminCount, 'report is delivered to every admin');
+  assert.equal((await api('GET', '/api/admin/reports', null, adminA.token)).body[0].reason, 'Spam in direct messages');
+  assert.equal((await api('GET', '/api/admin/reports', null, adminB.token)).body.length, 1);
+
+  const action = await api('POST', `/api/admin/reports/${created.body.id}/action`, { action: 'restrict' }, adminA.token);
+  assert.equal(action.status, 200);
+  assert.equal(action.body.action, 'restrict');
+  assert.ok((await api('GET', '/api/me', null, target.token)).body.restrictedUntil > Date.now());
+  assert.equal((await api('GET', '/api/admin/reports?status=resolved', null, adminB.token)).body[0].status, 'resolved');
+});

@@ -222,12 +222,19 @@ class ApiClient(
             avatarFileId?.let { put("avatarFileId", JsonPrimitive(it)) }
         }), User.serializer())
 
+    suspend fun reportUser(userId: String, reason: String) = call(
+        "POST", "/api/users/$userId/report", buildJsonObject { put("reason", reason) }, kotlinx.serialization.json.JsonObject.serializer(),
+    )
+
     /** Премиум: эмодзи-статус ("" — убрать) и оформление профиля (null — сбросить). */
-    suspend fun updatePremiumLook(emojiStatus: String, style: ProfileStyle?) =
+    suspend fun updatePremiumLook(emojiStatus: String?, style: ProfileStyle?) =
         call("PATCH", "/api/me", buildJsonObject {
-            put("emojiStatus", emojiStatus)
+            emojiStatus?.let { put("emojiStatus", it) }
             put("profileStyle", style?.let { AppJson.encodeToJsonElement(ProfileStyle.serializer(), it) } ?: kotlinx.serialization.json.JsonNull)
         }, User.serializer())
+    suspend fun setEmojiStatusSticker(stickerId: String?) = call(
+        "PATCH", "/api/me", buildJsonObject { put("emojiStatusStickerId", stickerId) }, User.serializer(),
+    )
 
     suspend fun searchUsers(q: String) =
         call("GET", "/api/users/search?q=" + java.net.URLEncoder.encode(q, "UTF-8"), null, ListSerializer(User.serializer()))
@@ -388,13 +395,14 @@ class ApiClient(
         return AppJson.decodeFromString(UploadedFile.serializer(), text)
     }
 
-    suspend fun download(fileId: String, dest: File) = withContext(Dispatchers.IO) {
+    suspend fun download(fileId: String, dest: File): String = withContext(Dispatchers.IO) {
         val response = http.newCall(request("/api/files/$fileId").get().build()).execute()
         response.use {
             if (!it.isSuccessful) throw ApiException(it.code, "download_failed", "Не удалось скачать файл")
             val tmp = File(dest.path + ".part")
             tmp.outputStream().use { out -> it.body!!.byteStream().copyTo(out) }
             tmp.renameTo(dest)
+            it.header("Content-Type")?.substringBefore(';') ?: "application/octet-stream"
         }
     }
 
@@ -445,6 +453,16 @@ class ApiClient(
         call("PUT", "/api/posts/$id/reaction", buildJsonObject { put("emoji", emoji) }, Post.serializer())
     suspend fun viewPost(id: String) = call("POST", "/api/posts/$id/view", null, Post.serializer())
     suspend fun postViewers(id: String) = call("GET", "/api/posts/$id/viewers", null, ListSerializer(PostViewer.serializer()))
+    suspend fun postComments(id: String) = call("GET", "/api/posts/$id/comments", null, PostCommentsPage.serializer())
+    suspend fun sendPostComment(id: String, text: String, fileId: String? = null) = call(
+        "POST", "/api/posts/$id/comments", buildJsonObject { put("text", text); if (fileId != null) put("fileId", fileId) }, PostCommentResult.serializer(),
+    )
+    suspend fun likePostComment(postId: String, commentId: String, liked: Boolean) = call(
+        "PUT", "/api/posts/$postId/comments/$commentId/like", buildJsonObject { put("liked", liked) }, PostCommentResult.serializer(),
+    )
+    suspend fun pinPostComment(postId: String, commentId: String, pinned: Boolean) = call(
+        "PUT", "/api/posts/$postId/comments/$commentId/pin", buildJsonObject { put("pinned", pinned) }, PostCommentResult.serializer(),
+    )
 
     // ---------- badges / admin ----------
 
@@ -496,6 +514,10 @@ class ApiClient(
     suspend fun setFeaturedChannel(chatId: String?) = call("PATCH", "/api/me", buildJsonObject { put("featuredChatId", chatId) }, User.serializer())
     suspend fun addBot(chatId: String, botId: String) = call("POST", "/api/chats/$chatId/bots", buildJsonObject { put("botId", botId) }, Chat.serializer())
     suspend fun setCallPrivacy(value: String) = call("PATCH", "/api/me", buildJsonObject { put("callPrivacy", value) }, User.serializer())
+    suspend fun setOnlinePrivacy(value: String) = call("PATCH", "/api/me", buildJsonObject { put("onlinePrivacy", value) }, User.serializer())
+    suspend fun resolveReport(reportId: String, action: String) = call(
+        "POST", "/api/admin/reports/$reportId/action", buildJsonObject { put("action", action) }, kotlinx.serialization.json.JsonObject.serializer(),
+    )
     suspend fun setMessagePrice(price: Int) = call("PATCH", "/api/me", buildJsonObject { put("messagePrice", price) }, User.serializer())
     suspend fun grantFlux(userId: String, amount: Long, note: String) =
         call("POST", "/api/admin/users/$userId/flux", buildJsonObject { put("amount", amount); put("note", note) }, User.serializer())

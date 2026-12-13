@@ -31,6 +31,7 @@ data class User(
     val badges: List<Badge> = emptyList(),
     /** Премиум: эмодзи рядом с именем. */
     val emojiStatus: String? = null,
+    val emojiStatusStickerFileId: String? = null,
     /** Премиум: оформление профиля. */
     val profileStyle: ProfileStyle? = null,
     /** Для текущего пользователя: в контактах ли этот человек и заблокирован ли он. */
@@ -52,6 +53,8 @@ data class User(
     val messagePrice: Int = 0,
     /** Кто может звонить: all, contacts, nobody. */
     val callPrivacy: String = "all",
+    /** Кто видит активность: all, contacts, nobody. Возвращается только владельцу профиля. */
+    val onlinePrivacy: String = "all",
     /** Только для себя: баланс FLUX и до какого времени куплен Премиум. */
     val flux: Long = 0,
     val premiumUntil: Long? = null,
@@ -380,7 +383,28 @@ data class Post(
     val reactions: List<PostReaction> = emptyList(),
     val myReaction: String? = null,
     val views: Int = 0,
+    val comments: Int = 0,
 )
+
+@Serializable
+data class PostComment(
+    val id: String,
+    val postId: String,
+    val userId: String,
+    val text: String,
+    val fileId: String? = null,
+    val isPinned: Boolean = false,
+    val likes: Int = 0,
+    val liked: Boolean = false,
+    val createdAt: Long = 0,
+    val user: User? = null,
+)
+
+@Serializable
+data class PostCommentsPage(val comments: List<PostComment> = emptyList(), val count: Int = 0)
+
+@Serializable
+data class PostCommentResult(val comment: PostComment, val count: Int = 0)
 
 /** Кто посмотрел пост: список видит только автор. */
 @Serializable
@@ -504,6 +528,7 @@ data class RealtimeEvent(
     /** post.new / post.updated / post.reaction: пост в ленте, post.deleted — только id. */
     val post: Post? = null,
     val postId: String? = null,
+    val postComment: PostComment? = null,
     /** season.updated: сезон, который администратор включил для всех. */
     val season: String? = null,
     val updatedAt: Long? = null,

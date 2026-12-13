@@ -48,6 +48,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
 import androidx.compose.ui.unit.sp
 import app.ryzik.chat.data.Badge
 import coil.compose.AsyncImage
@@ -141,12 +142,18 @@ fun parseColor(hex: String): Color = runCatching { Color(android.graphics.Color.
 
 /** Маленькие значки рядом с именем. Выдаёт их только администратор. */
 @Composable
-fun BadgeIcons(badges: List<Badge>, isAdmin: Boolean = false, size: Dp = 18.dp, isPremium: Boolean = false, emojiStatus: String? = null, verified: Boolean = false) {
-    if (badges.isEmpty() && !isAdmin && !isPremium && !verified) return
+fun BadgeIcons(badges: List<Badge>, isAdmin: Boolean = false, size: Dp = 18.dp, isPremium: Boolean = false, emojiStatus: String? = null, verified: Boolean = false, emojiStatusStickerFileId: String? = null) {
+    if (badges.isEmpty() && !isAdmin && !isPremium && !verified && emojiStatusStickerFileId == null) return
     Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
         Spacer(Modifier.width(4.dp))
         if (verified) VerifiedMark(size)
-        if (isPremium) {
+        if (emojiStatusStickerFileId != null) {
+            AsyncImage(
+                model = app.ryzik.chat.RyzikApp.instance.repo.avatarUrl(emojiStatusStickerFileId),
+                contentDescription = "Эмодзи-статус",
+                modifier = Modifier.size(size).clip(CircleShape),
+            )
+        } else if (isPremium) {
             // С Премиумом вместо звезды можно поставить свой эмодзи-статус.
             if (!emojiStatus.isNullOrBlank()) Text(emojiStatus, fontSize = (size.value * 0.9f).sp) else PremiumStar(size)
         }
@@ -190,10 +197,10 @@ fun BadgeChip(badge: Badge, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun NameWithBadges(name: String, badges: List<Badge>, isAdmin: Boolean, style: TextStyle, modifier: Modifier = Modifier, color: Color = Color.Unspecified, isPremium: Boolean = false, emojiStatus: String? = null, verified: Boolean = false) {
+fun NameWithBadges(name: String, badges: List<Badge>, isAdmin: Boolean, style: TextStyle, modifier: Modifier = Modifier, color: Color = Color.Unspecified, isPremium: Boolean = false, emojiStatus: String? = null, verified: Boolean = false, emojiStatusStickerFileId: String? = null) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         Text(name, style = style, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-        BadgeIcons(badges, isAdmin, size = (style.fontSize.value + 2).dp, isPremium = isPremium, emojiStatus = emojiStatus, verified = verified)
+        BadgeIcons(badges, isAdmin, size = (style.fontSize.value + 2).dp, isPremium = isPremium, emojiStatus = emojiStatus, verified = verified, emojiStatusStickerFileId = emojiStatusStickerFileId)
     }
 }
 
