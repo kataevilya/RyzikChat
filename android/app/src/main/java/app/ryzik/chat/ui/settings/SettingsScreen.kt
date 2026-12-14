@@ -315,7 +315,7 @@ fun SettingsScreen(
                         runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://ryzik3489-ryzikchat.hf.space")).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
                     }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(42.dp).clip(CircleShape).background(SettingsColors.Blue), contentAlignment = Alignment.Center) {
-                            Icon(Icons.Rounded.Dns, null, tint = SettingsColors.Blue)
+                            Icon(Icons.Rounded.Dns, null, tint = Color.White)
                         }
                         Spacer(Modifier.width(14.dp))
                         Column(Modifier.weight(1f)) {
