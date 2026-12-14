@@ -304,6 +304,27 @@ fun SettingsScreen(
                     }
                 }
             }
+            item(key = "ryzikSell") {
+                Surface(
+                    shape = RoundedCornerShape(24.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                ) {
+                    val context = androidx.compose.ui.platform.LocalContext.current
+                    Row(Modifier.clickable {
+                        runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://ryzik3489-ryzikchat.hf.space")).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                    }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(42.dp).clip(CircleShape).background(SettingsColors.Blue), contentAlignment = Alignment.Center) {
+                            Icon(Icons.Rounded.Dns, null, tint = SettingsColors.Blue)
+                        }
+                        Spacer(Modifier.width(14.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text("RyzikSell", style = MaterialTheme.typography.titleMedium)
+                            Text("Площадка продажи никнеймов", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
             item(key = "grid") {
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     tiles.chunked(2).forEach { pair ->

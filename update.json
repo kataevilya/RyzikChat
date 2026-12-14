@@ -1,7 +1,7 @@
 {
-  "versionCode": 72,
-  "versionName": "0.8.52",
-  "notes": "Лента: опросы, голосование, комментарии; desktop Flint-стиль",
+  "versionCode": 73,
+  "versionName": "0.8.60",
+  "notes": "Версия 0.8.60: комментарии в ленте, календарь newyear",
   "serverUrl": "https://ryzik3489-ryzikchat.hf.space",
   "desktop": {
     "exe": "https://github.com/kataevilya/RyzikChat/releases/download/ryzikchat-latest/RyzikChat-Setup.exe",
