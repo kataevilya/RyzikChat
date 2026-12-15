@@ -9,7 +9,6 @@
 <meta property="og:description" content="Мессенджер со сквозным шифрованием. Скачайте последнюю версию для Android.">
 <meta name="theme-color" content="#000000">
 <link rel="icon" href="/winter-icon.svg" type="image/svg+xml">
-<link rel="icon" href="/winter-icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -118,6 +117,17 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;back
     <span>Сквозное шифрование</span><i>✦</i><span>Группы и каналы</span><i>✦</i><span>Звонки</span><i>✦</i><span>Боты на Python</span><i>✦</i><span>Стикеры</span><i>✦</i><span>Подарки FLUX</span><i>✦</i><span>Двухэтапная защита</span><i>✦</i>
   </div></div>
 
+  <section class="ny reveal" id="ny">
+    <div class="ny-boxes">
+      <div class="ny-box"><div class="n" id="nyD">—</div><div class="l">дней</div></div>
+      <div class="ny-box"><div class="n" id="nyH">—</div><div class="l">часов</div></div>
+      <div class="ny-box"><div class="n" id="nyM">—</div><div class="l">минут</div></div>
+      <div class="ny-box"><div class="n" id="nyS">—</div><div class="l">секунд</div></div>
+    </div>
+    <h3>До Нового года</h3>
+    <p class="ny-sub">Календарь уже в приложении: главный экран показывает обратный отсчёт.</p>
+  </section>
+
   <h2 class="h2">Всё, что нужно.<br><span style="color:#555">Ничего лишнего.</span></h2>
   <div class="features">
     <div class="f"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div><h3>Сквозное шифрование</h3><p>Ключи хранятся только на ваших устройствах. Сервер передаёт сообщения, но не может их прочитать.</p></div>
@@ -165,6 +175,19 @@ function countUp(id, to) {
   const el = document.getElementById(id), t0 = performance.now(), d = 1400;
   (function step(t) { const p = Math.min(1, (t - t0) / d), e = 1 - Math.pow(1 - p, 3); el.textContent = fmt(Math.round(to * e)); if (p < 1) requestAnimationFrame(step); })(t0);
 }
+// Календарь до Нового года
+(function () {
+  function target() { const n = new Date(); return new Date(n.getFullYear() + 1, 0, 1, 0, 0, 0, 0); }
+  function upd() {
+    const d = Math.max(0, target().getTime() - Date.now());
+    document.getElementById('nyD').textContent = Math.floor(d / 86400000);
+    document.getElementById('nyH').textContent = Math.floor((d % 86400000) / 3600000);
+    document.getElementById('nyM').textContent = Math.floor((d % 3600000) / 60000);
+    document.getElementById('nyS').textContent = Math.floor((d % 60000) / 1000);
+  }
+  upd();
+  setInterval(upd, 1000);
+})();
 // Снег на фоне
 (() => {
   const box = document.getElementById('snow');

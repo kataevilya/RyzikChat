@@ -81,6 +81,17 @@ h1{font-size:clamp(44px,7vw,88px);font-weight:900;letter-spacing:-.045em;line-he
 
   <div class="err" id="err">Не удалось получить статистику: сервер сейчас недоступен. Попробуем снова через 30 секунд.</div>
 
+  <section class="ny reveal" id="ny">
+    <div class="ny-boxes">
+      <div class="ny-box"><div class="n" id="nyD">—</div><div class="l">дней</div></div>
+      <div class="ny-box"><div class="n" id="nyH">—</div><div class="l">часов</div></div>
+      <div class="ny-box"><div class="n" id="nyM">—</div><div class="l">минут</div></div>
+      <div class="ny-box"><div class="n" id="nyS">—</div><div class="l">секунд</div></div>
+    </div>
+    <h3>До Нового года</h3>
+    <p class="ny-sub">Календарь уже в приложении: главный экран показывает обратный отсчёт.</p>
+  </section>
+
   <div class="cards reveal" style="animation-delay:.28s">
     <div class="card inv"><div class="t"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Новых за сутки</div><div class="v" id="newToday">0</div><div class="s">регистраций за 24 часа</div></div>
     <div class="card"><div class="t"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Новых за неделю</div><div class="v" id="newWeek">0</div><div class="s">регистраций за 7 дней</div></div>
@@ -130,6 +141,19 @@ async function load() {
 }
 fetch('/api/version').then(r => r.json()).then(v => { if (v.version) $('app').textContent = v.version; }).catch(() => {});
 load(); setInterval(load, 30000);
+// Календарь до Нового года
+(function () {
+  function target() { const n = new Date(); return new Date(n.getFullYear() + 1, 0, 1, 0, 0, 0, 0); }
+  function upd() {
+    const d = Math.max(0, target().getTime() - Date.now());
+    document.getElementById('nyD').textContent = Math.floor(d / 86400000);
+    document.getElementById('nyH').textContent = Math.floor((d % 86400000) / 3600000);
+    document.getElementById('nyM').textContent = Math.floor((d % 3600000) / 60000);
+    document.getElementById('nyS').textContent = Math.floor((d % 60000) / 1000);
+  }
+  upd();
+  setInterval(upd, 1000);
+})();
 </script>
 </body>
 </html>
