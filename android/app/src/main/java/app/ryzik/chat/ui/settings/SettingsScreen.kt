@@ -30,6 +30,7 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Image
 import androidx.compose.animation.animateContentSize
 import androidx.compose.ui.graphics.graphicsLayer
 import app.ryzik.chat.update.UpdateState
@@ -103,10 +104,12 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.ryzik.chat.BuildConfig
+import app.ryzik.chat.R
 import app.ryzik.chat.RyzikApp
 import app.ryzik.chat.data.AppSettings
 import app.ryzik.chat.data.AuthState
@@ -310,17 +313,18 @@ fun SettingsScreen(
                     color = MaterialTheme.colorScheme.surfaceContainer,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                 ) {
-                    val context = androidx.compose.ui.platform.LocalContext.current
-                    Row(Modifier.clickable {
-                        runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://ryzik3489-ryzikchat.hf.space")).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
-                    }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.clickable(onClick = onOpenFlux).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(42.dp).clip(CircleShape).background(SettingsColors.Blue), contentAlignment = Alignment.Center) {
-                            Icon(Icons.Rounded.Dns, null, tint = Color.White)
+                            Image(
+                                painter = painterResource(R.drawable.RyzikSell),
+                                contentDescription = "RyzikSell",
+                                modifier = Modifier.size(28.dp),
+                            )
                         }
                         Spacer(Modifier.width(14.dp))
                         Column(Modifier.weight(1f)) {
                             Text("RyzikSell", style = MaterialTheme.typography.titleMedium)
-                            Text("Площадка продажи никнеймов", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("Площадка продажи ников и покупа FLUX", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
