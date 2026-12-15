@@ -156,7 +156,10 @@ private fun UsernamesContent(contentPadding: Modifier = Modifier) {
         delay(300)
         runCatching { repo.usernameMarket(marketQuery.trim()).filter { it.resolvedSellerId != me.id } }
             .onSuccess { market = it }
-            .onFailure { marketError = it.userMessage() }
+            .onFailure { e ->
+                val msg = e.userMessage()
+                marketError = if (msg.contains("404") || msg.contains("Not Found", true)) "Маркет никнеймов появится после обновления сервера" else msg
+            }
         marketLoading = false
     }
 
