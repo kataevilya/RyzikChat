@@ -104,9 +104,13 @@ jobs:
           g = open('app/build.gradle.kts', encoding='utf-8').read()
           code = int(re.search(r'versionCode\s*=\s*(\d+)', g).group(1))
           name = re.search(r'versionName\s*=\s*"([^"]+)"', g).group(1)
-          notes = (os.environ.get('NOTES') or '').strip()
-          # Служебные строки коммита пользователю не показываем.
-          notes = '\n'.join(l for l in notes.splitlines() if not re.match(r'(Co-Authored-By|Claude-Session|Signed-off-by):', l)).strip()
+          # Заметки берём из репозиторийного update.json (он редактируется вручную).
+          try:
+              notes = json.load(open('../update.json', encoding='utf-8')).get('notes', '').strip()
+          except Exception:
+              notes = ''
+          if not notes:
+              notes = (os.environ.get('NOTES') or '').strip()
           json.dump({
               'versionCode': code, 'versionName': name, 'notes': notes[:2000],
               'apk': 'https://github.com/' + os.environ['REPO'] + '/releases/download/ryzikchat-latest/RyzikChat.apk',
@@ -117,7 +121,12 @@ jobs:
         working-directory: .
         run: |
           git archive --format=tar.gz --prefix=ryzikchat-server/ -o android/ryzikchat-server.tar.gz HEAD:server
-          node -e "const p=require('./server/package.json');require('fs').writeFileSync('android/server.json',JSON.stringify({version:p.version,commit:process.env.GITHUB_SHA}))"
+          python3 - <<'PY'
+          import json, os, re
+          g = open('android/app/build.gradle.kts', encoding='utf-8').read()
+          version = re.search(r'versionName\s*=\s*"([^"]+)"', g).group(1)
+          json.dump({'version': version, 'commit': os.environ['GITHUB_SHA']}, open('android/server.json', 'w', encoding='utf-8'), ensure_ascii=False)
+          PY
           cat android/server.json
       - uses: actions/upload-artifact@v4
         with:
@@ -128,17 +137,34 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: android/RyzikChat.apk
+      - name: Метаданные релиза
+        id: release_meta
+        run: |
+          python3 - <<'PY'
+          import json, os, re
+          g = open('app/build.gradle.kts', encoding='utf-8').read()
+          version = re.search(r'versionName\s*=\s*"([^"]+)"', g).group(1)
+          code = re.search(r'versionCode\s*=\s*(\d+)', g).group(1)
+          try:
+              notes = json.load(open('update.json', encoding='utf-8')).get('notes', '').strip()
+          except Exception:
+              notes = ''
+          body = f'## RyzikChat {version}\n\n**Версия {version}** (versionCode {code}).\n\n{notes}\n'
+          open('release_body.md', 'w', encoding='utf-8').write(body)
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
+              f.write(f'name=RyzikChat {version}\n')
+          PY
       - name: Свежая сборка ветки ryzikchat
         if: github.ref == 'refs/heads/ryzikchat' || github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ryzikchat-latest
-          name: RyzikChat (свежая сборка)
+          name: ${{ steps.release_meta.outputs.name }}
+          body_path: android/release_body.md
           prerelease: true
           make_latest: false
           overwrite_files: true
           target_commitish: ${{ github.sha }}
-          body: "APK RyzikChat из ветки ${{ github.ref_name }}, коммит ${{ github.sha }}."
           files: |
             android/RyzikChat.apk
             android/update.json
