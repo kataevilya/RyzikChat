@@ -54,6 +54,7 @@ import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.Contacts
 import androidx.compose.material.icons.rounded.Newspaper
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Storefront
 import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.Contacts
 import androidx.compose.material.icons.outlined.Newspaper
@@ -84,6 +85,7 @@ enum class HomeTab(val title: String, val icon: ImageVector, val iconOff: ImageV
     Contacts("Контакты", Icons.Rounded.Contacts, Icons.Outlined.Contacts),
     Profile("Профиль", Icons.Rounded.AccountCircle, Icons.Outlined.AccountCircle),
     Settings("Настройки", Icons.Rounded.Settings, Icons.Outlined.Settings),
+    RyzikSell("RyzikSell", Icons.Rounded.Storefront, Icons.Rounded.Storefront),
 }
 
 /** Главный экран: вкладки и плавающая нижняя панель. */
@@ -109,7 +111,7 @@ fun HomeScreen(tab: HomeTab, onTab: (HomeTab) -> Unit, content: @Composable (Hom
         Box(Modifier.fillMaxSize().then(if (glassEnabled) Modifier.layerBackdrop(backdrop) else Modifier)) {
             Column(Modifier.fillMaxSize()) {
                 NewYearCountdownCard(
-                    Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 4.dp)
+                    Modifier.padding(start = 16.dp, top = 24.dp, end = 16.dp, bottom = 8.dp)
                 )
                 Box(Modifier.weight(1f)) {
                     AnimatedContent(tab, label = "tab", transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(120)) }) { t -> content(t) }
@@ -135,7 +137,8 @@ fun HomeScreen(tab: HomeTab, onTab: (HomeTab) -> Unit, content: @Composable (Hom
                 color = if (glassEnabled) androidx.compose.ui.graphics.Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh,
                 shadowElevation = if (glassEnabled) 0.dp else 8.dp,
             ) {
-                Row(Modifier.padding(6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                // шесть вкладок: уплотняем отступы, чтобы панель влезала на узкие экраны
+                Row(Modifier.padding(4.dp), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
                     HomeTab.entries.forEach { t -> TabItem(t, t == tab, if (t == HomeTab.Chats) unread else 0, glassEnabled) { onTab(t) } }
                 }
             }
@@ -155,7 +158,7 @@ private fun TabItem(tab: HomeTab, selected: Boolean, badge: Int, glass: Boolean,
             .background(if (glass) bg.copy(alpha = if (selected) 0.35f else 0f) else bg)
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
             .height(48.dp)
-            .padding(horizontal = 14.dp),
+            .padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         BadgedBox(badge = { if (badge > 0) Badge { Text(if (badge > 99) "99+" else badge.toString()) } }) {

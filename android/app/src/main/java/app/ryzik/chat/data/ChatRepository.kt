@@ -9,6 +9,7 @@ import android.provider.OpenableColumns
 import app.ryzik.chat.crypto.E2E
 import app.ryzik.chat.dev.DevLog
 import app.ryzik.chat.crypto.KeyVault
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -111,6 +112,26 @@ class ChatRepository(private val context: Context, val prefs: Prefs) {
     private val _chatsLoading = MutableStateFlow(false)
     val chatsLoading: StateFlow<Boolean> = _chatsLoading.asStateFlow()
 
+    /**
+     * Последняя ошибка загрузки данных (профиль, чаты, лента, контакты). null — всё загрузилось.
+     * Раньше ошибки молча гасли в catch и приложение выглядело как «пустое».
+     */
+    private val _loadError = MutableStateFlow<String?>(null)
+    val loadError: StateFlow<String?> = _loadError.asStateFlow()
+
+    /** Понятный текст ошибки загрузки (без утечки токена). */
+    private fun loadErrorText(e: Throwable): String = when (e) {
+        is ApiException -> e.message?.takeIf { it.isNotBlank() } ?: "Ошибка сервера (${e.status})"
+        is IOException -> "Нет связи с сервером ${api.baseUrl}. Повторите попытку"
+        else -> e.message?.takeIf { it.isNotBlank() } ?: e.javaClass.simpleName
+    }
+
+    private fun reportLoadError(tag: String, e: Throwable) {
+        val text = loadErrorText(e)
+        _loadError.value = text
+        DevLog.log(tag, text)
+    }
+
     /** Сезон, включённый администратором для всех. По умолчанию — зима. */
     private val _season = MutableStateFlow(SeasonInfo())
     val season: StateFlow<SeasonInfo> = _season.asStateFlow()
@@ -192,15 +213,59 @@ class ChatRepository(private val context: Context, val prefs: Prefs) {
             dropCurrentAndContinue()
             return
         }
-        val me = runCatching { api.me() }.getOrElse { e ->
-            if (e is ApiException && e.status == 401) {
+        // Профиль — не «необязательная догрузка»: без него нельзя подставлять фиктивного
+        // пользователя, иначе приложение показывает пустые чаты/контакты/FLUX вместо ошибки.
+        val me = try {
+            fetchMe()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: ApiException) {
+            if (e.status == 401) {
                 dropCurrentAndContinue()
-                return
+            } else {
+                reportLoadError("вход", e)
+                _auth.value = AuthState.LoggedOut
             }
-            // Нет сети: пускаем в приложение с минимальными данными, всё догрузится позже.
-            User(id = s.userId ?: "", username = s.username ?: "", displayName = s.username ?: "")
+            return
+        } catch (e: Exception) {
+            reportLoadError("вход", e)
+            _auth.value = AuthState.LoggedOut
+            return
         }
+        _loadError.value = null
         onLoggedIn(me)
+    }
+
+    /** Профиль при старте: несколько коротких повторов на transient-сбои (hf.space просыпается). */
+    private suspend fun fetchMe(): User {
+        var last: Exception? = null
+        repeat(3) { attempt ->
+            try {
+                return api.me()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                last = e
+                if (e is ApiException && e.status == 401 || !isTransientSendError(e) || attempt == 2) throw e
+                delay(1000L * (attempt + 1))
+            }
+        }
+        throw last ?: IOException("Не удалось загрузить профиль")
+    }
+
+    /** Повторить загрузку после ошибки: удобно вызывать из UI кнопкой «Повторить». */
+    fun retryLoad() {
+        scope.launch {
+            if (auth.value !is AuthState.LoggedIn) {
+                restore()
+                return@launch
+            }
+            refreshChats()
+            runCatching { refreshContacts() }.onFailure { reportLoadError("контакты", it) }
+            runCatching { refreshStickers() }.onFailure { reportLoadError("стикеры", it) }
+            runCatching { refreshMe() }.onFailure { reportLoadError("профиль", it) }
+            loadSeason()
+        }
     }
 
     /** Текущий аккаунт больше не работает: убираем его и открываем следующий, если он есть. */
@@ -219,9 +284,10 @@ class ChatRepository(private val context: Context, val prefs: Prefs) {
 
     private fun deviceName() = "${Build.MANUFACTURER} ${Build.MODEL}".trim()
 
-    suspend fun setServer(@Suppress("UNUSED_PARAMETER") url: String) {
-        // Сервер один на всех и встроен в приложение.
-        val clean = app.ryzik.chat.BuildConfig.DEFAULT_SERVER.trimEnd('/')
+    suspend fun setServer(url: String) {
+        // Адрес по умолчанию встроен в приложение, но переданное значение больше не игнорируем.
+        val clean = url.trim().takeIf { it.isNotBlank() }?.trimEnd('/')
+            ?: app.ryzik.chat.BuildConfig.DEFAULT_SERVER.trimEnd('/')
         prefs.setServer(clean)
         api.baseUrl = clean
     }
@@ -312,8 +378,8 @@ class ChatRepository(private val context: Context, val prefs: Prefs) {
         _auth.value = AuthState.LoggedIn(me)
         scope.launch { refreshChats() }
         scope.launch { loadSeason() }
-        scope.launch { runCatching { refreshContacts() } }
-        scope.launch { runCatching { refreshStickers() } }
+        scope.launch { runCatching { refreshContacts() }.onFailure { reportLoadError("контакты", it) } }
+        scope.launch { runCatching { refreshStickers() }.onFailure { reportLoadError("стикеры", it) } }
         connectSocket()
     }
 
@@ -721,7 +787,11 @@ class ChatRepository(private val context: Context, val prefs: Prefs) {
             page.posts.map { it.authorId }.distinct().forEach { id ->
                 if (_users.value[id] == null) scope.launch { runCatching { loadUser(id) } }
             }
-        } catch (_: Exception) {
+            _loadError.value = null
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            reportLoadError("лента", e)
         } finally {
             _feedLoading.value = false
         }
@@ -924,7 +994,12 @@ class ChatRepository(private val context: Context, val prefs: Prefs) {
                 val previews = _chats.value.filter { (it.type == "channel" || it.type == "group") && it.myRole == null && list.none { n -> n.id == it.id } }
                 _chats.value = sortChats(list + previews)
             }
-        } catch (_: Exception) {
+            _loadError.value = null
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // Раньше ошибка молча гасла — список чатов оставался пустым без объяснения.
+            reportLoadError("чаты", e)
         } finally {
             _chatsLoading.value = false
         }
@@ -1229,7 +1304,7 @@ class ChatRepository(private val context: Context, val prefs: Prefs) {
 
     private fun isTransientSendError(e: Throwable): Boolean = when (e) {
         // ApiException — тоже IOException, поэтому проверяем её первой: 400/403 повторять бессмысленно.
-        is ApiException -> e.status in 502..504 || e.code == "http_502" || e.code == "http_503" || e.code == "http_504"
+        is ApiException -> e.status in 502..504 || e.code in setOf("http_502", "http_503", "http_504", "html_response")
         is IOException -> true
         else -> false
     }

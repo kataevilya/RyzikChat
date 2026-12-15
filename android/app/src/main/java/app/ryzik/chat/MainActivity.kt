@@ -1,6 +1,7 @@
 package app.ryzik.chat
 
 import app.ryzik.chat.ui.flux.FluxScreen
+import app.ryzik.chat.ui.flux.RyzikSellScreen
 import app.ryzik.chat.ui.flux.ConfettiOverlay
 import app.ryzik.chat.ui.feed.FeedScreen
 import app.ryzik.chat.dev.DevFlags
@@ -294,7 +295,9 @@ private fun MainNav(pendingChat: String?, onPendingHandled: () -> Unit) {
                         onOpenSaved = { repo.savedChat()?.let { nav.go("chat/${it.id}") } },
                         onOpenProfile = { tab = HomeTab.Profile },
                         onOpenFlux = { nav.go("flux") },
+                        onOpenRyzikSell = { tab = HomeTab.RyzikSell },
                     )
+                    HomeTab.RyzikSell -> RyzikSellScreen()
                 }
             }
         }
@@ -381,6 +384,8 @@ private fun MainNav(pendingChat: String?, onPendingHandled: () -> Unit) {
                 onOpenProfileLook = { nav.go("profilelook") },
                 onOpenSaved = { repo.savedChat()?.let { nav.go("chat/${it.id}") } },
                 onOpenFlux = { nav.go("flux") },
+                // из отдельного экрана настроек возвращаемся на главную и переключаем вкладку
+                onOpenRyzikSell = { tab = HomeTab.RyzikSell; nav.go("chats") },
             )
         }
         composable("flux") { FluxScreen(onBack = { nav.popBackStack() }, onOpenPremium = { nav.go("premium") }) }

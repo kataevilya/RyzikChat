@@ -51,7 +51,6 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import androidx.compose.ui.unit.sp
 import app.ryzik.chat.data.Badge
-import coil.compose.AsyncImage
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -97,7 +96,9 @@ fun Avatar(
                     fontSize = (size.value * 0.38f).sp,
                 )
             }
-            if (url != null && !saved && !service) {
+            // Градиент с инициалами выше — уже готовый fallback: если картинка не загрузилась
+            // (пустой URL, сеть, таймаут), AsyncImage просто ничего не рисует и остаётся этот слой.
+            if (!url.isNullOrBlank() && !saved && !service) {
                 AsyncImage(model = url, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(size).clip(shape))
             }
         }

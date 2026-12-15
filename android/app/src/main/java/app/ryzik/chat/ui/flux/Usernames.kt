@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -97,6 +98,35 @@ fun UsernamesCard(modifier: Modifier = Modifier) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun UsernamesSheet(onDismiss: () -> Unit) {
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        UsernamesContent(Modifier.padding(bottom = 24.dp).navigationBarsPadding())
+    }
+}
+
+/** Отдельная вкладка RyzikSell: площадка ников — свои ники и покупка нового за FLUX. */
+@Composable
+fun RyzikSellScreen(modifier: Modifier = Modifier) {
+    val auth by RyzikApp.instance.repo.auth.collectAsState()
+    val me = (auth as? AuthState.LoggedIn)?.me ?: return
+    Column(modifier.fillMaxSize()) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                "RyzikSell · Юзернеймы",
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.weight(1f),
+            )
+            FluxAmount(me.flux)
+        }
+        UsernamesContent(Modifier.padding(bottom = 24.dp).navigationBarsPadding())
+    }
+}
+
+/** Общее содержимое площадки: список ников, покупка за FLUX, цены и диалоги. */
+@Composable
+private fun UsernamesContent(contentPadding: Modifier = Modifier) {
     val repo = RyzikApp.instance.repo
     val scope = rememberCoroutineScope()
     val auth by repo.auth.collectAsState()
@@ -120,8 +150,7 @@ fun UsernamesSheet(onDismiss: () -> Unit) {
         checking = false
     }
 
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp).navigationBarsPadding()) {
+    Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).then(contentPadding)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Юзернеймы", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
                 FluxAmount(me.flux)
@@ -180,7 +209,6 @@ fun UsernamesSheet(onDismiss: () -> Unit) {
                     FluxAmount(price, iconSize = 16.dp, bold = false)
                 }
             }
-        }
     }
 
     buying?.let { c ->

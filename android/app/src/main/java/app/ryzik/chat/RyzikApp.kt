@@ -13,6 +13,8 @@ import app.ryzik.chat.notify.AccountWatcher
 import app.ryzik.chat.notify.ConnectionService
 import app.ryzik.chat.notify.Notifier
 import app.ryzik.chat.ui.emoji.IosEmoji
+import coil.Coil
+import coil.ImageLoader
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -22,7 +24,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import okhttp3.OkHttpClient
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.TimeUnit
 
 class RyzikApp : Application() {
     lateinit var prefs: Prefs
@@ -42,6 +46,26 @@ class RyzikApp : Application() {
     override fun onCreate() {
         super.onCreate()
         instance = this
+
+        // Единый ImageLoader для всех AsyncImage (аватары, стикеры, вложения, обложки).
+        // Без него Coil использует дефолтный OkHttp с 10-секундными таймаутами: HF Space
+        // может «просыпаться» дольше, и загрузка молча обрывается — картинки остаются пустыми.
+        Coil.setImageLoader(
+            ImageLoader.Builder(this)
+                .okHttpClient(
+                    OkHttpClient.Builder()
+                        .connectTimeout(20, TimeUnit.SECONDS)
+                        .readTimeout(60, TimeUnit.SECONDS)
+                        .writeTimeout(30, TimeUnit.SECONDS)
+                        .retryOnConnectionFailure(true)
+                        .build()
+                )
+                // Не доверяем ConnectivityManager: на некоторых сетях он ошибочно
+                // сообщает «офлайн», из-за чего Coil вообще не делает запрос (тихий 504).
+                .networkObserverEnabled(false)
+                .build()
+        )
+
         DeviceId.value = runCatching {
             android.provider.Settings.Secure.getString(contentResolver, android.provider.Settings.Secure.ANDROID_ID)
         }.getOrNull().orEmpty()

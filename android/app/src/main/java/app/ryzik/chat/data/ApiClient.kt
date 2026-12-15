@@ -1,8 +1,10 @@
 package app.ryzik.chat.data
 
+import app.ryzik.chat.dev.DevLog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -29,10 +31,27 @@ class ApiException(val status: Int, val code: String, message: String) : IOExcep
 private fun isTemporary(r: okhttp3.Response): Boolean =
     r.code in 502..504 || r.header("ngrok-error-code") != null && r.code >= 400
 
+/**
+ * Сетевой сбой, который имеет смысл повторить. ApiException (наш HTTP-ответ) сюда не попадает:
+ * 400/401/403 повторять бессмысленно, и модуль сервера может отличаться на 1–2 версии.
+ */
+private fun isRetryableNetwork(e: IOException): Boolean = when (e) {
+    is java.net.SocketTimeoutException,
+    is java.net.ConnectException,
+    is java.io.EOFException,
+    is javax.net.ssl.SSLException -> true
+    else -> e.message?.let { m ->
+        m.contains("connection reset", true) || m.contains("broken pipe", true) || m.contains("failed to connect", true)
+    } ?: false
+}
+
 val AppJson = Json {
     ignoreUnknownKeys = true
     explicitNulls = false
     encodeDefaults = true
+    // Сервер на hf.space может отставать на версию: null/неnexpected тип в поле с default
+    // не должен ронять разбор всего списка (чаты, сообщения, контакты, FLUX и т.д.).
+    coerceInputValues = true
 }
 
 /** Постоянный ID устройства (ANDROID_ID): по нему админ может заблокировать устройство. */
@@ -54,6 +73,8 @@ class ApiClient(
             chain.proceed(b.build())
         }
         // Сервер перезапускается (обновление) или ngrok на миг потерял связь: повторяем чтение ещё пару раз.
+        // Ранее здесь глотался ЛЮБОЙ IOException (включая SSL/неверный адрес) и спали даже после
+        // последней попытки — теперь повторяем только сетевые сбои, которые реально проходят сами.
         .addInterceptor { chain ->
             val req = chain.request()
             if (req.method != "GET" || req.header("Upgrade") != null) return@addInterceptor chain.proceed(req)
@@ -63,9 +84,10 @@ class ApiClient(
                     if (!isTemporary(response)) return@addInterceptor response
                     response.close()
                 } catch (e: IOException) {
-                    if (chain.call().isCanceled()) throw e
+                    if (chain.call().isCanceled() || !isRetryableNetwork(e)) throw e
                 }
-                Thread.sleep(1000L * (attempt + 1))
+                // После последней попытки сразу отдаём результат/ошибку, не спим впустую.
+                if (attempt == 0) Thread.sleep(1000L)
             }
             chain.proceed(req)
         }
@@ -97,6 +119,16 @@ class ApiClient(
                 }
                 throw ApiException(it.code, err?.error ?: "http_${it.code}", err?.message?.ifBlank { null } ?: fallback)
             }
+            // hf.space на «пробуждении» отдаёт HTML-заглушку с кодом 200. Без этой проверки
+            // SerializationException тонет в catch репозитория и выглядит как пустой список.
+            val ct = it.header("Content-Type")?.substringBefore(';')?.trim()?.lowercase().orEmpty()
+            val trimmed = body.trimStart()
+            val isHtml = ct == "text/html" || ct.endsWith("/html") ||
+                trimmed.startsWith("<!doctype", true) || trimmed.startsWith("<html", true)
+            if (isHtml) {
+                DevLog.log("api", "${req.method} ${req.url}: вместо JSON получен HTML (${it.code})")
+                throw ApiException(it.code, "html_response", "Сервер ещё просыпается (hf.space). Повторите попытку через минуту")
+            }
             body
         }
     }
@@ -104,7 +136,13 @@ class ApiClient(
     private suspend fun <T> call(method: String, path: String, body: JsonElement?, ser: KSerializer<T>): T {
         val rb = body?.toString()?.toRequestBody(jsonType) ?: if (method == "GET" || method == "DELETE") null else "{}".toRequestBody(jsonType)
         val text = execute(request(path).method(method, rb).build())
-        return AppJson.decodeFromString(ser, text)
+        return try {
+            AppJson.decodeFromString(ser, text)
+        } catch (e: SerializationException) {
+            // Логируем причину: иначе расхождение полей модели с сервером выглядит как «пусто».
+            DevLog.log("api", "$method $path: не удалось разобрать JSON (${e.message}). Тело: ${text.take(300)}")
+            throw e
+        }
     }
 
     private suspend fun callUnit(method: String, path: String, body: JsonElement? = null) {

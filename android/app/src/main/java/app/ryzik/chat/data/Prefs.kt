@@ -240,7 +240,9 @@ class Prefs(private val context: Context) {
 
     val session: Flow<StoredSession> = context.store.data.map { p ->
         StoredSession(
-            serverUrl = BuildConfig.DEFAULT_SERVER,
+            // Раньше адрес всегда подменялся DEFAULT_SERVER, поэтому сохранённый K.server
+            // (в том числе после activate()) never не учитывался при восстановлении сессии.
+            serverUrl = p[K.server]?.takeIf { it.isNotBlank() }?.trimEnd('/') ?: BuildConfig.DEFAULT_SERVER,
             token = p[K.token],
             userId = p[K.userId],
             username = p[K.username],

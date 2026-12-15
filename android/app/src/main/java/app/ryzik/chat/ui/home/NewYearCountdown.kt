@@ -47,7 +47,10 @@ fun NewYearCountdownCard(modifier: Modifier = Modifier) {
     val minutes = (total % 3600000L) / 60000L
     val seconds = (total % 60000L) / 1000L
     Column(
-        modifier = modifier.clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.surfaceContainer),
+        modifier = modifier
+            .clip(RoundedCornerShape(24.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .padding(vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {

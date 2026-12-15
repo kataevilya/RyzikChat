@@ -157,6 +157,7 @@ fun SettingsScreen(
     onOpenProfileLook: () -> Unit = {},
     onOpenProfile: () -> Unit = {},
     onOpenFlux: () -> Unit = {},
+    onOpenRyzikSell: () -> Unit = {},
 ) {
     val repo = RyzikApp.instance.repo
     val auth by repo.auth.collectAsState()
@@ -313,8 +314,8 @@ fun SettingsScreen(
                     color = MaterialTheme.colorScheme.surfaceContainer,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                 ) {
-                    Row(Modifier.clickable(onClick = onOpenFlux).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(42.dp).clip(CircleShape).background(SettingsColors.Blue), contentAlignment = Alignment.Center) {
+                    Row(Modifier.clickable(onClick = onOpenRyzikSell).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(42.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHigh), contentAlignment = Alignment.Center) {
                             Image(
                                 painter = painterResource(R.drawable.ryzik_sell),
                                 contentDescription = "RyzikSell",
@@ -324,7 +325,7 @@ fun SettingsScreen(
                         Spacer(Modifier.width(14.dp))
                         Column(Modifier.weight(1f)) {
                             Text("RyzikSell", style = MaterialTheme.typography.titleMedium)
-                            Text("Площадка продажи ников и покупа FLUX", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("Площадка продажи и покупки ников за FLUX", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
