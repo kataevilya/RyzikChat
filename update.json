@@ -1,7 +1,7 @@
 {
-  "versionCode": 82,
-  "versionName": "0.8.69",
-  "notes": "Версия 0.8.69: исправления подключения ПК-версии и стабильности",
+  "versionCode": 83,
+  "versionName": "0.8.70",
+  "notes": "Версия 0.8.70: календарь подарков сворачивается стрелкой с анимацией",
   "serverUrl": "https://ryzik3489-ryzikchat.hf.space",
   "desktop": {
     "exe": "https://github.com/kataevilya/RyzikChat/releases/download/ryzikchat-latest/RyzikChat-Setup.exe",

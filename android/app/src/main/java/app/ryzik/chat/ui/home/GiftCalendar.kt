@@ -1,6 +1,13 @@
 package app.ryzik.chat.ui.home
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,13 +22,21 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ChevronLeft
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -54,6 +69,8 @@ private val GIFTS = listOf(
 @Composable
 fun GiftCalendarCard(modifier: Modifier = Modifier) {
     val today = remember { LocalDate.now(ZoneId.systemDefault()) }
+    var expanded by rememberSaveable { mutableStateOf(true) }
+    val arrowRotation by animateFloatAsState(targetValue = if (expanded) 180f else 0f, label = "giftArrow")
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(24.dp))
@@ -64,13 +81,34 @@ fun GiftCalendarCard(modifier: Modifier = Modifier) {
             )
             .padding(14.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            modifier = Modifier.fillMaxWidth().clickable { expanded = !expanded },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Text("🎄 Календарь подарков", style = MaterialTheme.typography.titleMedium, color = Color.White, fontWeight = FontWeight.Bold)
             Spacer(Modifier.weight(1f))
             Text("выдают админы", style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.8f))
+            Spacer(Modifier.width(8.dp))
+            Box(
+                modifier = Modifier.size(28.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.16f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    Icons.Rounded.ChevronLeft,
+                    contentDescription = if (expanded) "Свернуть" else "Развернуть",
+                    tint = Color.White,
+                    modifier = Modifier.size(20.dp).rotate(arrowRotation),
+                )
+            }
         }
-        Spacer(Modifier.height(10.dp))
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        AnimatedVisibility(
+            visible = expanded,
+            enter = expandVertically() + fadeIn(),
+            exit = shrinkVertically() + fadeOut(),
+        ) {
+            Column {
+                Spacer(Modifier.height(10.dp))
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(GIFTS) { g ->
                 val date = LocalDate.of(today.year, g.month, g.day)
                 val isToday = today == date
@@ -106,6 +144,8 @@ fun GiftCalendarCard(modifier: Modifier = Modifier) {
                         )
                     }
                 }
+            }
+        }
             }
         }
     }
