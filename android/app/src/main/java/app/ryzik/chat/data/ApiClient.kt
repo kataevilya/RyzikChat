@@ -10,6 +10,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -645,6 +646,20 @@ class ApiClient(
         }, DeviceBanResult.serializer())
     suspend fun deviceBans() = call("GET", "/api/admin/device-bans", null, ListSerializer(DeviceBan.serializer()))
     suspend fun removeDeviceBan(id: String) = call("DELETE", "/api/admin/device-bans/$id", null, JsonObject.serializer())
+
+    // ---------- адвент-календарь подарков ----------
+
+    suspend fun adminCalendarGifts(): List<CalendarGiftDay> {
+        val obj = call("GET", "/api/admin/calendar-gifts", null, JsonObject.serializer())
+        val arr = obj["items"]?.jsonArray ?: return emptyList()
+        return AppJson.decodeFromJsonElement(ListSerializer(CalendarGiftDay.serializer()), arr)
+    }
+
+    suspend fun grantCalendarGift(userId: String, day: Int) =
+        call("POST", "/api/admin/calendar-gifts/grant", buildJsonObject {
+            put("userId", userId)
+            put("day", day)
+        }, JsonObject.serializer())
 
     suspend fun setAdmin(userId: String, isAdmin: Boolean) =
         call("PUT", "/api/admin/users/$userId/admin", buildJsonObject { put("isAdmin", isAdmin) }, User.serializer())

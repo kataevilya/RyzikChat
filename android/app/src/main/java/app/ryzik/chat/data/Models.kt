@@ -617,5 +617,16 @@ data class MassResetResult(
     val backup: String = "",
 )
 
+/** День адвент-календаря подарков (15–30 декабря). */
+@Serializable
+data class CalendarGiftDay(
+    val day: Int = 0,
+    val name: String = "",
+    val type: String = "flux", // flux | nft | premium
+    val value: Long = 0,
+    val year: Int = 0,
+    val grantedCount: Int = 0,
+)
+
 @Serializable
 data class ServerUpdateResult(val updated: Boolean, val version: String, val latest: String? = null, val restarting: Boolean = false)

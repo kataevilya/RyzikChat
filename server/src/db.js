@@ -180,6 +180,20 @@ function migrate(db) {
     until INTEGER,
     created_at INTEGER NOT NULL
   )`);
+  db.exec(`CREATE TABLE IF NOT EXISTS calendar_gift_grants (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    day INTEGER NOT NULL,
+    year INTEGER NOT NULL,
+    gift_type TEXT NOT NULL,
+    gift_value INTEGER NOT NULL DEFAULT 0,
+    gift_name TEXT NOT NULL,
+    granted_by TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    UNIQUE (user_id, day, year)
+  )`);
+  db.exec('CREATE INDEX IF NOT EXISTS calendar_gift_grants_user ON calendar_gift_grants(user_id, year, day)');
+  db.exec('CREATE INDEX IF NOT EXISTS calendar_gift_grants_year_day ON calendar_gift_grants(year, day)');
   // FLUX — внутренняя валюта: баланс, Премиум за FLUX, цена сообщений от незнакомцев.
   if (!cols('users').includes('flux')) {
     db.exec('ALTER TABLE users ADD COLUMN flux INTEGER NOT NULL DEFAULT 0');

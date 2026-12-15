@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -34,6 +35,7 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -51,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.ryzik.chat.RyzikApp
 import app.ryzik.chat.data.Badge
+import app.ryzik.chat.data.CalendarGiftDay
 import app.ryzik.chat.data.User
 import app.ryzik.chat.data.userMessage
 import app.ryzik.chat.ui.components.Avatar
@@ -60,7 +63,7 @@ import app.ryzik.chat.ui.components.parseColor
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-private val AdminTabs = listOf("Бейджи", "Пользователи", "NFT", "Группы и каналы", "Журнал", "Сервер", "Сезон")
+private val AdminTabs = listOf("Бейджи", "Пользователи", "NFT", "Группы и каналы", "Журнал", "Сервер", "Сезон", "Календарь")
 
 private val BadgeColors = listOf("#FF8A3D", "#6750A4", "#00A3A3", "#2E6BE6", "#43A047", "#E91E63", "#FFB300", "#8D6E63")
 private val BadgeEmoji = listOf("⭐", "💎", "🔥", "🏆", "🛠️", "🎨", "🧪", "❤️", "🚀", "👑", "🦊", "🎮")
@@ -125,6 +128,7 @@ fun AdminScreen(onBack: () -> Unit, onOpenProfile: (String) -> Unit) {
             4 -> { ModerationLog(Modifier.padding(padding)); return@Scaffold }
             5 -> { ServerUpdates(Modifier.padding(padding)); return@Scaffold }
             6 -> { SeasonAdmin(padding); return@Scaffold }
+            7 -> { CalendarGiftsAdmin(Modifier.padding(padding)); return@Scaffold }
         }
         LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(bottom = 96.dp)) {
             item {
@@ -241,4 +245,159 @@ fun AdminScreen(onBack: () -> Unit, onOpenProfile: (String) -> Unit) {
             dismissButton = { TextButton(onClick = { toDelete = null }) { Text("Отмена") } },
         )
     }
+}
+
+
+private val DefaultCalendarGifts = listOf(
+    CalendarGiftDay(15, "50 Flux", "flux", 50),
+    CalendarGiftDay(16, "55 Flux", "flux", 55),
+    CalendarGiftDay(17, "100 Flux", "flux", 100),
+    CalendarGiftDay(18, "NFT Подарок", "nft", 0),
+    CalendarGiftDay(19, "500 Flux", "flux", 500),
+    CalendarGiftDay(20, "NFT Ёлка", "nft", 0),
+    CalendarGiftDay(21, "750 Flux", "flux", 750),
+    CalendarGiftDay(22, "NFT Новогодний колпак", "nft", 0),
+    CalendarGiftDay(23, "1000 Flux", "flux", 1000),
+    CalendarGiftDay(24, "NFT Снеговик", "nft", 0),
+    CalendarGiftDay(25, "1500 Flux", "flux", 1500),
+    CalendarGiftDay(26, "NFT Леденец", "nft", 0),
+    CalendarGiftDay(27, "2000 Flux", "flux", 2000),
+    CalendarGiftDay(28, "NFT Пингвин", "nft", 0),
+    CalendarGiftDay(29, "3000 Flux", "flux", 3000),
+    CalendarGiftDay(30, "Premium на 2 недели", "premium", 14),
+)
+
+@Composable
+private fun CalendarGiftsAdmin(modifier: Modifier) {
+    val api = RyzikApp.instance.repo.api
+    val scope = rememberCoroutineScope()
+    var items by remember { mutableStateOf(DefaultCalendarGifts) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var info by remember { mutableStateOf<String?>(null) }
+    var grantDay by remember { mutableStateOf<CalendarGiftDay?>(null) }
+
+    LaunchedEffect(Unit) {
+        runCatching { api.adminCalendarGifts() }
+            .onSuccess { remote ->
+                if (remote.isNotEmpty()) {
+                    val byDay = remote.associateBy { it.day }
+                    items = DefaultCalendarGifts.map { d -> byDay[d.day]?.copy(name = d.name) ?: d }
+                }
+            }
+            .onFailure { /* сервер может быть не обновлён */ }
+    }
+
+    LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
+        item {
+            Text(
+                "Адвент-календарь 15–30 декабря. Выберите день и пользователя, чтобы выдать подарок.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            )
+            error?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 16.dp)) }
+            info?.let { Text(it, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(horizontal = 16.dp)) }
+        }
+        items(items, key = { it.day }) { g ->
+            Surface(
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.surfaceContainer,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+            ) {
+                Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(44.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
+                        Text("", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                    }
+                    Spacer(Modifier.size(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(g.name, style = MaterialTheme.typography.titleSmall)
+                        val sub = when (g.type) { "premium" -> "Premium"; "nft" -> "NFT"; else -> "FLUX" } +
+                            if (g.grantedCount > 0) " · выдано: " else ""
+                        Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    TextButton(onClick = { grantDay = g }) { Text("Выдать") }
+                }
+            }
+        }
+    }
+
+    grantDay?.let { day ->
+        CalendarGrantDialog(
+            day = day,
+            onDismiss = { grantDay = null },
+            onConfirm = { user ->
+                grantDay = null
+                scope.launch {
+                    runCatching { api.grantCalendarGift(user.id, day.day) }
+                        .onSuccess {
+                            info = "Подарок  выдан @"
+                            runCatching { api.adminCalendarGifts() }.onSuccess { remote ->
+                                if (remote.isNotEmpty()) {
+                                    val byDay = remote.associateBy { it.day }
+                                    items = DefaultCalendarGifts.map { d -> byDay[d.day]?.copy(name = d.name) ?: d }
+                                }
+                            }
+                        }
+                        .onFailure { error = it.userMessage() }
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun CalendarGrantDialog(day: CalendarGiftDay, onDismiss: () -> Unit, onConfirm: (User) -> Unit) {
+    val repo = RyzikApp.instance.repo
+    var query by remember { mutableStateOf("") }
+    var results by remember { mutableStateOf<List<User>>(emptyList()) }
+    var selected by remember { mutableStateOf<User?>(null) }
+    var searching by remember { mutableStateOf(false) }
+    LaunchedEffect(query) {
+        if (query.isBlank()) { results = emptyList(); searching = false; return@LaunchedEffect }
+        searching = true
+        kotlinx.coroutines.delay(300)
+        results = runCatching { repo.searchUsers(query.trim()) }.getOrDefault(emptyList())
+        searching = false
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
+        title = { Text("Выдать подарок") },
+        text = {
+            Column {
+                Text(" декабря: ", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+                Spacer(Modifier.size(8.dp))
+                if (selected == null) {
+                    OutlinedTextField(value = query, onValueChange = { query = it }, label = { Text("Поиск пользователя") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    Spacer(Modifier.size(8.dp))
+                    if (searching) Text("Поиск...", style = MaterialTheme.typography.bodySmall)
+                    LazyColumn(Modifier.heightIn(max = 220.dp)) {
+                        items(results, key = { it.id }) { u ->
+                            Row(
+                                Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp)).clickable { selected = u }.padding(8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Box(Modifier.size(36.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
+                                    Text((u.displayName.ifBlank { u.username }).take(1).uppercase(), style = MaterialTheme.typography.labelLarge)
+                                }
+                                Spacer(Modifier.size(8.dp))
+                                Column {
+                                    Text(u.displayName.ifBlank { u.username }, style = MaterialTheme.typography.bodyMedium)
+                                    Text("@", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    Text("Выдать подарок «» пользователю @?", style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+        },
+        confirmButton = {
+            if (selected != null) TextButton(onClick = { onConfirm(selected!!) }) { Text("Выдать") }
+        },
+        dismissButton = {
+            TextButton(onClick = { if (selected != null) selected = null else onDismiss() }) { Text(if (selected != null) "Назад" else "Отмена") }
+        },
+    )
 }

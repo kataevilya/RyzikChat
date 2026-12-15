@@ -2441,6 +2441,147 @@ export function createApp({ db, dataDir, hub, adminUsernames = [], updateSource 
 
   // ---------- модерация ----------
 
+  // ---------- Новогодний календарь подарков (админ-выдача) ----------
+
+  const CALENDAR_YEAR = 2026;
+  const CALENDAR_GIFTS = Object.freeze([
+    { day: 15, type: 'flux', value: 50, name: '50 Flux' },
+    { day: 16, type: 'flux', value: 55, name: '55 Flux' },
+    { day: 17, type: 'flux', value: 100, name: '100 Flux' },
+    { day: 18, type: 'nft', value: 0, name: 'NFT Подарок' },
+    { day: 19, type: 'flux', value: 500, name: '500 Flux' },
+    { day: 20, type: 'nft', value: 0, name: 'NFT Ёлка' },
+    { day: 21, type: 'flux', value: 750, name: '750 Flux' },
+    { day: 22, type: 'nft', value: 0, name: 'NFT Новогодний колпак' },
+    { day: 23, type: 'flux', value: 1000, name: '1000 Flux' },
+    { day: 24, type: 'nft', value: 0, name: 'NFT Снеговик' },
+    { day: 25, type: 'flux', value: 1500, name: '1500 Flux' },
+    { day: 26, type: 'nft', value: 0, name: 'NFT Леденец' },
+    { day: 27, type: 'flux', value: 2000, name: '2000 Flux' },
+    { day: 28, type: 'nft', value: 0, name: 'NFT Пингвин' },
+    { day: 29, type: 'flux', value: 3000, name: '3000 Flux' },
+    { day: 30, type: 'premium', value: 14, name: 'Premium на 2 недели' },
+  ]);
+  const CALENDAR_GIFTS_BY_DAY = new Map(CALENDAR_GIFTS.map((g) => [g.day, g]));
+
+  function calendarGrantView(row) {
+    return {
+      id: row.id,
+      userId: row.user_id,
+      day: row.day,
+      year: row.year,
+      giftType: row.gift_type,
+      giftValue: row.gift_value,
+      giftName: row.gift_name,
+      grantedBy: row.granted_by,
+      createdAt: row.created_at,
+    };
+  }
+
+  app.get('/api/admin/calendar-gifts', adminOnly, (req, res) => {
+    const year = Number(req.query?.year ?? CALENDAR_YEAR) || CALENDAR_YEAR;
+    const counts = db.prepare(`
+      SELECT day, COUNT(*) AS grants
+      FROM calendar_gift_grants
+      WHERE year = ?
+      GROUP BY day
+    `).all(year);
+    const byDay = new Map(counts.map((r) => [r.day, r.grants]));
+    res.json({
+      year,
+      items: CALENDAR_GIFTS.map((g) => ({
+        ...g,
+        year,
+        grantedCount: byDay.get(g.day) ?? 0,
+      })),
+    });
+  });
+
+  app.post('/api/admin/calendar-gifts/grant', adminOnly, (req, res) => {
+    const userId = String(req.body?.userId ?? '').trim();
+    const day = Math.floor(Number(req.body?.day));
+    const year = Number(req.body?.year ?? CALENDAR_YEAR) || CALENDAR_YEAR;
+    const gift = CALENDAR_GIFTS_BY_DAY.get(day);
+    if (!userId) throw new HttpError(400, 'bad_user', 'Укажите userId');
+    if (!gift) throw new HttpError(400, 'bad_day', 'Неизвестный день календаря');
+
+    const target = getUserRow.get(userId);
+    if (!target || target.id === SYSTEM_ID) throw new HttpError(404, 'user_not_found', 'Пользователь не найден');
+
+    const existing = db.prepare('SELECT id FROM calendar_gift_grants WHERE user_id = ? AND day = ? AND year = ?').get(userId, day, year);
+    if (existing) throw new HttpError(409, 'already_granted', 'Этот подарок уже выдан пользователю');
+
+    let delivery = { type: gift.type };
+
+    const grantId = newId();
+    tx(db, () => {
+      // re-check inside tx to avoid race
+      const exists = db.prepare('SELECT id FROM calendar_gift_grants WHERE user_id = ? AND day = ? AND year = ?').get(userId, day, year);
+      if (exists) throw new HttpError(409, 'already_granted', 'Этот подарок уже выдан пользователю');
+
+      if (gift.type === 'flux') {
+        moveFlux(userId, gift.value, 'calendar_gift', `Календарь ${year}: день ${day} — ${gift.name}`);
+        delivery = { type: 'flux', amount: gift.value };
+      } else if (gift.type === 'premium') {
+        const fresh = getUserRow.get(userId);
+        if (fresh.is_premium) {
+          // lifetime premium — no extension needed
+          delivery = { type: 'premium', days: gift.value, mode: 'lifetime_already' };
+        } else {
+          const from = Math.max(now(), fresh.premium_until ?? 0);
+          const until = from + gift.value * 86_400_000;
+          db.prepare('UPDATE users SET premium_until = ? WHERE id = ?').run(until, userId);
+          delivery = { type: 'premium', days: gift.value, premiumUntil: until };
+        }
+      } else if (gift.type === 'nft') {
+        // Try to find an existing NFT gift item by title (exact, then without "NFT " prefix).
+        const nameNoPrefix = gift.name.replace(/^NFT\s+/i, '').trim();
+        const item =
+          db.prepare("SELECT * FROM gift_items WHERE kind = 'nft' AND lower(title) = lower(?) ORDER BY active DESC, created_at DESC LIMIT 1").get(gift.name)
+          || db.prepare("SELECT * FROM gift_items WHERE kind = 'nft' AND lower(title) = lower(?) ORDER BY active DESC, created_at DESC LIMIT 1").get(nameNoPrefix)
+          || db.prepare("SELECT * FROM gift_items WHERE kind = 'nft' AND lower(title) LIKE lower(?) ORDER BY active DESC, created_at DESC LIMIT 1").get(`%${nameNoPrefix}%`);
+        if (!item) {
+          delivery = { type: 'nft', mode: 'record_only', note: 'NFT item not found by name; grant recorded without creating inventory item' };
+        } else if (item.supply != null && item.sold >= item.supply) {
+          throw new HttpError(409, 'sold_out', `NFT «${item.title}» закончился (supply исчерпан)`);
+        } else {
+          const giftRowId = newId();
+          const serial = (item.sold ?? 0) + 1;
+          db.prepare('UPDATE gift_items SET sold = sold + 1 WHERE id = ?').run(item.id);
+          db.prepare('INSERT INTO gifts (id, item_id, serial, owner_id, from_user_id, message, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
+            .run(giftRowId, item.id, serial, userId, null, `Подарок календаря: ${gift.name}`, now());
+          delivery = { type: 'nft', mode: 'gift_item', itemId: item.id, itemTitle: item.title, giftId: giftRowId, serial };
+        }
+      } else {
+        throw new HttpError(400, 'bad_gift_type', 'Неподдерживаемый тип подарка');
+      }
+
+      db.prepare(`INSERT INTO calendar_gift_grants (id, user_id, day, year, gift_type, gift_value, gift_name, granted_by, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+        .run(grantId, userId, day, year, gift.type, gift.value, gift.name, req.userId, now());
+    });
+
+    logModeration(req.userId, 'calendar_gift_grant', 'user', userId, target.username, `day=${day} year=${year} ${gift.name} (${gift.type}${gift.value ? ':' + gift.value : ''})`);
+
+    // User-facing notification + realtime updates.
+    const note = gift.type === 'flux'
+      ? `Вам выдан подарок календаря (${day} декабря): ${gift.name}.`
+      : gift.type === 'premium'
+        ? `Вам выдан подарок календаря (${day} декабря): ${gift.name}.`
+        : delivery.mode === 'gift_item'
+          ? `Вам выдан подарок календаря (${day} декабря): ${gift.name}.`
+          : `Вам выдан подарок календаря (${day} декабря): ${gift.name}. (начисление зафиксировано)`;
+    try { postInfo(userId, note); } catch { /* не блокируем выдачу */ }
+
+    pushMe(userId);
+    if (delivery.type === 'nft' && delivery.mode === 'gift_item') {
+      hub.sendToUsers([userId], { type: 'gifts.changed' });
+    }
+
+    const grant = db.prepare('SELECT * FROM calendar_gift_grants WHERE id = ?').get(grantId);
+    res.status(201).json({ ok: true, grant: calendarGrantView(grant), delivery });
+  });
+
   function logModeration(adminId, action, targetType, targetId, targetName, reason = '', until = null) {
     db.prepare(`INSERT INTO moderation_log (id, admin_id, action, target_type, target_id, target_name, reason, until, created_at)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(newId(), adminId, action, targetType, targetId, String(targetName ?? ''), String(reason ?? ''), until, now());
