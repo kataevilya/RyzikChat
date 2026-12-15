@@ -92,6 +92,7 @@ import app.ryzik.chat.data.PostViewer
 import app.ryzik.chat.data.userMessage
 import app.ryzik.chat.ui.components.Avatar
 import app.ryzik.chat.ui.components.formatTime
+import app.ryzik.chat.ui.home.NewYearCountdownCard
 import coil.compose.AsyncImage
 import kotlinx.coroutines.launch
 
@@ -102,6 +103,7 @@ fun FeedScreen(onBack: () -> Unit, onOpenProfile: (String) -> Unit) {
     val repo = RyzikApp.instance.repo
     val feed by repo.feed.collectAsState()
     val loading by repo.feedLoading.collectAsState()
+    val loadError by repo.loadError.collectAsState()
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     var composing by remember { mutableStateOf(false) }
@@ -128,23 +130,39 @@ fun FeedScreen(onBack: () -> Unit, onOpenProfile: (String) -> Unit) {
             )
         },
     ) { insets ->
-        PullToRefreshBox(
-            isRefreshing = loading && feed.isNotEmpty(),
-            onRefresh = { scope.launch { repo.loadFeed() } },
-            modifier = Modifier.fillMaxSize().padding(insets),
-        ) {
-            LazyColumn(
-                state = listState,
+        Column(Modifier.fillMaxSize().padding(insets)) {
+            NewYearCountdownCard(
+                Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 4.dp)
+            )
+            PullToRefreshBox(
+                isRefreshing = loading && feed.isNotEmpty(),
+                onRefresh = { scope.launch { repo.loadFeed() } },
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 136.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 136.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
                 if (feed.isEmpty() && loading) item(key = "loading") {
                     Box(Modifier.fillMaxWidth().padding(40.dp), contentAlignment = Alignment.Center) {
                         CircularProgressIndicator(Modifier.size(32.dp))
                     }
                 }
-                if (feed.isEmpty() && !loading) item(key = "empty") {
+                if (feed.isEmpty() && !loading && loadError != null) item(key = "error") {
+                    Column(
+                        Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 64.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Icon(Icons.Rounded.Newspaper, null, Modifier.size(48.dp), tint = MaterialTheme.colorScheme.primary)
+                        Spacer(Modifier.height(12.dp))
+                        Text("Не удалось загрузить ленту", style = MaterialTheme.typography.titleLarge)
+                        Text(loadError ?: "", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        TextButton(onClick = { repo.retryLoad() }) { Text("Повторить") }
+                    }
+                }
+                if (feed.isEmpty() && !loading && loadError == null) item(key = "empty") {
                     Column(
                         Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 64.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -172,6 +190,7 @@ fun FeedScreen(onBack: () -> Unit, onOpenProfile: (String) -> Unit) {
                 }
                 if (!loading && feed.isNotEmpty()) item(key = "end-space") { Spacer(Modifier.height(48.dp)) }
             }
+        }
         }
     }
     if (composing) PostComposer(onDismiss = { composing = false })

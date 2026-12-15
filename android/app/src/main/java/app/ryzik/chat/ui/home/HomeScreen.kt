@@ -109,13 +109,8 @@ fun HomeScreen(tab: HomeTab, onTab: (HomeTab) -> Unit, content: @Composable (Hom
         val minY = -(availableHeight - panelHeight).coerceAtLeast(0f)
         // Screen content stays exactly on its original rendering path when glass is off.
         Box(Modifier.fillMaxSize().then(if (glassEnabled) Modifier.layerBackdrop(backdrop) else Modifier)) {
-            Column(Modifier.fillMaxSize()) {
-                NewYearCountdownCard(
-                    Modifier.padding(start = 16.dp, top = 24.dp, end = 16.dp, bottom = 8.dp)
-                )
-                Box(Modifier.weight(1f)) {
-                    AnimatedContent(tab, label = "tab", transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(120)) }) { t -> content(t) }
-                }
+            Box(Modifier.fillMaxSize()) {
+                AnimatedContent(tab, label = "tab", transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(120)) }) { t -> content(t) }
             }
         }
         val glassModifier = if (glassEnabled) liquidGlassDecoration(

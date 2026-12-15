@@ -636,10 +636,26 @@ private fun AddBotDialog(onDismiss: () -> Unit, onPick: (app.ryzik.chat.data.Use
     val repo = RyzikApp.instance.repo
     var query by remember { mutableStateOf("") }
     var found by remember { mutableStateOf<List<app.ryzik.chat.data.User>>(emptyList()) }
-    LaunchedEffect(query) {
-        if (query.length < 2) { found = emptyList(); return@LaunchedEffect }
+    var searchError by remember { mutableStateOf<String?>(null) }
+    var searching by remember { mutableStateOf(false) }
+    var retryNonce by remember { mutableStateOf(0) }
+    LaunchedEffect(query, retryNonce) {
+        if (query.length < 2) {
+            found = emptyList()
+            searchError = null
+            searching = false
+            return@LaunchedEffect
+        }
+        searching = true
+        searchError = null
         kotlinx.coroutines.delay(300)
-        found = runCatching { repo.searchUsers(query) }.getOrDefault(emptyList()).filter { it.isBot && it.id != "ryzikbot" }
+        runCatching { repo.searchUsers(query) }
+            .onSuccess { list -> found = list.filter { it.isBot && it.id != "ryzikbot" } }
+            .onFailure {
+                found = emptyList()
+                searchError = it.userMessage().ifBlank { "?? ??????? ????????? ?????" }
+            }
+        searching = false
     }
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -648,7 +664,22 @@ private fun AddBotDialog(onDismiss: () -> Unit, onPick: (app.ryzik.chat.data.Use
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 OutlinedTextField(query, { query = it }, singleLine = true, label = { Text("@юзернейм бота") }, shape = RoundedCornerShape(16.dp))
-                if (query.length >= 2 && found.isEmpty()) Text("Ботов не найдено", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                when {
+                    searchError != null -> {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(searchError ?: "?? ??????? ????????? ?????", color = MaterialTheme.colorScheme.error)
+                            TextButton(onClick = { retryNonce++ }, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 0.dp, vertical = 0.dp)) {
+                                Text("?????????")
+                            }
+                        }
+                    }
+                    searching -> {
+                        Text("?????...", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    query.length >= 2 && found.isEmpty() -> {
+                        Text("????? ?? ???????", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
                 found.take(6).forEach { b ->
                     ListItem(
                         headlineContent = { Text(b.displayName, maxLines = 1) },

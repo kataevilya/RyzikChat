@@ -186,6 +186,7 @@ fun ChatListScreen(
     val typing by repo.typing.collectAsState()
     val connected by repo.connected.collectAsState()
     val loading by repo.chatsLoading.collectAsState()
+    val loadError by repo.loadError.collectAsState()
     val auth by repo.auth.collectAsState()
     val settings by app.prefs.settings.collectAsState(initial = null)
     val me = (auth as? AuthState.LoggedIn)?.me
@@ -286,6 +287,25 @@ fun ChatListScreen(
                             Spacer(Modifier.width(4.dp))
                             TypingDots(MaterialTheme.colorScheme.onSurfaceVariant, 3.dp)
                         }
+                    }
+                }
+                AnimatedVisibility(loadError != null && !showArchive) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(MaterialTheme.colorScheme.errorContainer)
+                            .clickable { repo.retryLoad() }
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            loadError ?: "",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onErrorContainer,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text("Повторить", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onErrorContainer)
                     }
                 }
                 AnimatedVisibility(!searching && !showArchive) {

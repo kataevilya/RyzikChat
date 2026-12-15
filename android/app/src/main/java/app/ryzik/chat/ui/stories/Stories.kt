@@ -338,11 +338,27 @@ private fun StoryVideo(url: String) {
 private fun ViewersSheet(storyId: String, onDismiss: () -> Unit) {
     val repo = RyzikApp.instance.repo
     var viewers by remember { mutableStateOf<List<StoryViewer>?>(null) }
-    LaunchedEffect(storyId) { viewers = runCatching { repo.storyViewers(storyId) }.getOrDefault(emptyList()) }
+    var loadError by remember { mutableStateOf<String?>(null) }
+    var refresh by remember { mutableIntStateOf(0) }
+    LaunchedEffect(storyId, refresh) {
+        loadError = null
+        viewers = null
+        runCatching { repo.storyViewers(storyId) }
+            .onSuccess { viewers = it }
+            .onFailure { loadError = it.userMessage() }
+    }
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Text("Просмотры", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
         val list = viewers
         when {
+            loadError != null -> Column(
+                Modifier.fillMaxWidth().padding(20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(loadError ?: "Не удалось загрузить просмотры", color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
+                Spacer(Modifier.height(12.dp))
+                TextButton(onClick = { refresh++ }) { Text("Повторить") }
+            }
             list == null -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
             list.isEmpty() -> Text("Пока никто не посмотрел", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(20.dp))
             else -> LazyColumn(Modifier.fillMaxWidth().height(420.dp)) {

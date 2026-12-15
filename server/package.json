@@ -1,6 +1,6 @@
 {
   "name": "ryzikchat-server",
-  "version": "0.8.62",
+  "version": "0.8.63",
   "description": "Собственный сервер RyzikChat: REST API + WebSocket",
   "type": "module",
   "main": "src/index.js",

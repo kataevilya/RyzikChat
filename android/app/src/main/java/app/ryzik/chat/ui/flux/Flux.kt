@@ -136,15 +136,27 @@ fun FluxScreen(onBack: () -> Unit, onOpenPremium: () -> Unit) {
     var info by remember { mutableStateOf<FluxInfo?>(null) }
     var shop by remember { mutableStateOf<List<GiftItem>>(emptyList()) }
     var error by remember { mutableStateOf<String?>(null) }
+    var loading by remember { mutableStateOf(true) }
     var buying by remember { mutableStateOf<GiftItem?>(null) }
     var market by remember { mutableStateOf<List<OwnedGift>>(emptyList()) }
     var buyingResale by remember { mutableStateOf<OwnedGift?>(null) }
     var reload by remember { mutableIntStateOf(0) }
     LaunchedEffect(reload) {
+        loading = true
+        error = null
         runCatching { repo.refreshMe() }
-        runCatching { repo.api.flux() }.onSuccess { info = it }.onFailure { error = it.userMessage() }
-        runCatching { repo.api.giftShop() }.onSuccess { shop = it }
-        runCatching { repo.api.giftMarket() }.onSuccess { market = it }
+        val errors = mutableListOf<String>()
+        runCatching { repo.api.flux() }
+            .onSuccess { info = it }
+            .onFailure { errors += "FLUX: ${it.userMessage()}" }
+        runCatching { repo.api.giftShop() }
+            .onSuccess { shop = it }
+            .onFailure { errors += "??????? ????????: ${it.userMessage()}" }
+        runCatching { repo.api.giftMarket() }
+            .onSuccess { market = it }
+            .onFailure { errors += "??????: ${it.userMessage()}" }
+        if (errors.isNotEmpty()) error = errors.joinToString("\n")
+        loading = false
     }
     val balance = me?.flux ?: info?.balance ?: 0
 
@@ -175,7 +187,14 @@ fun FluxScreen(onBack: () -> Unit, onOpenPremium: () -> Unit) {
                         )
                     }
                 }
-                error?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(16.dp)) }
+                error?.let { msg ->
+                    Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(msg, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+                        OutlinedButton(onClick = { reload++ }, shape = RoundedCornerShape(20.dp)) {
+                            Text("?????????")
+                        }
+                    }
+                }
             }
             // Премиум
             item {
@@ -212,11 +231,23 @@ fun FluxScreen(onBack: () -> Unit, onOpenPremium: () -> Unit) {
             val nfts = shop.filter { it.kind != "emoji" }
             item {
                 Text("Подарки", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 20.dp, top = 8.dp, bottom = 8.dp))
-                if (shop.isEmpty()) Text(
-                    "На витрине пока пусто.",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 20.dp),
-                )
+                when {
+                    loading && shop.isEmpty() && market.isEmpty() && info == null -> {
+                        Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator()
+                        }
+                    }
+                    shop.isEmpty() && error == null -> Text(
+                        "?? ??????? ???? ?????.",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 20.dp),
+                    )
+                    shop.isEmpty() && error != null -> Text(
+                        "?? ??????? ????????? ???????.",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 20.dp),
+                    )
+                }
                 GiftGrid(emojiGifts) { buying = it }
                 if (nfts.isNotEmpty()) {
                     Text("NFT", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 20.dp, top = 16.dp))
@@ -482,13 +513,42 @@ fun ProfileGifts(userId: String, isMe: Boolean, refreshKey: Int = 0) {
     var gifts by remember { mutableStateOf<List<OwnedGift>>(emptyList()) }
     var open by remember { mutableStateOf<OwnedGift?>(null) }
     var reload by remember { mutableIntStateOf(0) }
-    LaunchedEffect(userId, reload, refreshKey) { gifts = runCatching { repo.api.userGifts(userId) }.getOrDefault(gifts) }
-    if (gifts.isEmpty()) return
+    var error by remember { mutableStateOf<String?>(null) }
+    var loading by remember { mutableStateOf(true) }
+    LaunchedEffect(userId, reload, refreshKey) {
+        loading = true
+        error = null
+        runCatching { repo.api.userGifts(userId) }
+            .onSuccess { gifts = it }
+            .onFailure { error = it.userMessage() }
+        loading = false
+    }
+    if (gifts.isEmpty()) {
+        if (loading) return
+        if (error != null) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Rounded.CardGiftcard, null, tint = MaterialTheme.colorScheme.primary)
+                    Spacer(Modifier.width(8.dp))
+                    Text("???????", style = MaterialTheme.typography.titleMedium)
+                }
+                Text(error ?: "?? ??????? ????????? ???????", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                OutlinedButton(onClick = { reload++ }, shape = RoundedCornerShape(20.dp)) { Text("?????????") }
+            }
+        }
+        return
+    }
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Rounded.CardGiftcard, null, tint = MaterialTheme.colorScheme.primary)
             Spacer(Modifier.width(8.dp))
             Text("Подарки · ${gifts.size}", style = MaterialTheme.typography.titleMedium)
+        }
+        if (error != null) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
+                Text(error ?: "", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, modifier = Modifier.weight(1f))
+                TextButton(onClick = { reload++ }) { Text("?????????") }
+            }
         }
         Spacer(Modifier.height(8.dp))
         gifts.chunked(3).forEach { row ->

@@ -37,6 +37,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -71,6 +72,7 @@ fun FeedCommentsSheet(postId: String, postAuthorId: String, onDismiss: () -> Uni
     var loading by remember(postId) { mutableStateOf(true) }
     var sending by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    var loadError by remember(postId) { mutableStateOf<String?>(null) }
     val canPin = postAuthorId == repo.myId
     val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { photo = it }
 
@@ -81,12 +83,16 @@ fun FeedCommentsSheet(postId: String, postAuthorId: String, onDismiss: () -> Uni
         comments = next.sortedWith(compareByDescending<PostComment> { it.isPinned }.thenByDescending { it.createdAt })
     }
 
-    LaunchedEffect(postId) {
+    suspend fun loadComments() {
+        loading = true
+        loadError = null
         runCatching { repo.postComments(postId) }
             .onSuccess { page -> comments = page.comments; totalCount = page.count }
-            .onFailure { error = it.userMessage() }
+            .onFailure { loadError = it.userMessage() }
         loading = false
     }
+
+    LaunchedEffect(postId) { loadComments() }
     LaunchedEffect(postId) {
         repo.postCommentEvents.collect { comment -> if (comment.postId == postId) upsert(comment) }
     }
@@ -112,6 +118,20 @@ fun FeedCommentsSheet(postId: String, postAuthorId: String, onDismiss: () -> Uni
             when {
                 loading -> Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator()
+                }
+                comments.isEmpty() && loadError != null -> Box(
+                    Modifier.weight(1f).fillMaxWidth().padding(24.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("Не удалось загрузить комментарии", style = MaterialTheme.typography.titleSmall)
+                        Spacer(Modifier.height(8.dp))
+                        Text(loadError ?: "", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                        Spacer(Modifier.height(12.dp))
+                        TextButton(onClick = { scope.launch { loadComments() } }) {
+                            Text("Повторить")
+                        }
+                    }
                 }
                 comments.isEmpty() -> Box(
                     Modifier.weight(1f).fillMaxWidth().padding(24.dp),
