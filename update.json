@@ -1,7 +1,7 @@
 {
-  "versionCode": 74,
-  "versionName": "0.8.61",
-  "notes": "Версия 0.8.61: календарь на главном экране, RyzikSell в приложении",
+  "versionCode": 75,
+  "versionName": "0.8.62",
+  "notes": "Версия 0.8.62: исправлена загрузка данных/картинок, вкладка RyzikSell (ники за FLUX), календарь ниже",
   "serverUrl": "https://ryzik3489-ryzikchat.hf.space",
   "desktop": {
     "exe": "https://github.com/kataevilya/RyzikChat/releases/download/ryzikchat-latest/RyzikChat-Setup.exe",
