@@ -92,6 +92,7 @@ import app.ryzik.chat.data.PostViewer
 import app.ryzik.chat.data.userMessage
 import app.ryzik.chat.ui.components.Avatar
 import app.ryzik.chat.ui.components.formatTime
+import app.ryzik.chat.ui.home.GiftCalendarCard
 import app.ryzik.chat.ui.home.NewYearCountdownCard
 import coil.compose.AsyncImage
 import kotlinx.coroutines.launch
@@ -133,6 +134,9 @@ fun FeedScreen(onBack: () -> Unit, onOpenProfile: (String) -> Unit) {
         Column(Modifier.fillMaxSize().padding(insets)) {
             NewYearCountdownCard(
                 Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 4.dp)
+            )
+            GiftCalendarCard(
+                Modifier.padding(start = 16.dp, top = 0.dp, end = 16.dp, bottom = 4.dp)
             )
             PullToRefreshBox(
                 isRefreshing = loading && feed.isNotEmpty(),

@@ -303,6 +303,7 @@ fun wallpaperColors(index: Int): List<Color> {
         15 -> listOf(Color(0xFF050814), Color(0xFF181236), Color(0xFF2A1E50))
         16 -> listOf(Color(0xFF04202C), Color(0xFF0A4658), Color(0xFF14708A))
         17 -> listOf(Color(0xFF12281A), Color(0xFF2A5536), Color(0xFF4A8454))
+        18 -> listOf(Color(0xFF0D2B1A), Color(0xFF1B5E3A), Color(0xFF7A1F2B))
         else -> listOf(c.surface, c.surface)
     }
 }
@@ -310,7 +311,7 @@ fun wallpaperColors(index: Int): List<Color> {
 val WallpaperNames = listOf(
     "Как в сезоне", "Закат", "Туман", "Аврора", "Графит",
     "Мороз", "Снежинки", "Северное сияние", "Лёд", "Зимняя ночь", "Ели", "Звёзды",
-    "Телефоны", "Мессенджеры", "Город", "Космос", "Волны", "Листья",
+    "Телефоны", "Мессенджеры", "Город", "Космос", "Волны", "Листья",    "Новогодняя ёлка",
 )
 private class SeasonalParticle(
     val x: Float,

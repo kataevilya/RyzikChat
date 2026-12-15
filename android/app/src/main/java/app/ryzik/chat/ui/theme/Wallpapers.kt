@@ -89,6 +89,7 @@ private fun makeDoodles(index: Int, season: SeasonStyle): List<Doodle> {
         15 -> intArrayOf(PLANET, STAR, SPARK, WAVE)
         16 -> intArrayOf(WAVE, HEART, STAR)
         17 -> intArrayOf(LEAF, HEART, STAR, BUBBLE)
+        18 -> intArrayOf(TREE, STAR, SPARK, SNOW, HEART)
         else -> intArrayOf(PHONE, BUBBLE, HEART)
     }
     val count = when (index) {

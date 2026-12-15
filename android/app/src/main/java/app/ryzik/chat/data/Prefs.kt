@@ -35,6 +35,8 @@ data class AppSettings(
     val accentColor: Int? = null,
     /** Сезонное оформление от администратора: снег, палитра и зимние обои. Можно отключить только у себя. */
     val seasonalTheme: Boolean = true,
+    /** Новогодняя гирлянда вверху экрана. */
+    val garland: Boolean = true,
     /** AI-помощник: любой OpenAI-совместимый API. Ключ хранится только на этом устройстве. */
     val aiUrl: String = "",
     val aiKey: String = "",
@@ -102,6 +104,7 @@ class Prefs(private val context: Context) {
         val accent = stringPreferencesKey("accent_color")
         val chatWallpapers = stringPreferencesKey("chat_wallpapers")
         val seasonalTheme = booleanPreferencesKey("seasonal_theme")
+        val garland = booleanPreferencesKey("garland")
         val aiUrl = stringPreferencesKey("ai_url")
         val aiKey = stringPreferencesKey("ai_key")
         val aiModel = stringPreferencesKey("ai_model")
@@ -150,6 +153,7 @@ class Prefs(private val context: Context) {
             wallpaper = p[K.wallpaper] ?: d.wallpaper,
             accentColor = p[K.accent]?.let { runCatching { Integer.parseInt(it, 10) }.getOrNull() } ?: d.accentColor,
             seasonalTheme = p[K.seasonalTheme] ?: d.seasonalTheme,
+            garland = p[K.garland] ?: d.garland,
             aiUrl = p[K.aiUrl] ?: d.aiUrl,
             aiKey = p[K.aiKey] ?: d.aiKey,
             aiModel = p[K.aiModel] ?: d.aiModel,
@@ -190,6 +194,7 @@ class Prefs(private val context: Context) {
             p[K.wallpaper] = s.wallpaper
             p[K.accent] = s.accentColor?.toString() ?: ""
             p[K.seasonalTheme] = s.seasonalTheme
+            p[K.garland] = s.garland
             p[K.aiUrl] = s.aiUrl
             p[K.aiKey] = s.aiKey
             p[K.aiModel] = s.aiModel

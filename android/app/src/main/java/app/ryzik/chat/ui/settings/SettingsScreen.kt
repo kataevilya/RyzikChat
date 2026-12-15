@@ -572,6 +572,11 @@ private fun AppearanceSettings(s: AppSettings, update: ((AppSettings) -> AppSett
         "Сейчас: ${season.style.title}. Снег и сезонные обои; выключается только у вас",
         s.seasonalTheme,
     ) { v -> update { it.copy(seasonalTheme = v) } }
+    SwitchRow(
+        "Гирлянда",
+        "Новогодняя гирлянда вверху приложения",
+        s.garland,
+    ) { v -> update { it.copy(garland = v) } }
     Text(
         "Сезон для всех выбирает администратор в админ-панели. Здесь вы можете отключить его только для себя — у других он останется.",
         style = MaterialTheme.typography.bodySmall,
