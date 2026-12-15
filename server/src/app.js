@@ -1995,6 +1995,20 @@ export function createApp({ db, dataDir, hub, adminUsernames = [], updateSource 
     res.json({ balance: getUserRow.get(req.userId).flux, premiumMonthPrice: PREMIUM_MONTH_FLUX, history });
   });
 
+  app.get('/api/flux/top', (req, res) => {
+    const rows = db.prepare(
+      `SELECT * FROM users
+       WHERE is_bot = 0 AND id NOT IN (?, ?)
+       ORDER BY flux DESC, created_at ASC
+       LIMIT 10`
+    ).all(SYSTEM_ID, RYZIKBOT_ID);
+    res.json(rows.map((row, i) => ({
+      rank: i + 1,
+      user: publicUser(row, req.userId),
+      flux: row.flux ?? 0,
+    })));
+  });
+
   app.post('/api/premium/buy', (req, res) => {
     const months = Math.max(1, Math.min(12, Math.floor(Number(req.body?.months ?? 1)) || 1));
     tx(db, () => {

@@ -624,6 +624,8 @@ class ChatRepository(private val context: Context, val prefs: Prefs) {
         refreshMe()
     }
 
+    suspend fun fluxTop(limit: Int = 10) = api.fluxTop(limit)
+
     suspend fun buyGift(itemId: String, toUserId: String?, message: String) = api.buyGift(itemId, toUserId, message).also {
         refreshMe()
         app.ryzik.chat.ui.flux.Confetti.fire()

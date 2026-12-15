@@ -71,8 +71,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.ryzik.chat.RyzikApp
+import app.ryzik.chat.data.ApiException
 import app.ryzik.chat.data.AuthState
 import app.ryzik.chat.data.FluxInfo
+import app.ryzik.chat.data.FluxTopEntry
 import app.ryzik.chat.data.GiftItem
 import app.ryzik.chat.data.OwnedGift
 import app.ryzik.chat.data.User
@@ -140,15 +142,28 @@ fun FluxScreen(onBack: () -> Unit, onOpenPremium: () -> Unit) {
     var buying by remember { mutableStateOf<GiftItem?>(null) }
     var market by remember { mutableStateOf<List<OwnedGift>>(emptyList()) }
     var buyingResale by remember { mutableStateOf<OwnedGift?>(null) }
+    var top by remember { mutableStateOf<List<FluxTopEntry>>(emptyList()) }
+    var topError by remember { mutableStateOf<String?>(null) }
     var reload by remember { mutableIntStateOf(0) }
     LaunchedEffect(reload) {
         loading = true
         error = null
+        topError = null
         runCatching { repo.refreshMe() }
         val errors = mutableListOf<String>()
         runCatching { repo.api.flux() }
             .onSuccess { info = it }
             .onFailure { errors += "FLUX: ${it.userMessage()}" }
+        runCatching { repo.api.fluxTop(10) }
+            .onSuccess { top = it; topError = null }
+            .onFailure { e ->
+                top = emptyList()
+                topError = if ((e as? ApiException)?.status == 404) {
+                    "Топ по FLUX пока недоступен (сервер не обновлён)."
+                } else {
+                    "Не удалось загрузить топ: ${e.userMessage()}"
+                }
+            }
         runCatching { repo.api.giftShop() }
             .onSuccess { shop = it }
             .onFailure { errors += "??????? ????????: ${it.userMessage()}" }
@@ -226,6 +241,14 @@ fun FluxScreen(onBack: () -> Unit, onOpenPremium: () -> Unit) {
                 }
             }
             item { UsernamesCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 12.dp)) }
+            item {
+                FluxTopSection(
+                    top = top,
+                    error = topError,
+                    loading = loading,
+                    avatarUrl = { repo.avatarUrl(it) },
+                )
+            }
             // Витрина: подарки-эмодзи и NFT
             val emojiGifts = shop.filter { it.kind == "emoji" }
             val nfts = shop.filter { it.kind != "emoji" }
@@ -307,6 +330,93 @@ fun FluxScreen(onBack: () -> Unit, onOpenPremium: () -> Unit) {
     }
     buyingResale?.let { g ->
         BuyResaleDialog(g, onDismiss = { buyingResale = null }, onDone = { buyingResale = null; reload++ })
+    }
+}
+
+@Composable
+private fun FluxTopSection(
+    top: List<FluxTopEntry>,
+    error: String?,
+    loading: Boolean,
+    avatarUrl: (String?) -> String?,
+) {
+    Column(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 8.dp)) {
+        Text(
+            "Топ по FLUX",
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.padding(start = 20.dp, top = 8.dp, bottom = 8.dp),
+        )
+        when {
+            error != null -> {
+                Text(
+                    error,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
+                )
+            }
+            loading && top.isEmpty() -> {
+                Box(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(Modifier.size(28.dp), strokeWidth = 2.dp)
+                }
+            }
+            top.isEmpty() -> {
+                Text(
+                    "Пока никого нет в топе.",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
+                )
+            }
+            else -> {
+                Surface(
+                    shape = RoundedCornerShape(24.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                ) {
+                    Column(Modifier.padding(vertical = 6.dp)) {
+                        top.forEachIndexed { index, entry ->
+                            val u = entry.user
+                            Row(
+                                Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    "#${entry.rank.takeIf { it > 0 } ?: (index + 1)}",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.width(34.dp),
+                                )
+                                Avatar(
+                                    name = u?.displayName ?: "?",
+                                    url = avatarUrl(u?.avatarFileId),
+                                    size = 42.dp,
+                                )
+                                Spacer(Modifier.width(12.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(
+                                        u?.displayName ?: "Пользователь",
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Text(
+                                        "@" + (u?.username ?: "unknown"),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                                Spacer(Modifier.width(8.dp))
+                                FluxAmount(entry.flux, iconSize = 16.dp)
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 

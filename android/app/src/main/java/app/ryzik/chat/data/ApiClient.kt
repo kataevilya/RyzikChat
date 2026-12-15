@@ -523,6 +523,7 @@ class ApiClient(
     // ---------- FLUX и подарки ----------
 
     suspend fun flux() = call("GET", "/api/flux", null, FluxInfo.serializer())
+    suspend fun fluxTop(limit: Int = 10) = call("GET", "/api/flux/top?limit=$limit", null, ListSerializer(FluxTopEntry.serializer()))
     suspend fun buyPremium(months: Int) = call("POST", "/api/premium/buy", buildJsonObject { put("months", months) }, User.serializer())
     suspend fun checkUsername(username: String) =
         call("GET", "/api/usernames/check?username=" + java.net.URLEncoder.encode(username, "UTF-8"), null, UsernameOffer.serializer())

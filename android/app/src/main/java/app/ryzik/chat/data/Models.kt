@@ -127,6 +127,10 @@ data class FluxTx(val id: String, val amount: Long, val kind: String, val note: 
 @Serializable
 data class FluxInfo(val balance: Long = 0, val premiumMonthPrice: Long = 1000, val history: List<FluxTx> = emptyList())
 
+/** Топ пользователей по балансу FLUX. */
+@Serializable
+data class FluxTopEntry(val rank: Int = 0, val user: User? = null, val flux: Long = 0)
+
 /** Подарок (NFT) на витрине. supply = null — без ограничения тиража. */
 @Serializable
 data class GiftItem(
