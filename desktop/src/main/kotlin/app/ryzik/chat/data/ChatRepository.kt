@@ -1311,7 +1311,7 @@ class ChatRepository(val prefs: Prefs) {
     }
 
     /** Рукопожатие WebSocket ждём недолго: без него перейдём на опрос, а не будем минуту ждать туннель. */
-    private val wsClient by lazy { api.http.newBuilder().connectTimeout(10, java.util.concurrent.TimeUnit.SECONDS).readTimeout(15, java.util.concurrent.TimeUnit.SECONDS).build() }
+    private val wsClient by lazy { api.http.newBuilder().connectTimeout(10, java.util.concurrent.TimeUnit.SECONDS).readTimeout(0, java.util.concurrent.TimeUnit.MILLISECONDS).build() }
 
     private fun connectSocket() {
         socketJob?.cancel()

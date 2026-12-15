@@ -46,9 +46,10 @@ object ServerFallback {
             if (chain.call().isCanceled()) throw e
             null
         }
-        if (direct != null && direct.code !in 502..504) return@Interceptor direct
+        val bad = direct == null || direct.code in 502..504 || direct.header("ngrok-error-code") != null
+        if (!bad) return@Interceptor direct!!
         direct?.close()
-        chain.proceed(viaProxy(req)).also { if (it.code !in 502..504) remember() }
+        chain.proceed(viaProxy(req)).also { if (it.isSuccessful) remember() }
     }
 
     private fun viaProxy(req: Request): Request {

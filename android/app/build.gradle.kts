@@ -13,8 +13,8 @@ android {
         applicationId = "app.ryzik.chat"
         minSdk = 26
         targetSdk = 35
-        versionCode = 81
-        versionName = "0.8.68"
+        versionCode = 82
+        versionName = "0.8.69"
         // Адрес сервера по умолчанию: 10.0.2.2 — это компьютер, на котором запущен эмулятор.
         buildConfigField("String", "DEFAULT_SERVER", "\"https://ryzik3489-ryzikchat.hf.space\"")
     }

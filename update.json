@@ -1,7 +1,7 @@
 {
-  "versionCode": 81,
-  "versionName": "0.8.68",
-  "notes": "Версия 0.8.68: топ-10 пользователей по FLUX + новогодние улучшения",
+  "versionCode": 82,
+  "versionName": "0.8.69",
+  "notes": "Версия 0.8.69: исправления подключения ПК-версии и стабильности",
   "serverUrl": "https://ryzik3489-ryzikchat.hf.space",
   "desktop": {
     "exe": "https://github.com/kataevilya/RyzikChat/releases/download/ryzikchat-latest/RyzikChat-Setup.exe",
