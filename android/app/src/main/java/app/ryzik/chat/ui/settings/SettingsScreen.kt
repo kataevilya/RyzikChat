@@ -316,7 +316,7 @@ fun SettingsScreen(
                     Row(Modifier.clickable(onClick = onOpenFlux).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(42.dp).clip(CircleShape).background(SettingsColors.Blue), contentAlignment = Alignment.Center) {
                             Image(
-                                painter = painterResource(R.drawable.RyzikSell),
+                                painter = painterResource(R.drawable.ryzik_sell),
                                 contentDescription = "RyzikSell",
                                 modifier = Modifier.size(28.dp),
                             )
