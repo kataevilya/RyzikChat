@@ -1,6 +1,6 @@
 {
-  "versionCode": 76,
-  "versionName": "0.8.63",
+  "versionCode": 77,
+  "versionName": "0.8.64",
   "notes": "Версия 0.8.62: исправлена загрузка данных/картинок, вкладка RyzikSell (ники за FLUX), календарь ниже",
   "serverUrl": "https://ryzik3489-ryzikchat.hf.space",
   "desktop": {

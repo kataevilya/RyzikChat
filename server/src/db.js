@@ -381,6 +381,13 @@ function migrate(db) {
     created_at INTEGER NOT NULL
   )`);
   db.exec('CREATE INDEX IF NOT EXISTS user_usernames_user ON user_usernames(user_id, created_at)');
+
+  // Username marketplace: sale_price (NULL = not listed) and listed_at.
+  if (!cols('user_usernames').includes('sale_price')) {
+    db.exec('ALTER TABLE user_usernames ADD COLUMN sale_price INTEGER');
+    db.exec('ALTER TABLE user_usernames ADD COLUMN listed_at INTEGER');
+  }
+  db.exec('CREATE INDEX IF NOT EXISTS user_usernames_sale ON user_usernames(sale_price, listed_at)');
   // Огоньки: кто писал в чат в какой день (по Москве). День засчитывается, когда пишут хотя бы двое.
   db.exec(`CREATE TABLE IF NOT EXISTS chat_activity (
     chat_id TEXT NOT NULL REFERENCES chats(id) ON DELETE CASCADE,

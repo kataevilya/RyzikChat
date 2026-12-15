@@ -3094,9 +3094,15 @@
     },
     "/api/posts/{id}/unvote": {
       "post": {
-        "tags": ["Лента"],
+        "tags": [
+          "Лента"
+        ],
         "summary": "Отменить свой голос в опросе",
-        "responses": {"200": {"description": "Updated poll and vote totals"}}
+        "responses": {
+          "200": {
+            "description": "Updated poll and vote totals"
+          }
+        }
       }
     },
     "/api/posts/{id}/view": {
@@ -3143,6 +3149,165 @@
             }
           }
         ]
+      }
+    },
+    "/api/usernames/market": {
+      "get": {
+        "summary": "??????????? ??????????: ??????? ??????????? ?????",
+        "tags": [
+          "flux"
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "?????? ????????? {username,price,listedAt,seller}"
+          }
+        }
+      }
+    },
+    "/api/me/usernames/{name}/list": {
+      "post": {
+        "summary": "????????? ???? ???. ???????? ?? ???????",
+        "tags": [
+          "flux"
+        ],
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "price"
+                ],
+                "properties": {
+                  "price": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "bad_price / username_listed"
+          },
+          "404": {
+            "description": "username_not_found"
+          }
+        }
+      },
+      "delete": {
+        "summary": "????? ???? ???. ???????? ? ???????",
+        "tags": [
+          "flux"
+        ],
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "not_listed"
+          },
+          "404": {
+            "description": "username_not_found"
+          }
+        }
+      }
+    },
+    "/api/usernames/{name}/buy": {
+      "post": {
+        "summary": "?????? ???????? ? ???????????? (???????????)",
+        "tags": [
+          "flux"
+        ],
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "price": {
+                    "type": "integer",
+                    "description": "????????? ???? (?????? ?? ????????? ????)"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "own_username / too_many_usernames / username_conflict"
+          },
+          "402": {
+            "description": "need_flux"
+          },
+          "404": {
+            "description": "username_not_for_sale / user_not_found"
+          },
+          "409": {
+            "description": "price_changed"
+          }
+        }
       }
     }
   },

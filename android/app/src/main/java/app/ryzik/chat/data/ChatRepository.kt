@@ -605,6 +605,25 @@ class ChatRepository(private val context: Context, val prefs: Prefs) {
     suspend fun buyUsername(name: String) { api.buyUsername(name.trim().removePrefix("@")); refreshMe() }
     suspend fun releaseUsername(name: String) { api.releaseUsername(name); refreshMe() }
 
+    // --- Username marketplace (user-to-user, FLUX) ---
+    suspend fun usernameMarket(q: String = "", limit: Int = 50): List<UsernameListing> =
+        api.usernameMarket(q.trim(), limit)
+
+    suspend fun listUsernameForSale(name: String, price: Long) {
+        api.listUsernameForSale(name.trim().removePrefix("@"), price)
+        refreshMe()
+    }
+
+    suspend fun cancelUsernameListing(name: String) {
+        api.cancelUsernameListing(name.trim().removePrefix("@"))
+        refreshMe()
+    }
+
+    suspend fun buyUsernameFromMarket(name: String, price: Long) {
+        api.buyUsernameFromMarket(name.trim().removePrefix("@"), price)
+        refreshMe()
+    }
+
     suspend fun buyGift(itemId: String, toUserId: String?, message: String) = api.buyGift(itemId, toUserId, message).also {
         refreshMe()
         app.ryzik.chat.ui.flux.Confetti.fire()

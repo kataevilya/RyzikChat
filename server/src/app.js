@@ -1102,6 +1102,7 @@ export function createApp({ db, dataDir, hub, adminUsernames = [], updateSource 
     tx(db, () => {
       // Свой дополнительный юзернейм становится основным, а старый основной — дополнительным.
       const own = db.prepare('SELECT * FROM user_usernames WHERE username = ? AND user_id = ?').get(username, req.userId);
+      if (own?.sale_price != null) throw new HttpError(400, 'username_listed', '??????? ???????? ? ??????? ????? ?????? ????????? ????');
       if (own) {
         db.prepare('DELETE FROM user_usernames WHERE username = ?').run(username);
         if (row.username.toLowerCase() !== username.toLowerCase()) {
@@ -2019,9 +2020,21 @@ export function createApp({ db, dataDir, hub, adminUsernames = [], updateSource 
     const username = cleanUsername(req.query.username);
     const price = usernamePrice(username);
     const count = extraUsernamesOf.all(req.userId).length;
-    if (!USERNAME_RE.test(username)) return res.json({ username, available: false, price, reason: 'Имя пользователя: 3–32 символа, латиница, цифры и _' });
-    if (usernameTaken(username)) return res.json({ username, available: false, price, reason: 'Этот юзернейм уже занят' });
-    if (count >= MAX_EXTRA_USERNAMES) return res.json({ username, available: false, price, reason: `Можно купить не больше ${MAX_EXTRA_USERNAMES} юзернеймов` });
+    if (!USERNAME_RE.test(username)) return res.json({ username, available: false, price, reason: '??? ?????????: 3-32 ???????, ????????, ????? ? _' });
+    const takenUser = db.prepare('SELECT id FROM users WHERE lower(username) = lower(?)').get(username);
+    const extra = db.prepare('SELECT username, user_id, sale_price FROM user_usernames WHERE username = ?').get(username);
+    const takenChat = db.prepare('SELECT 1 FROM chats WHERE lower(username) = lower(?)').get(username);
+    if (takenUser || extra || takenChat) {
+      const forSale = !!(extra && extra.sale_price != null);
+      return res.json({
+        username,
+        available: false,
+        price,
+        reason: forSale ? '???? ??? ?????, ?? ????????? ?? ???????' : '???? ???????? ??? ?????',
+        ...(forSale ? { forSale: true, salePrice: extra.sale_price, seller: getUser(extra.user_id, req.userId) } : {}),
+      });
+    }
+    if (count >= MAX_EXTRA_USERNAMES) return res.json({ username, available: false, price, reason: `????? ?????? ?? ?????? ${MAX_EXTRA_USERNAMES} ??????????` });
     res.json({ username, available: true, price, reason: '' });
   });
 
@@ -2048,10 +2061,117 @@ export function createApp({ db, dataDir, hub, adminUsernames = [], updateSource 
   // Отказаться от дополнительного юзернейма. FLUX не возвращаются, имя снова становится свободным.
   app.delete('/api/me/usernames/:name', (req, res) => {
     const name = cleanUsername(req.params.name);
-    const r = db.prepare('DELETE FROM user_usernames WHERE username = ? AND user_id = ?').run(name, req.userId);
-    if (!r.changes) throw new HttpError(404, 'username_not_found', 'Такого юзернейма у вас нет');
+    const row = db.prepare('SELECT username, sale_price FROM user_usernames WHERE username = ? AND user_id = ?').get(name, req.userId);
+    if (!row) throw new HttpError(404, 'username_not_found', '?????? ????????? ? ??? ???');
+    if (row.sale_price != null) throw new HttpError(400, 'username_listed', '??????? ???????? ? ??????? ????? ?????????');
+    db.prepare('DELETE FROM user_usernames WHERE username = ? AND user_id = ?').run(name, req.userId);
     hub.broadcastUser(req.userId, { type: 'user.updated', user: getUser(req.userId) });
     res.json(meView(req.userId));
+  });
+
+  // ---------- ??????????? ?????????? (Fragment-like) ----------
+
+  const USERNAME_SALE_MAX = 100_000_000;
+
+  function usernameListingView(row) {
+    return {
+      username: row.username,
+      price: row.sale_price,
+      listedAt: row.listed_at,
+      seller: getUser(row.user_id),
+    };
+  }
+
+  // ????????? ??????? ??????????? ??????????.
+  app.get('/api/usernames/market', (req, res) => {
+    const q = cleanUsername(req.query.q ?? '');
+    const limit = Math.max(1, Math.min(200, Math.floor(Number(req.query.limit ?? 50)) || 50));
+    const like = `%${q.replace(/[%_\\]/g, (c) => '\\' + c)}%`;
+    const rows = q
+      ? db.prepare(`SELECT username, user_id, sale_price, listed_at FROM user_usernames
+          WHERE sale_price IS NOT NULL AND username LIKE ? ESCAPE '\\'
+          ORDER BY listed_at DESC LIMIT ?`).all(like, limit)
+      : db.prepare(`SELECT username, user_id, sale_price, listed_at FROM user_usernames
+          WHERE sale_price IS NOT NULL
+          ORDER BY listed_at DESC LIMIT ?`).all(limit);
+    res.json(rows.map(usernameListingView));
+  });
+
+  // ????????? ???? ???. ???????? ?? ???????.
+  app.post('/api/me/usernames/:name/list', (req, res) => {
+    requireNotRestricted(req.userId);
+    const name = cleanUsername(req.params.name);
+    const row = db.prepare('SELECT username, user_id, sale_price FROM user_usernames WHERE username = ? AND user_id = ?').get(name, req.userId);
+    if (!row) throw new HttpError(404, 'username_not_found', '?????? ????????? ? ??? ???');
+    const price = Math.trunc(Number(req.body?.price));
+    if (!Number.isFinite(price) || price <= 0 || price > USERNAME_SALE_MAX) {
+      throw new HttpError(400, 'bad_price', '??????? ?????????? ???? ? FLUX');
+    }
+    db.prepare('UPDATE user_usernames SET sale_price = ?, listed_at = ? WHERE username = ? AND user_id = ?')
+      .run(price, now(), name, req.userId);
+    hub.broadcastUser(req.userId, { type: 'user.updated', user: getUser(req.userId) });
+    res.json({ ok: true, username: name, price, listedAt: now() });
+  });
+
+  // ????? ???? ???. ???????? ? ???????.
+  app.delete('/api/me/usernames/:name/list', (req, res) => {
+    const name = cleanUsername(req.params.name);
+    const row = db.prepare('SELECT username, user_id, sale_price FROM user_usernames WHERE username = ? AND user_id = ?').get(name, req.userId);
+    if (!row) throw new HttpError(404, 'username_not_found', '?????? ????????? ? ??? ???');
+    if (row.sale_price == null) throw new HttpError(400, 'not_listed', '???? ???????? ?? ????????? ?? ???????');
+    db.prepare('UPDATE user_usernames SET sale_price = NULL, listed_at = NULL WHERE username = ? AND user_id = ?')
+      .run(name, req.userId);
+    hub.broadcastUser(req.userId, { type: 'user.updated', user: getUser(req.userId) });
+    res.json({ ok: true, username: name });
+  });
+
+  // ?????? ???????? ? ????????????.
+  app.post('/api/usernames/:name/buy', (req, res) => {
+    requireNotRestricted(req.userId);
+    const name = cleanUsername(req.params.name);
+    const buyer = getUserRow.get(req.userId);
+    if (!buyer) throw new HttpError(404, 'user_not_found', '???????????? ?? ??????');
+    const listing = db.prepare('SELECT username, user_id, sale_price, price FROM user_usernames WHERE username = ?').get(name);
+    if (!listing || listing.sale_price == null) throw new HttpError(404, 'username_not_for_sale', '???? ???????? ?? ?????????');
+    if (listing.user_id === req.userId) throw new HttpError(400, 'own_username', '??? ??? ????????');
+    const askPrice = req.body?.price != null ? Math.trunc(Number(req.body.price)) : listing.sale_price;
+    if (!Number.isFinite(askPrice) || askPrice !== listing.sale_price) {
+      throw new HttpError(409, 'price_changed', `???? ??????????: ?????? ${listing.sale_price} FLUX`);
+    }
+    const seller = getUserRow.get(listing.user_id);
+    if (!seller) throw new HttpError(404, 'user_not_found', '???????? ?? ??????');
+
+    tx(db, () => {
+      const fresh = db.prepare('SELECT username, user_id, sale_price FROM user_usernames WHERE username = ?').get(name);
+      if (!fresh || fresh.sale_price == null) throw new HttpError(404, 'username_not_for_sale', '???? ???????? ?? ?????????');
+      if (fresh.user_id !== listing.user_id) throw new HttpError(409, 'username_not_for_sale', '???? ???????? ?????? ?? ?????????');
+      if (fresh.sale_price !== listing.sale_price) throw new HttpError(409, 'price_changed', `???? ??????????: ?????? ${fresh.sale_price} FLUX`);
+      if (fresh.user_id === req.userId) throw new HttpError(400, 'own_username', '??? ??? ????????');
+
+      // ????? ???. ?????????? ?????????? (?????????? ??? ?????? ??? ???. ??????????).
+      const buyerCount = db.prepare('SELECT COUNT(*) AS n FROM user_usernames WHERE user_id = ?').get(req.userId).n;
+      if (buyerCount >= MAX_EXTRA_USERNAMES) {
+        throw new HttpError(400, 'too_many_usernames', `????? ????? ?? ?????? ${MAX_EXTRA_USERNAMES} ??????????`);
+      }
+
+      // ?????? ?????? ???, ???? ?? ?????-?? ??????? ????????? ? ???????? ????? ??????????.
+      const buyerRow = getUserRow.get(req.userId);
+      if (buyerRow && buyerRow.username.toLowerCase() === name.toLowerCase()) {
+        throw new HttpError(400, 'username_conflict', '???? ???????? ??? ??? ????????');
+      }
+
+      moveFlux(req.userId, -fresh.sale_price, 'username_buy', `??????? @${name}`);
+      moveFlux(fresh.user_id, fresh.sale_price, 'username_sale', `??????? @${name}`);
+
+      // ??????? ????????, ????? ????????.
+      db.prepare('UPDATE user_usernames SET user_id = ?, sale_price = NULL, listed_at = NULL WHERE username = ?')
+        .run(req.userId, name);
+    });
+
+    postInfo(seller.id, `??? ???????? @${name} ????? @${buyer.username}. ?? ???????? ${listing.sale_price} FLUX.`);
+    pushMe(req.userId);
+    pushMe(seller.id);
+    res.json({ ok: true, username: name, price: listing.sale_price, sellerId: seller.id });
   });
 
   function giftItemView(it) {

@@ -218,7 +218,7 @@ private fun FeedPostCard(post: Post, active: Boolean, onOpenProfile: (String) ->
     val likes = post.reactions.filter { it.emoji == "❤️" }.sumOf { it.count }
     val liked = post.myReaction == "❤️"
 
-    LaunchedEffect(post.id) { repo.viewPost(post) }
+    LaunchedEffect(post.id) { runCatching { repo.viewPost(post) } }
     if (editing) EditPostDialog(post) { editing = false }
     if (deleting) DeletePostDialog(post) { deleting = false }
     if (showViewers) ViewersSheet(post.id) { showViewers = false }
@@ -493,13 +493,21 @@ private fun ShortsVideo(url: String?, active: Boolean, circle: Boolean) {
 private fun ViewersSheet(postId: String, onDismiss: () -> Unit) {
     val repo = RyzikApp.instance.repo
     var viewers by remember { mutableStateOf<List<PostViewer>?>(null) }
-    LaunchedEffect(postId) { viewers = runCatching { repo.postViewers(postId) }.getOrDefault(emptyList()) }
+    var error by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(postId) {
+        runCatching { repo.postViewers(postId) }
+            .onSuccess { viewers = it }
+            .onFailure { error = it.userMessage(); viewers = emptyList() }
+    }
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Text("Просмотры", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
+        if (error != null) {
+            Text(error!!, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
+        }
         val list = viewers
         if (list == null) {
             LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp))
-        } else if (list.isEmpty()) {
+        } else if (error == null && list.isEmpty()) {
             Text(
                 "Пока никто не смотрел",
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
@@ -530,10 +538,13 @@ private fun EditPostDialog(post: Post, onDismiss: () -> Unit) {
     val repo = RyzikApp.instance.repo
     val scope = rememberCoroutineScope()
     var text by remember { mutableStateOf(post.text) }
+    var saving by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { if (!saving) onDismiss() },
         title = { Text("Изменить пост") },
         text = {
+            Column {
             TextField(
                 value = text,
                 onValueChange = { text = it },
@@ -541,17 +552,25 @@ private fun EditPostDialog(post: Post, onDismiss: () -> Unit) {
                 minLines = 3,
                 modifier = Modifier.fillMaxWidth(),
             )
+        
+            if (error != null) Text(error!!, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+            }
         },
         confirmButton = {
             TextButton(
                 onClick = {
-                    onDismiss()
-                    scope.launch { runCatching { repo.editPost(post.id, text.trim(), post.privacy) } }
+                    saving = true
+                    error = null
+                    scope.launch {
+                        runCatching { repo.editPost(post.id, text.trim(), post.privacy) }
+                            .onSuccess { onDismiss() }
+                            .onFailure { error = it.userMessage(); saving = false }
+                    }
                 },
-                enabled = text.isNotBlank(),
-            ) { Text("Сохранить") }
+                enabled = text.isNotBlank() && !saving,
+            ) { if (saving) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else Text("Сохранить") }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Отмена") } },
+        dismissButton = { TextButton(onClick = onDismiss, enabled = !saving) { Text("Отмена") } },
     )
 }
 
@@ -560,16 +579,26 @@ private fun EditPostDialog(post: Post, onDismiss: () -> Unit) {
 private fun DeletePostDialog(post: Post, onDismiss: () -> Unit) {
     val repo = RyzikApp.instance.repo
     val scope = rememberCoroutineScope()
+    var deleting by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { if (!deleting) onDismiss() },
         title = { Text("Удалить пост?") },
-        text = { Text("Его не вернуть.") },
-        confirmButton = {
-            TextButton(onClick = {
-                onDismiss()
-                scope.launch { runCatching { repo.deletePost(post.id) } }
-            }) { Text("Удалить") }
+        text = { Column { Text("Его не вернуть."); if (error != null) { Spacer(Modifier.height(8.dp)); Text(error!!, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) } } },
+                confirmButton = {
+            TextButton(
+                onClick = {
+                    deleting = true
+                    error = null
+                    scope.launch {
+                        runCatching { repo.deletePost(post.id) }
+                            .onSuccess { onDismiss() }
+                            .onFailure { error = it.userMessage(); deleting = false }
+                    }
+                },
+                enabled = !deleting,
+            ) { if (deleting) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else Text("Удалить") }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Отмена") } },
+        dismissButton = { TextButton(onClick = onDismiss, enabled = !deleting) { Text("Отмена") } },
     )
 }

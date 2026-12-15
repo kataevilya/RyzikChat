@@ -77,6 +77,32 @@ data class UsernameOffer(val username: String = "", val available: Boolean = fal
 @Serializable
 data class UsernamePrices(val prices: List<Long> = listOf(10_000, 5_000, 2_500, 1_000, 500), val max: Int = 10, val owned: Int = 0)
 
+/** Листинг юзернейма на маркетплейсе (продажа/покупка между пользователями за FLUX). */
+@Serializable
+data class UsernameListing(
+    val username: String = "",
+    val price: Long = 0,
+    val listedAt: Long = 0,
+    val sellerId: String = "",
+    val sellerUsername: String = "",
+    val sellerDisplayName: String = "",
+    val sellerAvatarFileId: String? = null,
+    val seller: User? = null,
+) {
+    val resolvedSellerId: String get() = seller?.id?.takeIf { it.isNotBlank() } ?: sellerId
+    val resolvedSellerUsername: String get() = seller?.username?.takeIf { it.isNotBlank() } ?: sellerUsername
+    val resolvedSellerDisplayName: String get() = seller?.displayName?.takeIf { it.isNotBlank() } ?: sellerDisplayName
+    val resolvedSellerAvatarFileId: String? get() = seller?.avatarFileId ?: sellerAvatarFileId
+}
+
+/** Владение юзернеймом (расширенный DTO; не используется в User.extraUsernames для совместимости). */
+@Serializable
+data class OwnedUsername(
+    val username: String = "",
+    val price: Long? = null,
+    val listedAt: Long? = null,
+)
+
 @Serializable
 data class ProfileMusic(val fileId: String, val title: String = "")
 

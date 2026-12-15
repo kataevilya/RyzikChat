@@ -133,6 +133,7 @@ fun ProfileScreen(
     val scope = rememberCoroutineScope()
     var allBadges by remember { mutableStateOf<List<Badge>>(emptyList()) }
     var error by remember { mutableStateOf<String?>(null) }
+    var reloadNonce by remember { mutableIntStateOf(0) }
     var blocked by remember(userId) { mutableStateOf(false) }
     var editing by remember { mutableStateOf(false) }
     var name by remember { mutableStateOf("") }
@@ -152,9 +153,14 @@ fun ProfileScreen(
     var reportSent by remember(userId) { mutableStateOf(false) }
     var stickerBotSheet by remember { mutableStateOf(false) }
 
-    LaunchedEffect(userId) {
+    LaunchedEffect(userId, reloadNonce) {
+        error = null
         runCatching { repo.loadUser(userId) }.onSuccess { blocked = it.isBlocked }.onFailure { error = it.userMessage() }
-        if (me?.isAdmin == true) allBadges = runCatching { repo.badges() }.getOrDefault(emptyList())
+        if (me?.isAdmin == true) {
+            runCatching { repo.badges() }
+                .onSuccess { allBadges = it }
+                .onFailure { if (error == null) error = it.userMessage() }
+        }
     }
 
     Scaffold(topBar = {
@@ -173,7 +179,13 @@ fun ProfileScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             if (user == null) {
-                Text(error ?: "Загрузка…", Modifier.padding(32.dp))
+                Column(Modifier.padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(error ?: "Загрузка…", textAlign = TextAlign.Center)
+                    if (error != null) {
+                        Spacer(Modifier.height(8.dp))
+                        TextButton(onClick = { reloadNonce++ }) { Text("Повторить") }
+                    }
+                }
                 return@Column
             }
             val pop = remember { Animatable(0.6f) }
@@ -714,7 +726,9 @@ private fun ProfileMusicRow(music: app.ryzik.chat.data.ProfileMusic, modifier: M
                 if (loading) return@FilledIconButton
                 scope.launch {
                     loading = true
-                    runCatching { repo.profileMusicFile(music.fileId) }.onSuccess { f -> app.ryzik.chat.ui.chat.InlinePlayer.toggle(context, id, f) }
+                    runCatching { repo.profileMusicFile(music.fileId) }
+                        .onSuccess { f -> app.ryzik.chat.ui.chat.InlinePlayer.toggle(context, id, f) }
+                        .onFailure { android.widget.Toast.makeText(context, it.userMessage(), android.widget.Toast.LENGTH_SHORT).show() }
                     loading = false
                 }
             }) {
@@ -1023,7 +1037,7 @@ fun ChatInfoScreen(
                     ListItem(
                         headlineContent = { Text(if (chat.muted) "Включить звук" else "Выключить звук") },
                         leadingContent = { Icon(if (chat.muted) Icons.Rounded.Notifications else Icons.Rounded.NotificationsOff, null) },
-                        modifier = Modifier.clickable { scope.launch { runCatching { repo.setMuted(chat.id, !chat.muted) } } },
+                        modifier = Modifier.clickable { scope.launch { runCatching { repo.setMuted(chat.id, !chat.muted) }.onFailure { infoError = it.userMessage() } } },
                     )
                 }
                 item {
@@ -1038,7 +1052,7 @@ fun ChatInfoScreen(
                         leadingContent = { Avatar(u.displayName, repo.avatarUrl(u.avatarFileId), 44.dp, online = u.online) },
                         trailingContent = {
                             if (chat.myRole == "owner" && m.role == "admin") IconButton(onClick = {
-                                scope.launch { runCatching { repo.setChannelAdmin(chat.id, u.id, false) } }
+                                scope.launch { runCatching { repo.setChannelAdmin(chat.id, u.id, false) }.onFailure { infoError = it.userMessage() } }
                             }) { Icon(Icons.Rounded.PersonRemove, "Снять админа") }
                         },
                         modifier = Modifier.clickable { onOpenProfile(u.id) },
@@ -1049,13 +1063,13 @@ fun ChatInfoScreen(
                         ListItem(
                             headlineContent = { Text("Подписаться", color = MaterialTheme.colorScheme.primary) },
                             leadingContent = { Icon(Icons.Rounded.PersonAdd, null, tint = MaterialTheme.colorScheme.primary) },
-                            modifier = Modifier.clickable { scope.launch { runCatching { repo.subscribe(chat.id) } } },
+                            modifier = Modifier.clickable { scope.launch { runCatching { repo.subscribe(chat.id) }.onFailure { infoError = it.userMessage() } } },
                         )
                     } else if (chat.myRole != "owner") {
                         ListItem(
                             headlineContent = { Text("Отписаться", color = MaterialTheme.colorScheme.error) },
                             leadingContent = { Icon(Icons.AutoMirrored.Rounded.ExitToApp, null, tint = MaterialTheme.colorScheme.error) },
-                            modifier = Modifier.clickable { scope.launch { runCatching { repo.leave(chat.id) }.onSuccess { onLeft() } } },
+                            modifier = Modifier.clickable { scope.launch { runCatching { repo.leave(chat.id) }.onSuccess { onLeft() }.onFailure { infoError = it.userMessage() } } },
                         )
                     }
                 }
@@ -1105,7 +1119,7 @@ fun ChatInfoScreen(
                                     )
                                 }
                                 IconButton(onClick = {
-                                    scope.launch { runCatching { repo.removeMember(chat.id, u.id) } }
+                                    scope.launch { runCatching { repo.removeMember(chat.id, u.id) }.onFailure { infoError = it.userMessage() } }
                                 }) { Icon(Icons.Rounded.PersonRemove, "Исключить") }
                             }
                         },
@@ -1117,7 +1131,7 @@ fun ChatInfoScreen(
                         headlineContent = { Text("Покинуть группу", color = MaterialTheme.colorScheme.error) },
                         leadingContent = { Icon(Icons.AutoMirrored.Rounded.ExitToApp, null, tint = MaterialTheme.colorScheme.error) },
                         modifier = Modifier.clickable {
-                            scope.launch { runCatching { repo.removeMember(chat.id, myId!!) }.onSuccess { onLeft() } }
+                            scope.launch { runCatching { repo.removeMember(chat.id, myId!!) }.onSuccess { onLeft() }.onFailure { infoError = it.userMessage() } }
                         },
                     )
                 }
@@ -1150,7 +1164,7 @@ fun ChatInfoScreen(
                     scope.launch {
                         runCatching {
                             repo.updateChannel(chat.id, newTitle.trim(), newDescription.trim())
-                        }
+                        }.onFailure { infoError = it.userMessage() }
                     }
                 }) { Text("Сохранить") }
             },

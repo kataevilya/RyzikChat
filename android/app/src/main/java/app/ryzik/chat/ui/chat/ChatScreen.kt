@@ -305,7 +305,7 @@ fun ChatScreen(
     }
     LaunchedEffect(chatId) {
         launch { repo.sendErrors.collect { (c, msg) -> if (c == chatId) error = msg } }
-        val c = repo.chat(chatId) ?: runCatching { repo.loadChat(chatId) }.getOrNull()
+        val c = repo.chat(chatId) ?: runCatching { repo.loadChat(chatId) }.onFailure { error = it.userMessage() }.getOrNull()
         // Сообщения группы зашифрованы для участников: до вступления их не показать.
         if (!(c?.type == "group" && c.myRole == null)) runCatching { repo.loadLatest(chatId) }.onFailure { error = it.userMessage() }
     }
@@ -319,7 +319,7 @@ fun ChatScreen(
         snapshotFlow { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 }
             .distinctUntilChanged()
             .filter { it >= reversed.size - 5 }
-            .collect { runCatching { repo.loadOlder(chatId) } }
+            .collect { runCatching { repo.loadOlder(chatId) }.onFailure { error = it.userMessage() } }
     }
     // Новое своё сообщение — прыгаем вниз
     LaunchedEffect(messages.lastOrNull()?.id) {
@@ -379,14 +379,14 @@ fun ChatScreen(
             onPick = { i ->
                 scope.launch {
                     app.prefs.setChatWallpaper(chatId, i)
-                    if (chat?.wallpaperFileId != null) runCatching { repo.setWallpaper(chatId, null) }
+                    if (chat?.wallpaperFileId != null) runCatching { repo.setWallpaper(chatId, null) }.onFailure { error = it.userMessage() }
                 }
             },
             onPickAll = { i ->
                 scope.launch {
                     app.prefs.update { it.copy(wallpaper = i) }
                     app.prefs.clearChatWallpapers()
-                    if (chat?.wallpaperFileId != null) runCatching { repo.setWallpaper(chatId, null) }
+                    if (chat?.wallpaperFileId != null) runCatching { repo.setWallpaper(chatId, null) }.onFailure { error = it.userMessage() }
                 }
                 showWallpaperPicker = false
             },
@@ -397,7 +397,7 @@ fun ChatScreen(
             onRemove = {
                 scope.launch {
                     app.prefs.setChatWallpaper(chatId, null)
-                    if (chat?.wallpaperFileId != null) runCatching { repo.setWallpaper(chatId, null) }
+                    if (chat?.wallpaperFileId != null) runCatching { repo.setWallpaper(chatId, null) }.onFailure { error = it.userMessage() }
                 }
                 showWallpaperPicker = false
             },
@@ -471,10 +471,10 @@ fun ChatScreen(
                                         autoDownload = settings.autoDownload,
                                         users = users,
                                         onLongPress = { menuFor = m },
-                                        onDoubleTap = { if (!m.deleted && m.status == SendStatus.Sent) scope.launch { runCatching { repo.react(m, settings.quickReaction) } } },
+                                        onDoubleTap = { if (!m.deleted && m.status == SendStatus.Sent) scope.launch { runCatching { repo.react(m, settings.quickReaction) }.onFailure { error = it.userMessage() } } },
                                         onReply = { if (m.status == SendStatus.Sent) { editing = null; replyTo = m } },
                                         onOpenMedia = { onOpenMedia(m.id) },
-                                        onReactionClick = { emoji -> scope.launch { runCatching { repo.react(m, emoji) } } },
+                                        onReactionClick = { emoji -> scope.launch { runCatching { repo.react(m, emoji) }.onFailure { error = it.userMessage() } } },
                                         onReplyClick = { id ->
                                             val idx = reversed.indexOfFirst { it.id == id }
                                             if (idx >= 0) scope.launch { listState.animateScrollToItem(idx) }
@@ -640,12 +640,12 @@ fun ChatScreen(
                                     DropdownMenuItem(
                                         text = { Text(if (chat.muted) "Включить звук" else "Без звука") },
                                         leadingIcon = { Icon(if (chat.muted) Icons.Rounded.Notifications else Icons.Rounded.NotificationsOff, null) },
-                                        onClick = { showMenu = false; scope.launch { runCatching { repo.setMuted(chatId, !chat.muted) } } },
+                                        onClick = { showMenu = false; scope.launch { runCatching { repo.setMuted(chatId, !chat.muted) }.onFailure { error = it.userMessage() } } },
                                     )
                                     DropdownMenuItem(
                                         text = { Text(if (chat.pinned) "Открепить чат" else "Закрепить чат") },
                                         leadingIcon = { Icon(Icons.Rounded.PushPin, null) },
-                                        onClick = { showMenu = false; scope.launch { runCatching { repo.setPinned(chatId, !chat.pinned) } } },
+                                        onClick = { showMenu = false; scope.launch { runCatching { repo.setPinned(chatId, !chat.pinned) }.onFailure { error = it.userMessage() } } },
                                     )
                                 }
                                 if (chat?.type == "direct" && peer != null && !peer.isService) {
@@ -720,12 +720,14 @@ fun ChatScreen(
                                     scope.launch {
                                         var idx = reversed.indexOfFirst { it.id == pm.id }
                                         var tries = 0
+                                        var loadFailed = false
                                         while (idx < 0 && tries < 20 && repo.canLoadMore(chatId)) {
-                                            runCatching { repo.loadOlder(chatId) }
+                                            val loaded = runCatching { repo.loadOlder(chatId) }.onFailure { error = it.userMessage() }.isSuccess
+                                            if (!loaded) { loadFailed = true; break }
                                             idx = repo.messagesOf(chatId).value.asReversed().indexOfFirst { it.id == pm.id }
                                             tries++
                                         }
-                                        if (idx >= 0) listState.animateScrollToItem(idx) else error = "Сообщение не найдено"
+                                        if (idx >= 0) listState.animateScrollToItem(idx) else if (!loadFailed) error = "Сообщение не найдено"
                                     }
                                 },
                                 shape = RoundedCornerShape(26.dp),
@@ -776,7 +778,7 @@ fun ChatScreen(
                         joinText = if (chat.type == "group") "Вступить в группу" else "Подписаться",
                         muted = chat.muted,
                         onSubscribe = { scope.launch { runCatching { repo.subscribe(chatId); repo.loadLatest(chatId) }.onFailure { error = it.userMessage() } } },
-                        onToggleMute = { scope.launch { runCatching { repo.setMuted(chatId, !chat.muted) } } },
+                        onToggleMute = { scope.launch { runCatching { repo.setMuted(chatId, !chat.muted) }.onFailure { error = it.userMessage() } } },
                     )
                 } else
                 // Панель ответа/редактирования
@@ -1010,7 +1012,7 @@ fun ChatScreen(
                                     .background(if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh)
                                     .clickable {
                                         menuFor = null
-                                        scope.launch { runCatching { repo.react(m, e) } }
+                                        scope.launch { runCatching { repo.react(m, e) }.onFailure { error = it.userMessage() } }
                                     },
                                 contentAlignment = Alignment.Center,
                             ) { Text(e, fontSize = 24.sp) }
@@ -1030,7 +1032,9 @@ fun ChatScreen(
                     ) { showReactors = !showReactors }
                     if (showReactors) {
                         LaunchedEffect(m.id) {
-                            m.reactions.map { it.userId }.filter { users[it] == null }.distinct().forEach { id -> runCatching { repo.loadUser(id) } }
+                            m.reactions.map { it.userId }.filter { users[it] == null }.distinct().forEach { id ->
+                                runCatching { repo.loadUser(id) }.onFailure { error = it.userMessage() }
+                            }
                         }
                         Column(Modifier.heightIn(max = 280.dp).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp)) {
                             m.reactions.forEach { r ->
@@ -1049,13 +1053,19 @@ fun ChatScreen(
                 // Своё сообщение: кто его прочитал.
                 if (mine && !m.deleted && m.status == SendStatus.Sent && chat != null && chat.type != "saved") {
                     var readers by remember(m.id) { mutableStateOf<Readers?>(null) }
+                    var readersFailed by remember(m.id) { mutableStateOf(false) }
                     var showReaders by remember(m.id) { mutableStateOf(false) }
-                    LaunchedEffect(m.id) { readers = runCatching { repo.api.readers(m.id) }.getOrNull() }
+                    LaunchedEffect(m.id) {
+                        runCatching { repo.api.readers(m.id) }
+                            .onSuccess { readers = it }
+                            .onFailure { readersFailed = true; error = it.userMessage() }
+                    }
                     val r = readers
                     SheetItem(
                         when {
-                            r == null -> "Загружаю, кто прочитал…"
-                            r.count == 0 -> "Ещё никто не прочитал"
+                            readersFailed && r == null -> "Не удалось загрузить"
+                            r == null -> "Загрузка..."
+                            r.count == 0 -> "Никто не прочитал"
                             chat.type == "direct" -> "Прочитано"
                             else -> "Прочитали: ${r.count}"
                         },

@@ -530,6 +530,39 @@ class ApiClient(
     suspend fun buyUsername(username: String) = call("POST", "/api/me/usernames", buildJsonObject { put("username", username) }, User.serializer())
     suspend fun releaseUsername(username: String) =
         call("DELETE", "/api/me/usernames/" + java.net.URLEncoder.encode(username, "UTF-8"), null, User.serializer())
+
+    // --- Username marketplace (user-to-user, FLUX) ---
+    suspend fun usernameMarket(q: String = "", limit: Int = 50): List<UsernameListing> {
+        val params = buildList {
+            if (q.isNotBlank()) add("q=" + java.net.URLEncoder.encode(q, "UTF-8"))
+            add("limit=$limit")
+        }.joinToString("&")
+        return call("GET", "/api/usernames/market?$params", null, ListSerializer(UsernameListing.serializer()))
+    }
+
+    suspend fun listUsernameForSale(username: String, price: Long) =
+        call(
+            "POST",
+            "/api/me/usernames/" + java.net.URLEncoder.encode(username, "UTF-8") + "/list",
+            buildJsonObject { put("price", price) },
+            User.serializer(),
+        )
+
+    suspend fun cancelUsernameListing(username: String) =
+        call(
+            "DELETE",
+            "/api/me/usernames/" + java.net.URLEncoder.encode(username, "UTF-8") + "/list",
+            null,
+            User.serializer(),
+        )
+
+    suspend fun buyUsernameFromMarket(username: String, price: Long) =
+        call(
+            "POST",
+            "/api/usernames/" + java.net.URLEncoder.encode(username, "UTF-8") + "/buy",
+            buildJsonObject { put("price", price) },
+            User.serializer(),
+        )
     suspend fun giftShop() = call("GET", "/api/gifts/shop", null, ListSerializer(GiftItem.serializer()))
     suspend fun buyGift(itemId: String, toUserId: String?, message: String) =
         call("POST", "/api/gifts/buy", buildJsonObject { put("itemId", itemId); put("toUserId", toUserId); put("message", message) }, OwnedGift.serializer())

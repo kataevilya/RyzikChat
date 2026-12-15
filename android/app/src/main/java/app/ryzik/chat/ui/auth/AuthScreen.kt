@@ -73,9 +73,14 @@ import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import app.ryzik.chat.R
 import app.ryzik.chat.RyzikApp
+import app.ryzik.chat.data.ApiException
 import app.ryzik.chat.data.userMessage
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import java.net.ConnectException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
+import java.io.IOException
 
 @Composable
 fun AuthScreen(onBack: () -> Unit, onOpenTerms: () -> Unit) {
@@ -109,7 +114,7 @@ fun AuthScreen(onBack: () -> Unit, onOpenTerms: () -> Unit) {
                 if (register) repo.register(username, displayName.ifBlank { username }, password)
                 else codeStep = repo.login(username, password)
             } catch (e: Exception) {
-                error = e.userMessage()
+                error = e.authUserMessage()
             } finally {
                 loading = false
             }
@@ -269,6 +274,25 @@ fun AuthScreen(onBack: () -> Unit, onOpenTerms: () -> Unit) {
     }
 }
 
+private fun Throwable.authUserMessage(): String = when (this) {
+    is ApiException -> when (status) {
+        502, 503, 504 -> "Сервер запускается или временно недоступен. Если он долго не использовался, ему нужно 20–30 секунд на запуск — попробуйте ещё раз чуть позже."
+        else -> userMessage()
+    }
+    is SocketTimeoutException -> "Сервер слишком долго не отвечает. Возможно, он просыпается после паузы — подождите 20–30 секунд и попробуйте ещё раз."
+    is UnknownHostException -> "Не удалось найти сервер. Проверьте подключение к интернету."
+    is ConnectException -> "Не удалось подключиться к серверу. Проверьте интернет или попробуйте позже."
+    is IOException -> {
+        val msg = message.orEmpty()
+        if (msg.contains("timeout", ignoreCase = true) || msg.contains("timed out", ignoreCase = true)) {
+            "Сервер слишком долго не отвечает. Возможно, он просыпается после паузы — подождите 20–30 секунд и попробуйте ещё раз."
+        } else {
+            "Не удалось связаться с сервером. Проверьте интернет-соединение и попробуйте снова."
+        }
+    }
+    else -> userMessage()
+}
+
 /** Второй шаг входа: пароль двухэтапной проверки, если пользователь её включил. */
 @Composable
 private fun LoginCodeStep(step: app.ryzik.chat.data.LoginResponse, onBack: () -> Unit) {
@@ -286,7 +310,7 @@ private fun LoginCodeStep(step: app.ryzik.chat.data.LoginResponse, onBack: () ->
             try {
                 repo.confirmLogin2fa(password)
             } catch (e: Exception) {
-                error = e.userMessage()
+                error = e.authUserMessage()
             } finally {
                 loading = false
             }
