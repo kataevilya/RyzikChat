@@ -153,23 +153,34 @@ private fun UsernamesContent(contentPadding: Modifier = Modifier) {
     LaunchedEffect(marketQuery, marketRefresh) {
         marketLoading = true
         marketError = null
-        delay(300)
-        runCatching { repo.usernameMarket(marketQuery.trim()).filter { it.resolvedSellerId != me.id } }
-            .onSuccess { market = it }
-            .onFailure { e ->
-                val msg = e.userMessage()
-                marketError = if (msg.contains("404") || msg.contains("Not Found", true)) "Маркет никнеймов появится после обновления сервера" else msg
-            }
-        marketLoading = false
+        try {
+            delay(300)
+            val list = repo.usernameMarket(marketQuery.trim()).filter { it.resolvedSellerId != me.id }
+            market = list
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            val msg = e.userMessage()
+            marketError = if (msg.contains("404") || msg.contains("Not Found", true)) "Маркет никнеймов появится после обновления сервера" else msg
+        } finally {
+            marketLoading = false
+        }
     }
 
     LaunchedEffect(query) {
         check = null
         if (query.length < 3) { checking = false; return@LaunchedEffect }
         checking = true
-        delay(350)
-        check = runCatching { repo.api.checkUsername(query) }.getOrElse { UsernameOffer(query, false, 0, it.userMessage()) }
-        checking = false
+        try {
+            delay(350)
+            check = repo.api.checkUsername(query)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            check = UsernameOffer(query, false, 0, e.userMessage())
+        } finally {
+            checking = false
+        }
     }
 
     Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).then(contentPadding)) {
