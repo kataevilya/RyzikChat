@@ -2182,11 +2182,10 @@ export function createApp({ db, dataDir, hub, adminUsernames = [], updateSource 
         .run(req.userId, name);
     });
 
-    postInfo(seller.id, `??? ???????? @${name} ????? @${buyer.username}. ?? ???????? ${listing.sale_price} FLUX.`);
-    pushMe(req.userId);
-    pushMe(seller.id);
-    res.json({ ok: true, username: name, price: listing.sale_price, sellerId: seller.id });
-  });
+    try { postInfo(seller.id, `Ваш никнейм @${name} купили за ${listing.sale_price} FLUX`); } catch { /* best effort */ }
+    hub.broadcastUser(req.userId, { type: 'user.updated', user: getUser(req.userId) });
+    hub.broadcastUser(seller.id, { type: 'user.updated', user: getUser(seller.id) });
+    res.json({ ok: true, username: name, price: listing.sale_price, sellerId: seller.id });  });
 
   function giftItemView(it) {
     return {
@@ -2504,6 +2503,7 @@ export function createApp({ db, dataDir, hub, adminUsernames = [], updateSource 
     const gift = CALENDAR_GIFTS_BY_DAY.get(day);
     if (!userId) throw new HttpError(400, 'bad_user', 'Укажите userId');
     if (!gift) throw new HttpError(400, 'bad_day', 'Неизвестный день календаря');
+    if (year !== CALENDAR_YEAR) throw new HttpError(400, 'bad_year', 'Неподдерживаемый год календаря');
 
     const target = getUserRow.get(userId);
     if (!target || target.id === SYSTEM_ID) throw new HttpError(404, 'user_not_found', 'Пользователь не найден');
@@ -2525,35 +2525,37 @@ export function createApp({ db, dataDir, hub, adminUsernames = [], updateSource 
       } else if (gift.type === 'premium') {
         const fresh = getUserRow.get(userId);
         if (fresh.is_premium) {
-          // lifetime premium — no extension needed
-          delivery = { type: 'premium', days: gift.value, mode: 'lifetime_already' };
+          throw new HttpError(409, 'already_premium', 'У пользователя уже пожизненный Premium — подарок не был списан');
         } else {
           const from = Math.max(now(), fresh.premium_until ?? 0);
           const until = from + gift.value * 86_400_000;
           db.prepare('UPDATE users SET premium_until = ? WHERE id = ?').run(until, userId);
           delivery = { type: 'premium', days: gift.value, premiumUntil: until };
         }
-      } else if (gift.type === 'nft') {
-        // Try to find an existing NFT gift item by title (exact, then without "NFT " prefix).
+            } else if (gift.type === 'nft') {
+        // Strict deterministic match: exact title (with/without "NFT " prefix), active item only.
         const nameNoPrefix = gift.name.replace(/^NFT\s+/i, '').trim();
         const item =
-          db.prepare("SELECT * FROM gift_items WHERE kind = 'nft' AND lower(title) = lower(?) ORDER BY active DESC, created_at DESC LIMIT 1").get(gift.name)
-          || db.prepare("SELECT * FROM gift_items WHERE kind = 'nft' AND lower(title) = lower(?) ORDER BY active DESC, created_at DESC LIMIT 1").get(nameNoPrefix)
-          || db.prepare("SELECT * FROM gift_items WHERE kind = 'nft' AND lower(title) LIKE lower(?) ORDER BY active DESC, created_at DESC LIMIT 1").get(`%${nameNoPrefix}%`);
+          db.prepare("SELECT * FROM gift_items WHERE kind = 'nft' AND active = 1 AND lower(title) = lower(?) ORDER BY created_at DESC LIMIT 1").get(gift.name)
+          || db.prepare("SELECT * FROM gift_items WHERE kind = 'nft' AND active = 1 AND lower(title) = lower(?) ORDER BY created_at DESC LIMIT 1").get(nameNoPrefix);
         if (!item) {
-          delivery = { type: 'nft', mode: 'record_only', note: 'NFT item not found by name; grant recorded without creating inventory item' };
-        } else if (item.supply != null && item.sold >= item.supply) {
-          throw new HttpError(409, 'sold_out', `NFT «${item.title}» закончился (supply исчерпан)`);
-        } else {
-          const giftRowId = newId();
-          const serial = (item.sold ?? 0) + 1;
-          db.prepare('UPDATE gift_items SET sold = sold + 1 WHERE id = ?').run(item.id);
-          db.prepare('INSERT INTO gifts (id, item_id, serial, owner_id, from_user_id, message, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
-            .run(giftRowId, item.id, serial, userId, null, `Подарок календаря: ${gift.name}`, now());
-          delivery = { type: 'nft', mode: 'gift_item', itemId: item.id, itemTitle: item.title, giftId: giftRowId, serial };
+          throw new HttpError(409, 'nft_item_not_found', `NFT-подарок «${gift.name}» не найден среди активных gift_items`);
         }
+        const freshItem = giftItemRow.get(item.id);
+        if (!freshItem || !freshItem.active) {
+          throw new HttpError(409, 'nft_item_not_found', `NFT-подарок «${gift.name}» недоступен`);
+        }
+        if (freshItem.supply != null && freshItem.sold >= freshItem.supply) {
+          throw new HttpError(409, 'sold_out', `NFT ${freshItem.title} закончился (supply исчерпан)`);
+        }
+        const giftRowId = newId();
+        const serial = (freshItem.sold ?? 0) + 1;
+        db.prepare('UPDATE gift_items SET sold = sold + 1 WHERE id = ?').run(freshItem.id);
+        db.prepare('INSERT INTO gifts (id, item_id, serial, owner_id, from_user_id, message, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
+          .run(giftRowId, freshItem.id, serial, userId, null, `Подарок календаря: ${gift.name}`, now());
+        delivery = { type: 'nft', mode: 'gift_item', itemId: freshItem.id, itemTitle: freshItem.title, giftId: giftRowId, serial };
       } else {
-        throw new HttpError(400, 'bad_gift_type', 'Неподдерживаемый тип подарка');
+        throw new HttpError(400, 'bad_gift_type', 'Неизвестный тип подарка');
       }
 
       db.prepare(`INSERT INTO calendar_gift_grants (id, user_id, day, year, gift_type, gift_value, gift_name, granted_by, created_at)
@@ -2573,7 +2575,7 @@ export function createApp({ db, dataDir, hub, adminUsernames = [], updateSource 
           : `Вам выдан подарок календаря (${day} декабря): ${gift.name}. (начисление зафиксировано)`;
     try { postInfo(userId, note); } catch { /* не блокируем выдачу */ }
 
-    pushMe(userId);
+    hub.broadcastUser(userId, { type: 'user.updated', user: getUser(userId) });
     if (delivery.type === 'nft' && delivery.mode === 'gift_item') {
       hub.sendToUsers([userId], { type: 'gifts.changed' });
     }

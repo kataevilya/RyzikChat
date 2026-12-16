@@ -65,6 +65,8 @@ import app.ryzik.chat.data.UsernamePrices
 import app.ryzik.chat.data.userMessage
 import app.ryzik.chat.ui.theme.GlassSurface as Surface
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.launch
 
 private val PriceLabels = listOf("3 символа", "4 символа", "5 символов", "6-7 символов", "8 и больше")
@@ -237,15 +239,14 @@ private fun UsernamesContent(contentPadding: Modifier = Modifier, showHeader: Bo
         marketError = null
         try {
             delay(300)
-            val list = repo.usernameMarket(marketQuery.trim()).filter { it.resolvedSellerId != me.id }
-            market = list
+            market = repo.usernameMarket(marketQuery.trim())
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
             val msg = e.userMessage()
             marketError = if (msg.contains("404") || msg.contains("Not Found", true)) "Маркет никнеймов появится после обновления сервера" else msg
         } finally {
-            marketLoading = false
+            if (kotlinx.coroutines.currentCoroutineContext().isActive) marketLoading = false
         }
     }
 
@@ -261,7 +262,7 @@ private fun UsernamesContent(contentPadding: Modifier = Modifier, showHeader: Bo
         } catch (e: Exception) {
             check = UsernameOffer(query, false, 0, e.userMessage())
         } finally {
-            checking = false
+            if (kotlinx.coroutines.currentCoroutineContext().isActive) checking = false
         }
     }
 
@@ -344,14 +345,15 @@ private fun UsernamesContent(contentPadding: Modifier = Modifier, showHeader: Bo
                 shape = RoundedCornerShape(16.dp),
             )
             Spacer(Modifier.height(10.dp))
+            val marketForOthers = market.filter { it.resolvedSellerId != me.id }
             when {
                 marketLoading -> Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.Center) { CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp) }
                 marketError != null -> {
                     Text(marketError ?: "Ошибка", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                     TextButton(onClick = { refreshMarket() }) { Text("Повторить") }
                 }
-                market.isEmpty() -> Text("Пока нет объявлений.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-                else -> market.forEach { item -> MarketRow(item, onBuy = { buyMarket = item }) }
+                marketForOthers.isEmpty() -> Text("Пока нет объявлений.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                else -> marketForOthers.forEach { item -> MarketRow(item, onBuy = { buyMarket = item }) }
             }
         }
 

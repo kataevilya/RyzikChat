@@ -61,6 +61,8 @@ import app.ryzik.chat.ui.components.BadgeChip
 import app.ryzik.chat.ui.components.BadgeIcons
 import app.ryzik.chat.ui.components.parseColor
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.launch
 
 private val AdminTabs = listOf("Бейджи", "Пользователи", "NFT", "Группы и каналы", "Журнал", "Сервер", "Сезон", "Календарь")
@@ -87,7 +89,13 @@ fun AdminScreen(onBack: () -> Unit, onOpenProfile: (String) -> Unit) {
     LaunchedEffect(query) {
         if (query.isBlank()) { found = emptyList(); return@LaunchedEffect }
         delay(300)
-        found = runCatching { repo.searchUsers(query) }.getOrDefault(emptyList())
+        found = try {
+            repo.searchUsers(query)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            emptyList()
+        }
     }
 
     Scaffold(
@@ -327,9 +335,12 @@ private fun CalendarGiftsAdmin(modifier: Modifier) {
             onDismiss = { grantDay = null },
             onConfirm = { user ->
                 grantDay = null
+                error = null
+                info = null
                 scope.launch {
                     runCatching { api.grantCalendarGift(user.id, day.day) }
                         .onSuccess {
+                            error = null
                             info = "Подарок  выдан @"
                             runCatching { api.adminCalendarGifts() }.onSuccess { remote ->
                                 if (remote.isNotEmpty()) {
@@ -338,7 +349,7 @@ private fun CalendarGiftsAdmin(modifier: Modifier) {
                                 }
                             }
                         }
-                        .onFailure { error = it.userMessage() }
+                        .onFailure { info = null; error = it.userMessage() }
                 }
             },
         )
@@ -356,8 +367,15 @@ private fun CalendarGrantDialog(day: CalendarGiftDay, onDismiss: () -> Unit, onC
         if (query.isBlank()) { results = emptyList(); searching = false; return@LaunchedEffect }
         searching = true
         kotlinx.coroutines.delay(300)
-        results = runCatching { repo.searchUsers(query.trim()) }.getOrDefault(emptyList())
-        searching = false
+        try {
+            results = repo.searchUsers(query.trim())
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            results = emptyList()
+        } finally {
+            if (kotlinx.coroutines.currentCoroutineContext().isActive) searching = false
+        }
     }
     AlertDialog(
         onDismissRequest = onDismiss,
