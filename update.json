@@ -1,7 +1,7 @@
 {
-  "versionCode": 86,
-  "versionName": "0.8.73",
-  "notes": "Версия 0.8.73: исправления багов RyzikSell, админ-календаря и сервера",
+  "versionCode": 87,
+  "versionName": "0.8.74",
+  "notes": "Версия 0.8.74: улучшения интерфейса и релизов (название/описание)",
   "serverUrl": "https://ryzik3489-ryzikchat.hf.space",
   "desktop": {
     "exe": "https://github.com/kataevilya/RyzikChat/releases/download/ryzikchat-latest/RyzikChat-Setup.exe",
