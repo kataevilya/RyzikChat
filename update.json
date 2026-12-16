@@ -1,7 +1,7 @@
 {
-  "versionCode": 84,
-  "versionName": "0.8.71",
-  "notes": "Версия 0.8.71: выдача подарков адвент-календаря из админки",
+  "versionCode": 85,
+  "versionName": "0.8.72",
+  "notes": "Версия 0.8.72: обновлённый дизайн RyzikSell (маркетплейс никнеймов)",
   "serverUrl": "https://ryzik3489-ryzikchat.hf.space",
   "desktop": {
     "exe": "https://github.com/kataevilya/RyzikChat/releases/download/ryzikchat-latest/RyzikChat-Setup.exe",

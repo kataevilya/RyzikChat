@@ -1,6 +1,7 @@
 package app.ryzik.chat.ui.flux
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,6 +23,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AlternateEmail
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Sell
+import androidx.compose.material.icons.rounded.ShoppingBag
+import androidx.compose.material.icons.rounded.Storefront
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -73,23 +78,24 @@ fun UsernamesCard(modifier: Modifier = Modifier) {
     var open by remember { mutableStateOf(false) }
     Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainer, modifier = modifier) {
         Row(Modifier.clickable { open = true }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(44.dp).clip(CircleShape).background(Brush.linearGradient(FluxGradient)), contentAlignment = Alignment.Center) {
-                Icon(Icons.Rounded.AlternateEmail, null, tint = Color.White)
+            Box(Modifier.size(46.dp).clip(RoundedCornerShape(16.dp)).background(Brush.linearGradient(FluxGradient)), contentAlignment = Alignment.Center) {
+                Icon(Icons.Rounded.Storefront, null, tint = Color.White)
             }
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
-                Text("Юзернеймы", style = MaterialTheme.typography.titleMedium)
+                Text("RyzikSell", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Text(
                     me?.extraUsernames?.takeIf { it.isNotEmpty() }?.joinToString(", ") { "@$it" }
-                        ?: "Покупка и продажа никнеймов за FLUX",
+                        ?: "Маркетплейс никнеймов за FLUX",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
                 )
             }
-            Text("от", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.width(4.dp))
-            FluxAmount(500)
+            Column(horizontalAlignment = Alignment.End) {
+                Text("от", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                FluxAmount(500, iconSize = 15.dp)
+            }
         }
     }
     if (open) UsernamesSheet(onDismiss = { open = false })
@@ -110,20 +116,96 @@ fun RyzikSellScreen(modifier: Modifier = Modifier) {
     val auth by RyzikApp.instance.repo.auth.collectAsState()
     val me = (auth as? AuthState.LoggedIn)?.me ?: return
     Column(modifier.fillMaxSize()) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text("RyzikSell · Юзернеймы", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-            FluxAmount(me.flux)
+        UsernamesContent(
+            contentPadding = Modifier.padding(bottom = 24.dp),
+            showHeader = false,
+            topContent = {
+                RyzikSellHero(
+                    balance = me.flux,
+                    myCount = me.extraUsernames.size,
+                    modifier = Modifier.padding(top = 10.dp, bottom = 4.dp),
+                )
+            },
+        )
+    }
+}
+
+@Composable
+private fun RyzikSellHero(balance: Long, myCount: Int, modifier: Modifier = Modifier) {
+    Box(
+        modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(28.dp))
+            .background(
+                Brush.linearGradient(
+                    listOf(Color(0xFF2B1A57), Color(0xFF5B3FD6), Color(0xFF2FA8FF))
+                )
+            )
+            .padding(20.dp)
+    ) {
+        Column {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(48.dp).clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Rounded.Storefront, null, tint = Color.White, modifier = Modifier.size(26.dp))
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("RyzikSell", style = MaterialTheme.typography.headlineSmall, color = Color.White, fontWeight = FontWeight.ExtraBold)
+                    Text("Маркетплейс никнеймов", style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.85f))
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                HeroStat("Баланс", balanceLabel(balance), Modifier.weight(1f))
+                HeroStat("Мои ники", myCount.toString(), Modifier.weight(1f))
+                HeroStat("Сделки", "за FLUX", Modifier.weight(1f))
+            }
         }
-        UsernamesContent(Modifier.padding(bottom = 24.dp).navigationBarsPadding())
+    }
+}
+
+@Composable
+private fun HeroStat(title: String, value: String, modifier: Modifier = Modifier) {
+    Column(
+        modifier.clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.12f)).padding(horizontal = 12.dp, vertical = 10.dp)
+    ) {
+        Text(title, style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.75f))
+        Spacer(Modifier.height(4.dp))
+        Text(value, style = MaterialTheme.typography.titleSmall, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1)
+    }
+}
+
+private fun balanceLabel(v: Long): String = when {
+    v >= 1_000_000 -> String.format("%.1fM", v / 1_000_000.0)
+    v >= 10_000 -> String.format("%.1fK", v / 1_000.0)
+    else -> v.toString()
+}
+
+@Composable
+private fun SectionCard(title: String, subtitle: String? = null, icon: androidx.compose.ui.graphics.vector.ImageVector? = null, content: @Composable () -> Unit) {
+    Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (icon != null) {
+                    Box(Modifier.size(34.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
+                        Icon(icon, null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(18.dp))
+                    }
+                    Spacer(Modifier.width(10.dp))
+                }
+                Column(Modifier.weight(1f)) {
+                    Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            content()
+        }
     }
 }
 
 /** Общее содержимое площадки: список ников, маркет, покупка/продажа за FLUX. */
 @Composable
-private fun UsernamesContent(contentPadding: Modifier = Modifier) {
+private fun UsernamesContent(contentPadding: Modifier = Modifier, showHeader: Boolean = true, topContent: (@Composable () -> Unit)? = null) {
     val repo = RyzikApp.instance.repo
     val scope = rememberCoroutineScope()
     val auth by repo.auth.collectAsState()
@@ -183,106 +265,110 @@ private fun UsernamesContent(contentPadding: Modifier = Modifier) {
         }
     }
 
-    Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).then(contentPadding)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Юзернеймы", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-            FluxAmount(me.flux)
-        }
-        Text(
-            "Покупайте свободные ники или ники других пользователей за FLUX. Свои доп. ники можно выставить на продажу.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 6.dp, bottom = 16.dp),
-        )
-
-        Text("Ваши ники", style = MaterialTheme.typography.titleMedium)
-        Spacer(Modifier.height(8.dp))
-        UsernameRow("@${me.username}", "Основной юзернейм", main = true)
-        me.extraUsernames.forEach { name ->
-            val listed = market.find { it.username.equals(name, true) && it.resolvedSellerId == me.id }
-            UsernameRow(
-                name = "@$name",
-                subtitle = if (listed != null) "На продаже за ${listed.price} FLUX" else "Дополнительный юзернейм",
-                main = false,
-                onMakeMain = { makeMainTarget = name },
-                onRelease = { releaseTarget = name },
-                onSell = { sellTarget = name },
-                onCancelSale = if (listed != null) { { cancelTarget = name } } else null,
+    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).then(contentPadding), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        topContent?.invoke()
+        if (showHeader) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Юзернеймы", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                FluxAmount(me.flux)
+            }
+            Text(
+                "Покупайте свободные ники или ники других пользователей за FLUX. Свои доп. ники можно выставить на продажу.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        if (me.extraUsernames.isEmpty()) {
-            Text("Дополнительных ников пока нет.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-        }
-        if (me.extraUsernames.size >= prices.max) {
-            Text("Использованы все ${prices.max} слотов.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp))
-        }
 
-        Spacer(Modifier.height(18.dp))
-        Text("Купить свободный ник", style = MaterialTheme.typography.titleMedium)
-        Spacer(Modifier.height(8.dp))
-        OutlinedTextField(
-            value = query, onValueChange = { query = it.filter { c -> c.isLetterOrDigit() || c == '_' }.take(32) },
-            modifier = Modifier.fillMaxWidth(), singleLine = true,
-            label = { Text("Новый юзернейм") }, prefix = { Text("@") },
-            trailingIcon = { if (checking) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) },
-        )
-        check?.let { c ->
-            Spacer(Modifier.height(10.dp))
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    if (c.available) Icons.Rounded.CheckCircle else Icons.Rounded.AlternateEmail,
-                    null,
-                    tint = if (c.available) Color(0xFF2FBF71) else MaterialTheme.colorScheme.onSurfaceVariant,
+        SectionCard("Ваши ники", "Основной и дополнительные никнеймы", Icons.Rounded.AlternateEmail) {
+            UsernameRow("@${me.username}", "Основной юзернейм", main = true)
+            me.extraUsernames.forEach { name ->
+                val listed = market.find { it.username.equals(name, true) && it.resolvedSellerId == me.id }
+                UsernameRow(
+                    name = "@$name",
+                    subtitle = if (listed != null) "На продаже за ${listed.price} FLUX" else "Дополнительный юзернейм",
+                    main = false,
+                    onMakeMain = { makeMainTarget = name },
+                    onRelease = { releaseTarget = name },
+                    onSell = { sellTarget = name },
+                    onCancelSale = if (listed != null) { { cancelTarget = name } } else null,
                 )
-                Spacer(Modifier.width(10.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        when {
-                            c.available -> "@${c.username} свободен"
-                            c.reason == "for_sale" -> "@${c.username} продаётся на маркете"
-                            else -> "@${c.username} занят"
-                        },
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Text(if (c.available) "Можно купить за ${c.price} FLUX" else (c.reason ?: ""), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (me.extraUsernames.isEmpty()) {
+                Text("Дополнительных ников пока нет.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+            }
+            if (me.extraUsernames.size >= prices.max) {
+                Text("Использованы все ${prices.max} слотов.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp))
+            }
+        }
+
+        SectionCard("Купить свободный ник", "Проверьте имя и купите его за FLUX", Icons.Rounded.Search) {
+            OutlinedTextField(
+                value = query, onValueChange = { query = it.filter { c -> c.isLetterOrDigit() || c == '_' }.take(32) },
+                modifier = Modifier.fillMaxWidth(), singleLine = true,
+                label = { Text("Новый юзернейм") }, prefix = { Text("@") },
+                trailingIcon = { if (checking) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) },
+                shape = RoundedCornerShape(16.dp),
+            )
+            check?.let { c ->
+                Spacer(Modifier.height(10.dp))
+                Surface(shape = RoundedCornerShape(16.dp), color = if (c.available) Color(0xFF2FBF71).copy(alpha = 0.10f) else MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.fillMaxWidth()) {
+                    Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            if (c.available) Icons.Rounded.CheckCircle else Icons.Rounded.AlternateEmail,
+                            null,
+                            tint = if (c.available) Color(0xFF2FBF71) else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Spacer(Modifier.width(10.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                when {
+                                    c.available -> "@${c.username} свободен"
+                                    c.reason == "for_sale" -> "@${c.username} продаётся на маркете"
+                                    else -> "@${c.username} занят"
+                                },
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            Text(if (c.available) "Можно купить за ${c.price} FLUX" else (c.reason ?: ""), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        if (c.available) Button(onClick = { buyTarget = c }) { Text("Купить") }
+                    }
                 }
-                if (c.available) Button(onClick = { buyTarget = c }) { Text("Купить") }
             }
         }
 
-        Spacer(Modifier.height(18.dp))
-        Text("Маркет ников", style = MaterialTheme.typography.titleMedium)
-        Text("Ники, которые продают другие пользователи за FLUX.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp, bottom = 8.dp))
-        OutlinedTextField(
-            value = marketQuery, onValueChange = { marketQuery = it.filter { c -> c.isLetterOrDigit() || c == '_' }.take(32) },
-            modifier = Modifier.fillMaxWidth(), singleLine = true,
-            label = { Text("Поиск по маркету") }, prefix = { Text("@") },
-        )
-        Spacer(Modifier.height(8.dp))
-        when {
-            marketLoading -> Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.Center) { CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp) }
-            marketError != null -> {
-                Text(marketError ?: "Ошибка", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-                TextButton(onClick = { refreshMarket() }) { Text("Повторить") }
-            }
-            market.isEmpty() -> Text("Пока нет объявлений.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-            else -> market.forEach { item ->
-                MarketRow(item, onBuy = { buyMarket = item })
+        SectionCard("Маркет ников", "Ники, которые продают другие пользователи", Icons.Rounded.Storefront) {
+            OutlinedTextField(
+                value = marketQuery, onValueChange = { marketQuery = it.filter { c -> c.isLetterOrDigit() || c == '_' }.take(32) },
+                modifier = Modifier.fillMaxWidth(), singleLine = true,
+                label = { Text("Поиск по маркету") }, prefix = { Text("@") },
+                shape = RoundedCornerShape(16.dp),
+            )
+            Spacer(Modifier.height(10.dp))
+            when {
+                marketLoading -> Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.Center) { CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp) }
+                marketError != null -> {
+                    Text(marketError ?: "Ошибка", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                    TextButton(onClick = { refreshMarket() }) { Text("Повторить") }
+                }
+                market.isEmpty() -> Text("Пока нет объявлений.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                else -> market.forEach { item -> MarketRow(item, onBuy = { buyMarket = item }) }
             }
         }
 
-        Spacer(Modifier.height(18.dp))
-        Text("Цены за свободные ники", style = MaterialTheme.typography.titleMedium)
-        Spacer(Modifier.height(6.dp))
-        prices.prices.forEachIndexed { i, price ->
-            val label = PriceLabels.getOrNull(i) ?: "${i + 3} символов"
-            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(label, modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                FluxAmount(price, iconSize = 16.dp, bold = false)
+        SectionCard("Цены за свободные ники", "Чем короче ник — тем дороже", Icons.Rounded.Sell) {
+            prices.prices.forEachIndexed { i, price ->
+                val label = PriceLabels.getOrNull(i) ?: "${i + 3} символов"
+                Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(label, modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    FluxAmount(price, iconSize = 16.dp, bold = false)
+                }
+                if (i != prices.prices.lastIndex) {
+                    Box(Modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)))
+                }
             }
         }
 
-        info?.let { Text(it, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 12.dp)) }
+        info?.let { Text(it, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 4.dp)) }
     }
 
     buyTarget?.let { c ->
@@ -469,13 +555,30 @@ private fun UsernameRow(
     onCancelSale: (() -> Unit)? = null,
 ) {
     var menu by remember { mutableStateOf(false) }
-    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = 6.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.55f))
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(38.dp).clip(CircleShape).background(Brush.linearGradient(FluxGradient)), contentAlignment = Alignment.Center) {
+            Text(name.removePrefix("@").take(1).uppercase(), color = Color.White, fontWeight = FontWeight.Bold)
+        }
+        Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(name, fontWeight = FontWeight.SemiBold)
                 if (main) {
                     Spacer(Modifier.width(8.dp))
-                    Text("основной", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                    Box(Modifier.clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer).padding(horizontal = 8.dp, vertical = 3.dp)) {
+                        Text("основной", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                    }
+                } else if (onCancelSale != null) {
+                    Spacer(Modifier.width(8.dp))
+                    Box(Modifier.clip(CircleShape).background(Color(0xFFFFA726).copy(alpha = 0.18f)).padding(horizontal = 8.dp, vertical = 3.dp)) {
+                        Text("на продаже", style = MaterialTheme.typography.labelSmall, color = Color(0xFFEF6C00))
+                    }
                 }
             }
             Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -499,14 +602,26 @@ private fun UsernameRow(
 
 @Composable
 private fun MarketRow(item: UsernameListing, onBuy: () -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text("@${item.username}", fontWeight = FontWeight.SemiBold)
-            val seller = item.resolvedSellerDisplayName.ifBlank { item.resolvedSellerUsername }.ifBlank { "Пользователь" }
-            Text("Продавец: $seller", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Surface(
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.6f),
+        modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp),
+    ) {
+        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(42.dp).clip(RoundedCornerShape(14.dp)).background(Brush.linearGradient(listOf(Color(0xFF00BFA5), Color(0xFF2F7BFF)))), contentAlignment = Alignment.Center) {
+                Icon(Icons.Rounded.ShoppingBag, null, tint = Color.White, modifier = Modifier.size(20.dp))
+            }
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                Text("@${item.username}", fontWeight = FontWeight.Bold)
+                val seller = item.resolvedSellerDisplayName.ifBlank { item.resolvedSellerUsername }.ifBlank { "Пользователь" }
+                Text("Продавец: $seller", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            }
+            Column(horizontalAlignment = Alignment.End) {
+                FluxAmount(item.price, iconSize = 16.dp)
+                Spacer(Modifier.height(6.dp))
+                Button(onClick = onBuy, shape = RoundedCornerShape(12.dp)) { Text("Купить") }
+            }
         }
-        FluxAmount(item.price, iconSize = 16.dp)
-        Spacer(Modifier.width(8.dp))
-        Button(onClick = onBuy) { Text("Купить") }
     }
 }
