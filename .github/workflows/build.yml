@@ -151,19 +151,18 @@ jobs:
               notes = json.load(open('update.json', encoding='utf-8')).get('notes', '').strip()
           except Exception:
               notes = ''
-                    body = (
+          body = (
               f"## RyzikChat {version}\n\n"
               f"{notes or f'Обновление RyzikChat до версии {version}.'}\n\n"
               f"- Версия: **{version}** (versionCode {code})\n"
-              f"- Android: RyzikChat.apk\n"
-              f"- Windows: RyzikChat-Setup.exe / RyzikChat-Setup.msi\n"
-              f"- Server bundle: 
-yzikchat-server.tar.gz / server.json\n"
+              f"- Android: `RyzikChat.apk`\n"
+              f"- Windows: `RyzikChat-Setup.exe` / `RyzikChat-Setup.msi`\n"
+              f"- Server bundle: `ryzikchat-server.tar.gz` / `server.json`\n"
           )
           open('release_body.md', 'w', encoding='utf-8').write(body)
           with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
-              f.write(f'name=RyzikChat {version}\n')
-              f.write(f'version={version}\n')
+              f.write(f"name=RyzikChat {version}\n")
+              f.write(f"version={version}\n")
           PY
       - name: Свежая сборка ветки ryzikchat
         if: github.ref == 'refs/heads/ryzikchat' || github.ref == 'refs/heads/main'
