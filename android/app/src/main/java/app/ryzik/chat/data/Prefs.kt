@@ -37,6 +37,8 @@ data class AppSettings(
     val seasonalTheme: Boolean = true,
     /** Новогодняя гирлянда вверху экрана. */
     val garland: Boolean = true,
+    /** Год, для которого уже показано поздравление 31 декабря 23:59. */
+    val newYearGreetingYear: Int = 0,
     /** AI-помощник: любой OpenAI-совместимый API. Ключ хранится только на этом устройстве. */
     val aiUrl: String = "",
     val aiKey: String = "",
@@ -105,6 +107,7 @@ class Prefs(private val context: Context) {
         val chatWallpapers = stringPreferencesKey("chat_wallpapers")
         val seasonalTheme = booleanPreferencesKey("seasonal_theme")
         val garland = booleanPreferencesKey("garland")
+        val newYearGreetingYear = intPreferencesKey("new_year_greeting_year")
         val aiUrl = stringPreferencesKey("ai_url")
         val aiKey = stringPreferencesKey("ai_key")
         val aiModel = stringPreferencesKey("ai_model")
@@ -154,6 +157,7 @@ class Prefs(private val context: Context) {
             accentColor = p[K.accent]?.let { runCatching { Integer.parseInt(it, 10) }.getOrNull() } ?: d.accentColor,
             seasonalTheme = p[K.seasonalTheme] ?: d.seasonalTheme,
             garland = p[K.garland] ?: d.garland,
+            newYearGreetingYear = p[K.newYearGreetingYear] ?: d.newYearGreetingYear,
             aiUrl = p[K.aiUrl] ?: d.aiUrl,
             aiKey = p[K.aiKey] ?: d.aiKey,
             aiModel = p[K.aiModel] ?: d.aiModel,
@@ -195,6 +199,7 @@ class Prefs(private val context: Context) {
             p[K.accent] = s.accentColor?.toString() ?: ""
             p[K.seasonalTheme] = s.seasonalTheme
             p[K.garland] = s.garland
+            p[K.newYearGreetingYear] = s.newYearGreetingYear
             p[K.aiUrl] = s.aiUrl
             p[K.aiKey] = s.aiKey
             p[K.aiModel] = s.aiModel

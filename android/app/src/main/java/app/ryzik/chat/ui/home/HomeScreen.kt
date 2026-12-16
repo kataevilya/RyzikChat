@@ -121,6 +121,7 @@ fun HomeScreen(tab: HomeTab, onTab: (HomeTab) -> Unit, content: @Composable (Hom
         val glassModifier = if (glassEnabled) liquidGlassDecoration(
             Modifier, backdrop, RoundedCornerShape(32.dp),
         ) else Modifier
+        NewYearGreetingHost()
         Box(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(8.dp)
             .offset { IntOffset(x.coerceIn(-maxX, maxX).roundToInt(), y.coerceIn(minY, 0f).roundToInt()) }
             .onSizeChanged { panelWidth = it.width.toFloat(); panelHeight = it.height.toFloat() }
