@@ -137,30 +137,41 @@ private fun RyzikSellHero(balance: Long, myCount: Int, modifier: Modifier = Modi
     Box(
         modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(28.dp))
+            .clip(RoundedCornerShape(30.dp))
             .background(
                 Brush.linearGradient(
-                    listOf(Color(0xFF2B1A57), Color(0xFF5B3FD6), Color(0xFF2FA8FF))
+                    listOf(Color(0xFF1A103F), Color(0xFF5A35D6), Color(0xFF1FA7D8))
                 )
             )
             .padding(20.dp)
     ) {
+        Box(
+            Modifier
+                .align(Alignment.TopEnd)
+                .size(120.dp)
+                .clip(CircleShape)
+                .background(Color.White.copy(alpha = 0.06f))
+        )
         Column {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(48.dp).clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Rounded.Storefront, null, tint = Color.White, modifier = Modifier.size(26.dp))
+                Box(
+                    Modifier.size(52.dp).clip(RoundedCornerShape(18.dp))
+                        .background(Brush.linearGradient(listOf(Color(0xFFFFC86B), Color(0xFFFF6FAE)))),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(Icons.Rounded.Storefront, null, tint = Color.White, modifier = Modifier.size(28.dp))
                 }
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text("RyzikSell", style = MaterialTheme.typography.headlineSmall, color = Color.White, fontWeight = FontWeight.ExtraBold)
-                    Text("Маркетплейс никнеймов", style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.85f))
+                    Text("покупай и продавай ники за FLUX", style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.86f))
                 }
             }
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(18.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                HeroStat("Баланс", balanceLabel(balance), Modifier.weight(1f))
-                HeroStat("Мои ники", myCount.toString(), Modifier.weight(1f))
-                HeroStat("Сделки", "за FLUX", Modifier.weight(1f))
+                HeroStat("баланс", balanceLabel(balance), Modifier.weight(1f))
+                HeroStat("твои ники", myCount.toString(), Modifier.weight(1f))
+                HeroStat("валюта", "FLUX", Modifier.weight(1f))
             }
         }
     }
@@ -243,6 +254,7 @@ private fun UsernamesContent(contentPadding: Modifier = Modifier, showHeader: Bo
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
+            market = emptyList()
             val msg = e.userMessage()
             marketError = if (msg.contains("404") || msg.contains("Not Found", true)) "Маркет никнеймов появится после обновления сервера" else msg
         } finally {
@@ -352,7 +364,11 @@ private fun UsernamesContent(contentPadding: Modifier = Modifier, showHeader: Bo
                     Text(marketError ?: "Ошибка", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                     TextButton(onClick = { refreshMarket() }) { Text("Повторить") }
                 }
-                marketForOthers.isEmpty() -> Text("Пока нет объявлений.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                marketForOthers.isEmpty() -> {
+                    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.45f)).padding(16.dp), contentAlignment = Alignment.Center) {
+                        Text("пока нет объявлений — можно выставить свой ник первым", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
                 else -> marketForOthers.forEach { item -> MarketRow(item, onBuy = { buyMarket = item }) }
             }
         }
@@ -619,9 +635,12 @@ private fun MarketRow(item: UsernameListing, onBuy: () -> Unit) {
                 val seller = item.resolvedSellerDisplayName.ifBlank { item.resolvedSellerUsername }.ifBlank { "Пользователь" }
                 Text("Продавец: $seller", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
             }
+            Spacer(Modifier.width(8.dp))
             Column(horizontalAlignment = Alignment.End) {
-                FluxAmount(item.price, iconSize = 16.dp)
-                Spacer(Modifier.height(6.dp))
+                Box(Modifier.clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)).padding(horizontal = 8.dp, vertical = 4.dp)) {
+                    FluxAmount(item.price, iconSize = 14.dp)
+                }
+                Spacer(Modifier.height(8.dp))
                 Button(onClick = onBuy, shape = RoundedCornerShape(12.dp)) { Text("Купить") }
             }
         }
