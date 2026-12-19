@@ -1,7 +1,7 @@
 {
-  "versionCode": 90,
-  "versionName": "0.8.77",
-  "notes": "Версия 0.8.77: новогоднее поздравление 31 декабря в 23:59",
+  "versionCode": 91,
+  "versionName": "0.8.78",
+  "notes": "Версия 0.8.78: визуальная полировка интерфейса",
   "serverUrl": "https://ryzik3489-ryzikchat.hf.space",
   "desktop": {
     "exe": "https://github.com/kataevilya/RyzikChat/releases/download/ryzikchat-latest/RyzikChat-Setup.exe",

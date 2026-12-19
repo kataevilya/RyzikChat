@@ -134,12 +134,13 @@ fun HomeScreen(tab: HomeTab, onTab: (HomeTab) -> Unit, content: @Composable (Hom
             }) {
             androidx.compose.material3.Surface(
                 modifier = glassModifier,
-                shape = RoundedCornerShape(32.dp),
-                color = if (glassEnabled) androidx.compose.ui.graphics.Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh,
-                shadowElevation = if (glassEnabled) 0.dp else 8.dp,
+                shape = RoundedCornerShape(28.dp),
+                color = if (glassEnabled) androidx.compose.ui.graphics.Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.96f),
+                shadowElevation = if (glassEnabled) 0.dp else 10.dp,
+                tonalElevation = if (glassEnabled) 0.dp else 2.dp,
             ) {
                 // шесть вкладок: уплотняем отступы, чтобы панель влезала на узкие экраны
-                Row(Modifier.padding(4.dp), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.padding(horizontal = 6.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                     HomeTab.entries.forEach { t -> TabItem(t, t == tab, if (t == HomeTab.Chats) unread else 0, glassEnabled) { onTab(t) } }
                 }
             }
