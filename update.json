@@ -1,7 +1,7 @@
 {
-  "versionCode": 91,
-  "versionName": "0.8.78",
-  "notes": "Версия 0.8.78: визуальная полировка интерфейса",
+  "versionCode": 92,
+  "versionName": "0.8.79",
+  "notes": "Версия 0.8.79: убран календарь подарков из ленты",
   "serverUrl": "https://ryzik3489-ryzikchat.hf.space",
   "desktop": {
     "exe": "https://github.com/kataevilya/RyzikChat/releases/download/ryzikchat-latest/RyzikChat-Setup.exe",
