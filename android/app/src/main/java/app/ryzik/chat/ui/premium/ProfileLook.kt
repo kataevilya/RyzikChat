@@ -308,14 +308,14 @@ fun ProfileLookScreen(onBack: () -> Unit, onOpenPremium: () -> Unit) {
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> if (uri != null) banner = uri }
 
     fun save() {
-        if (!premium) { onOpenPremium(); return }
         saving = true
+        error = null
         scope.launch {
             runCatching {
-                var st = style
-                banner?.let { st = st.copy(bannerFileId = repo.uploadAvatar(it)) }
-                repo.updatePremiumLook(status.takeIf { statusChanged }, st.takeIf { it != ProfileStyle() })
-            }.onSuccess { onBack() }.onFailure { error = it.userMessage() }
+                val st = if (premium) style else ProfileStyle(nameColor = style.nameColor)
+                val emoji = if (premium) status.takeIf { statusChanged } else null
+                repo.updatePremiumLook(emoji, st.takeIf { it != ProfileStyle() })
+            }.onSuccess { onBack() }.onFailure { e -> error = e.userMessage() }
             saving = false
         }
     }
@@ -326,7 +326,7 @@ fun ProfileLookScreen(onBack: () -> Unit, onOpenPremium: () -> Unit) {
             navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Назад") } },
             actions = {
                 if (saving) CircularProgressIndicator(Modifier.size(24.dp).padding(end = 8.dp), strokeWidth = 2.dp)
-                else TextButton(onClick = ::save) { Text(if (premium) "Сохранить" else "Получить Премиум") }
+                else TextButton(onClick = ::save) { Text("Сохранить") }
             },
         )
     }) { padding ->
@@ -473,7 +473,7 @@ fun ProfileLookScreen(onBack: () -> Unit, onOpenPremium: () -> Unit) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = { style = ProfileStyle(); status = ""; statusChanged = true; banner = null }, modifier = Modifier.weight(1f)) { Text("Сбросить") }
                     Button(onClick = ::save, enabled = !saving, modifier = Modifier.weight(1f)) {
-                        Text(if (premium) "Сохранить" else "Получить Премиум")
+                        Text("Сохранить")
                     }
                 }
                 Spacer(Modifier.height(32.dp))

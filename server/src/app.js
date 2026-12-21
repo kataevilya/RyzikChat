@@ -716,6 +716,14 @@ export function createApp({ db, dataDir, hub, adminUsernames = [], updateSource 
 
   app.post('/api/auth/register', (req, res) => {
     const { username, displayName, password, publicKey, encryptedPrivateKey, device } = req.body ?? {};
+    const rawEmail = String(req.body?.email ?? '').trim().toLowerCase();
+    const email = rawEmail ? rawEmail.slice(0, 254) : null;
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      throw new HttpError(400, 'bad_email', 'Некорректная почта');
+    }
+    if (email && db.prepare('SELECT 1 FROM users WHERE lower(email) = lower(?)').get(email)) {
+      throw new HttpError(409, 'email_taken', 'Эта почта уже привязана к другому аккаунту');
+    }
     if (!USERNAME_RE.test(username ?? '')) {
       throw new HttpError(400, 'bad_username', 'Имя пользователя: 3–32 символа, латиница, цифры и _');
     }
@@ -745,8 +753,8 @@ export function createApp({ db, dataDir, hub, adminUsernames = [], updateSource 
       const first = db.prepare('SELECT COUNT(*) AS n FROM users WHERE id != ? AND is_bot = 0').get(SYSTEM_ID).n === 0;
       const isAdmin = first || adminUsernames.includes(username.toLowerCase());
       db.prepare(`INSERT INTO users (id, username, display_name, password_hash, public_key, encrypted_private_key,
-        is_admin, created_at, last_seen, reg_ip) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-        .run(id, username, name, hashPassword(password), publicKey, encryptedPrivateKey, isAdmin ? 1 : 0, now(), now(), ip || null);
+        is_admin, created_at, last_seen, reg_ip, email) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+        .run(id, username, name, hashPassword(password), publicKey, encryptedPrivateKey, isAdmin ? 1 : 0, now(), now(), ip || null, email);
       createChat({ type: 'saved', title: 'Избранное', createdBy: id, members: [id] });
       ensureInfoChat(id);
       return { id, token: createSession(id, device, req) };
@@ -759,8 +767,11 @@ export function createApp({ db, dataDir, hub, adminUsernames = [], updateSource 
   });
 
   app.post('/api/auth/login', (req, res) => {
-    const { username, password, device } = req.body ?? {};
-    const row = db.prepare('SELECT * FROM users WHERE username = ?').get(String(username ?? ''));
+    const { username, login, password, device } = req.body ?? {};
+    const ident = String(login ?? username ?? '').trim();
+    const row = ident.includes('@')
+      ? db.prepare('SELECT * FROM users WHERE lower(email) = lower(?)').get(ident.toLowerCase())
+      : db.prepare('SELECT * FROM users WHERE username = ?').get(ident);
     if (!row || typeof password !== 'string' || !verifyPassword(password, row.password_hash)) {
       throw new HttpError(401, 'bad_credentials', 'Неверное имя пользователя или пароль');
     }
@@ -894,6 +905,25 @@ export function createApp({ db, dataDir, hub, adminUsernames = [], updateSource 
     res.json({ ok: true });
   });
 
+  app.patch('/api/me/email', (req, res) => {
+    const { password, email } = req.body ?? {};
+    const row = getUserRow.get(req.userId);
+    if (!verifyPassword(String(password ?? ''), row.password_hash)) {
+      throw new HttpError(403, 'bad_password', 'Неверный пароль от аккаунта');
+    }
+    const rawEmail = String(email ?? '').trim().toLowerCase();
+    const nextEmail = rawEmail ? rawEmail.slice(0, 254) : null;
+    if (nextEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nextEmail)) {
+      throw new HttpError(400, 'bad_email', 'Некорректная почта');
+    }
+    if (nextEmail) {
+      const taken = db.prepare('SELECT id FROM users WHERE lower(email) = lower(?) AND id != ?').get(nextEmail, req.userId);
+      if (taken) throw new HttpError(409, 'email_taken', 'Эта почта уже привязана к другому аккаунту');
+    }
+    db.prepare('UPDATE users SET email = ?, email_verified = 0 WHERE id = ?').run(nextEmail, req.userId);
+    res.json(meView(req.userId));
+  });
+
   // ---------- users ----------
 
   const meView = (id) => {
@@ -904,6 +934,8 @@ export function createApp({ db, dataDir, hub, adminUsernames = [], updateSource 
       restrictReason: isRestrictedRow(row) ? row.restrict_reason ?? '' : '',
       flux: row?.flux ?? 0,
       premiumUntil: row?.is_premium ? null : (row?.premium_until ?? 0) > now() ? row.premium_until : null,
+      email: row?.email ?? null,
+      emailVerified: !!row?.email_verified,
     };
   };
 
@@ -999,8 +1031,15 @@ export function createApp({ db, dataDir, hub, adminUsernames = [], updateSource 
   app.patch('/api/me', (req, res) => {
     const { displayName, bio, avatarFileId, emojiStatus, profileStyle } = req.body ?? {};
     const premium = hasPremium(getUserRow.get(req.userId));
-    if ((emojiStatus || profileStyle) && !premium) {
-      throw new HttpError(403, 'premium_required', 'Это доступно с Премиумом');
+    if (emojiStatus && !premium) {
+      throw new HttpError(403, 'premium_required', 'Это доступно в премиуме');
+    }
+    if (profileStyle && !premium) {
+      const keys = Object.keys(profileStyle && typeof profileStyle === 'object' ? profileStyle : {});
+      const onlyNameColor = keys.length > 0 && keys.every((k) => k === 'nameColor');
+      if (!onlyNameColor) {
+        throw new HttpError(403, 'premium_required', 'Это доступно в премиуме');
+      }
     }
     if (emojiStatus !== undefined) {
       const e = emojiStatus ? String(emojiStatus).trim().slice(0, 16) : null;

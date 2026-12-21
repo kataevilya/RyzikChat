@@ -163,7 +163,7 @@ class ApiClient(
         "PUT", "/api/admin/season", buildJsonObject { put("season", season) }, SeasonInfo.serializer(),
     )
 
-    suspend fun register(username: String, displayName: String, password: String, publicKey: String, encryptedPrivateKey: String, device: String) =
+    suspend fun register(username: String, displayName: String, password: String, publicKey: String, encryptedPrivateKey: String, device: String, email: String? = null) =
         call("POST", "/api/auth/register", buildJsonObject {
             put("username", username)
             put("displayName", displayName)
@@ -171,11 +171,12 @@ class ApiClient(
             put("publicKey", publicKey)
             put("encryptedPrivateKey", encryptedPrivateKey)
             put("device", device)
+            if (!email.isNullOrBlank()) put("email", email.trim())
         }, AuthResponse.serializer())
 
     suspend fun login(username: String, password: String, device: String) =
         call("POST", "/api/auth/login", buildJsonObject {
-            put("username", username)
+            put("login", username)
             put("password", password)
             put("device", device)
         }, LoginResponse.serializer())
@@ -249,6 +250,12 @@ class ApiClient(
             put("newPassword", newAuth)
             put("encryptedPrivateKey", encryptedPrivateKey)
         })
+
+    suspend fun bindEmail(password: String, email: String?) =
+        call("PATCH", "/api/me/email", buildJsonObject {
+            put("password", password)
+            put("email", email)
+        }, User.serializer())
 
     // ---------- users ----------
 

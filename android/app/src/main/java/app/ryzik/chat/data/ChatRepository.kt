@@ -294,7 +294,7 @@ class ChatRepository(private val context: Context, val prefs: Prefs) {
 
     suspend fun checkServer(): Boolean = api.health()
 
-    suspend fun register(username: String, displayName: String, password: String) = withContext(Dispatchers.Default) {
+    suspend fun register(username: String, displayName: String, password: String, email: String? = null) = withContext(Dispatchers.Default) {
         val keys = E2E.derivePasswordKeys(username, password)
         val kp = E2E.generateKeyPair()
         val res = api.register(
@@ -304,6 +304,7 @@ class ChatRepository(private val context: Context, val prefs: Prefs) {
             publicKey = E2E.b64(kp.publicKey),
             encryptedPrivateKey = E2E.sealPrivateKey(kp.privateKey, keys.vaultKey),
             device = deviceName(),
+            email = email,
         )
         finishAuth(res, kp.privateKey)
     }
@@ -528,6 +529,15 @@ class ChatRepository(private val context: Context, val prefs: Prefs) {
     suspend fun searchUsers(q: String): List<User> = api.searchUsers(q).also { rememberUsers(it) }
 
     suspend fun loadUser(id: String): User = api.user(id).also { rememberUsers(listOf(it)) }
+
+    suspend fun bindEmail(password: String, email: String?) = withContext(Dispatchers.Default) {
+        val username = (auth.value as? AuthState.LoggedIn)?.me?.username ?: throw IOException("Нет сессии")
+        val keys = E2E.derivePasswordKeys(username, password)
+        val me = api.bindEmail(keys.authKey, email?.trim()?.takeIf { it.isNotEmpty() })
+        rememberUsers(listOf(me))
+        prefs.updateAccountInfo(me.id, me.displayName, me.avatarFileId)
+        _auth.value = AuthState.LoggedIn(me)
+    }
 
     suspend fun updateProfile(displayName: String? = null, bio: String? = null, avatarFileId: String? = null, activityStatus: String? = null) {
         val me = api.updateMe(displayName, bio, avatarFileId, activityStatus)

@@ -168,6 +168,11 @@ fun SettingsScreen(
     var name by remember { mutableStateOf("") }
     var bio by remember { mutableStateOf("") }
     var activityStatus by remember { mutableStateOf("") }
+    var emailDialog by remember { mutableStateOf(false) }
+    var emailValue by remember { mutableStateOf("") }
+    var emailPass by remember { mutableStateOf("") }
+    var emailBusy by remember { mutableStateOf(false) }
+    var emailError by remember { mutableStateOf<String?>(null) }
     var confirmLogout by remember { mutableStateOf(false) }
     var uploading by remember { mutableStateOf(false) }
     var avatarCropUri by remember { mutableStateOf<android.net.Uri?>(null) }
@@ -309,6 +314,16 @@ fun SettingsScreen(
                     }
                 }
             }
+            item(key = "email") {
+                val emailText = me.email?.takeIf { it.isNotBlank() }
+                SettingsCard(
+                    Icons.Rounded.AlternateEmail,
+                    SettingsColors.Cyan,
+                    "Почта",
+                    emailText ?: "Привяжите почту для входа и восстановления",
+                    { emailValue = me.email.orEmpty(); emailPass = ""; emailError = null; emailDialog = true },
+                )
+            }
             item(key = "ryzikSell") {
                 Surface(
                     shape = RoundedCornerShape(24.dp),
@@ -443,6 +458,50 @@ fun SettingsScreen(
         )
     }
 
+    if (emailDialog) {
+        AlertDialog(
+            onDismissRequest = { if (!emailBusy) emailDialog = false },
+            title = { Text(if (me.email.isNullOrBlank()) "Привязать почту" else "Почта аккаунта") },
+            text = {
+                Column {
+                    OutlinedTextField(
+                        emailValue,
+                        { emailValue = it.trim() },
+                        label = { Text("Почта") },
+                        singleLine = true,
+                        shape = RoundedCornerShape(16.dp),
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(
+                        emailPass,
+                        { emailPass = it },
+                        label = { Text("Текущий пароль") },
+                        singleLine = true,
+                        visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                        shape = RoundedCornerShape(16.dp),
+                    )
+                    if (emailError != null) {
+                        Spacer(Modifier.height(8.dp))
+                        Text(emailError!!, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = !emailBusy, onClick = {
+                    emailBusy = true; emailError = null
+                    scope.launch {
+                        runCatching { repo.bindEmail(emailPass, emailValue.trim().ifBlank { null }) }
+                            .onSuccess { emailDialog = false }
+                            .onFailure { emailError = it.userMessage() }
+                        emailBusy = false
+                    }
+                }) { Text("Сохранить") }
+            },
+            dismissButton = {
+                TextButton(enabled = !emailBusy, onClick = { emailDialog = false }) { Text("Отмена") }
+            },
+        )
+    }
     avatarCropUri?.let { uri ->
         AvatarCropDialog(uri, onDismiss = { avatarCropUri = null }, onCropped = { cropped ->
             avatarCropUri = null

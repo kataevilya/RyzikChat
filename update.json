@@ -1,7 +1,7 @@
 {
-  "versionCode": 97,
-  "versionName": "0.8.84",
-  "notes": "Версия 0.8.84: мини-статусы в профиле (пишет код, на уроках и т.д.)",
+  "versionCode": 98,
+  "versionName": "0.8.85",
+  "notes": "Версия 0.8.85: вход/регистрация по почте, привязка почты и цвет имени для всех",
   "serverUrl": "https://ryzik3489-ryzikchat.hf.space",
   "desktop": {
     "exe": "https://github.com/kataevilya/RyzikChat/releases/download/ryzikchat-latest/RyzikChat-Setup.exe",

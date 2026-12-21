@@ -43,6 +43,8 @@ data class User(
     /** Только для себя: включена ли двухэтапная проверка и подсказка к ней. */
     val has2fa: Boolean = false,
     val twofaHint: String = "",
+    val email: String? = null,
+    val emailVerified: Boolean = false,
     /** Модерация. isBanned видят все; сроки и причины — сам пользователь (ограничение) и админы. */
     val isBanned: Boolean = false,
     val bannedUntil: Long? = null,

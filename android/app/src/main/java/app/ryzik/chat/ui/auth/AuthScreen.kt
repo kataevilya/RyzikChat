@@ -88,6 +88,7 @@ fun AuthScreen(onBack: () -> Unit, onOpenTerms: () -> Unit) {
     val scope = rememberCoroutineScope()
     var register by remember { mutableStateOf(false) }
     var username by remember { mutableStateOf("") }
+    var email by remember { mutableStateOf("") }
     var displayName by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var password2 by remember { mutableStateOf("") }
@@ -98,7 +99,9 @@ fun AuthScreen(onBack: () -> Unit, onOpenTerms: () -> Unit) {
 
 
     fun validate(): String? = when {
-        !Regex("^[a-zA-Z0-9_]{3,32}$").matches(username) -> "Имя пользователя: 3–32 символа, латиница, цифры и _"
+        register && !android.util.Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches() -> "Введите корректную почту"
+        register && !Regex("^[a-zA-Z0-9_]{3,32}$").matches(username) -> "Имя пользователя: 3–32 символа, латиница, цифры и _"
+        !register && username.isBlank() -> "Введите имя пользователя или почту"
         password.length < 8 -> "Пароль — минимум 8 символов"
         register && password != password2 -> "Пароли не совпадают"
         else -> null
@@ -111,8 +114,8 @@ fun AuthScreen(onBack: () -> Unit, onOpenTerms: () -> Unit) {
         scope.launch {
             try {
                 repo.setServer(app.ryzik.chat.BuildConfig.DEFAULT_SERVER)
-                if (register) repo.register(username, displayName.ifBlank { username }, password)
-                else codeStep = repo.login(username, password)
+                if (register) repo.register(username, displayName.ifBlank { username }, password, email.trim())
+                else codeStep = repo.login(username.trim(), password)
             } catch (e: Exception) {
                 error = e.authUserMessage()
             } finally {
@@ -168,14 +171,26 @@ fun AuthScreen(onBack: () -> Unit, onOpenTerms: () -> Unit) {
 
         OutlinedTextField(
             value = username,
-            onValueChange = { username = it.trim().removePrefix("@") },
-            label = { Text("Имя пользователя") },
+            onValueChange = { username = if (register) it.trim().removePrefix("@") else it.trim() },
+            label = { Text(if (register) "Имя пользователя" else "Имя пользователя или почта") },
             leadingIcon = { Icon(Icons.Rounded.AlternateEmail, null) },
             singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Next),
+            keyboardOptions = KeyboardOptions(keyboardType = if (register) KeyboardType.Ascii else KeyboardType.Email, imeAction = ImeAction.Next),
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(16.dp),
         )
+        AnimatedVisibility(register, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
+            OutlinedTextField(
+                value = email,
+                onValueChange = { email = it.trim() },
+                label = { Text("Почта") },
+                leadingIcon = { Icon(Icons.Rounded.AlternateEmail, null) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                shape = RoundedCornerShape(16.dp),
+            )
+        }
         AnimatedVisibility(register, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
             OutlinedTextField(
                 value = displayName,
