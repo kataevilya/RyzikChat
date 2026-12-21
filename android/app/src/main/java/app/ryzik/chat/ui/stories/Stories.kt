@@ -95,6 +95,7 @@ import app.ryzik.chat.data.User
 import app.ryzik.chat.data.userMessage
 import app.ryzik.chat.ui.components.Avatar
 import app.ryzik.chat.ui.components.AvatarShape
+import app.ryzik.chat.ui.components.VerifiedBlue
 import app.ryzik.chat.ui.theme.ExprColors
 import coil.compose.AsyncImage
 import kotlinx.coroutines.launch
@@ -279,7 +280,7 @@ fun StoryViewerDialog(groups: List<StoryGroup>, startGroup: Int, onDismiss: () -
                             )
                             if (group.user.verified) Icon(
                                 Icons.Rounded.Verified, "Верифицирован",
-                                tint = ExprColors.AmberHi,
+                                tint = VerifiedBlue,
                                 modifier = Modifier.padding(start = 5.dp).size(16.dp),
                             )
                             Text(

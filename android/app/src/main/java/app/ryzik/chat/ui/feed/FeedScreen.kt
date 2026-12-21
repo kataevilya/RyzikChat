@@ -91,6 +91,7 @@ import app.ryzik.chat.data.Post
 import app.ryzik.chat.data.PostViewer
 import app.ryzik.chat.data.userMessage
 import app.ryzik.chat.ui.components.Avatar
+import app.ryzik.chat.ui.components.VerifiedBlue
 import app.ryzik.chat.ui.components.formatTime
 import app.ryzik.chat.ui.home.NewYearCountdownCard
 import coil.compose.AsyncImage
@@ -243,7 +244,7 @@ private fun FeedPostCard(post: Post, active: Boolean, onOpenProfile: (String) ->
                         )
                         if (author?.verified == true) {
                             Spacer(Modifier.width(4.dp))
-                            Icon(Icons.Rounded.Verified, "Проверенный профиль", Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
+                            Icon(Icons.Rounded.Verified, "Проверенный профиль", Modifier.size(16.dp), tint = VerifiedBlue)
                         }
                     }
                     Text(

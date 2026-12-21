@@ -210,8 +210,8 @@ fun NameWithBadges(name: String, badges: List<Badge>, isAdmin: Boolean, style: T
     }
 }
 
-/** Янтарная галочка верификации в стиле EXPR. */
-val VerifiedBlue = app.ryzik.chat.ui.theme.ExprColors.Amber
+/** Синяя галочка верификации — классический акцент, не янтарный. */
+val VerifiedBlue = Color(0xFF2F9BF5)
 
 @Composable
 fun VerifiedMark(size: Dp = 16.dp, modifier: Modifier = Modifier) {
