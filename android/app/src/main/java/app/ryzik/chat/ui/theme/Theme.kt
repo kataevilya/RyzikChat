@@ -141,6 +141,26 @@ fun schemeFromSeed(seed: Color, dark: Boolean): ColorScheme {
     )
 }
 
+/** Палитра и типографика утверждённого EXPR-референса (UNIXGRAM · editorial bento). */
+object ExprColors {
+    val Amber = Color(0xFFFFA000)
+    val AmberHi = Color(0xFFFFB733)
+    val AmberSoft = Color(0xFFFFD98A)
+    val AmberInk = Color(0xFF1B1000)
+    val Ink = Color(0xFF2A1700)
+    val Text = Color(0xFFF5F5F7)
+    val Text2 = Color(0xFF8E8E96)
+    val Text3 = Color(0xFF62626A)
+    val Card = Color(0xFF101012)
+    val CardHigh = Color(0xFF131315)
+    val CardHigher = Color(0xFF1E1E22)
+    val Border = Color(0x16FFFFFF)
+    val BorderSoft = Color(0x0EFFFFFF)
+    val Divider = Color(0x0DFFFFFF)
+    val Green = Color(0xFF34D07C)
+    val Red = Color(0xFFE5484D)
+}
+
 /** Nunito — мягкий округлый шрифт (OFL). Один вариативный файл, толщины задаём осью wght. */
 @OptIn(ExperimentalTextApi::class)
 private fun nunito(weight: Int) = Font(
@@ -149,30 +169,30 @@ private fun nunito(weight: Int) = Font(
     variationSettings = FontVariation.Settings(FontVariation.weight(weight)),
 )
 
-val Rounded = FontFamily(nunito(400), nunito(500), nunito(600), nunito(700), nunito(800))
+/** EXPR-типографика: чистый гротеск без засечек, крупные жирные заголовки. */
+val Rounded = FontFamily.SansSerif
 
 private fun TextStyle.rounded() = copy(fontFamily = Rounded)
 
 private val AppTypography = Typography().let { base ->
     val t = base.copy(
-        displayLarge = base.displayLarge.rounded(), displayMedium = base.displayMedium.rounded(), displaySmall = base.displaySmall.rounded(),
-        headlineLarge = base.headlineLarge.rounded(), headlineMedium = base.headlineMedium.rounded(), headlineSmall = base.headlineSmall.rounded(),
-        titleLarge = base.titleLarge.rounded(), titleMedium = base.titleMedium.rounded(), titleSmall = base.titleSmall.rounded(),
-        bodyLarge = base.bodyLarge.rounded(), bodyMedium = base.bodyMedium.rounded(), bodySmall = base.bodySmall.rounded(),
-        labelLarge = base.labelLarge.rounded(), labelMedium = base.labelMedium.rounded(), labelSmall = base.labelSmall.rounded(),
+        displayLarge = base.displayLarge.rounded().copy(fontWeight = FontWeight.ExtraBold, letterSpacing = (-1.6).sp),
+        displayMedium = base.displayMedium.rounded().copy(fontWeight = FontWeight.ExtraBold, letterSpacing = (-1.3).sp),
+        displaySmall = base.displaySmall.rounded().copy(fontWeight = FontWeight.ExtraBold, letterSpacing = (-1).sp),
+        headlineLarge = base.headlineLarge.rounded().copy(fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.8).sp),
+        headlineMedium = base.headlineMedium.rounded().copy(fontWeight = FontWeight.Bold, letterSpacing = (-0.6).sp),
+        headlineSmall = base.headlineSmall.rounded().copy(fontWeight = FontWeight.Bold, letterSpacing = (-0.4).sp),
+        titleLarge = base.titleLarge.rounded().copy(fontWeight = FontWeight.Bold, letterSpacing = (-0.3).sp),
+        titleMedium = base.titleMedium.rounded().copy(fontWeight = FontWeight.Bold, letterSpacing = (-0.15).sp),
+        titleSmall = base.titleSmall.rounded().copy(fontWeight = FontWeight.SemiBold),
+        bodyLarge = base.bodyLarge.rounded().copy(fontWeight = FontWeight.Medium),
+        bodyMedium = base.bodyMedium.rounded().copy(fontWeight = FontWeight.Normal),
+        bodySmall = base.bodySmall.rounded().copy(fontWeight = FontWeight.Normal),
+        labelLarge = base.labelLarge.rounded().copy(fontWeight = FontWeight.Bold, fontSize = 15.sp, letterSpacing = 0.1.sp),
+        labelMedium = base.labelMedium.rounded().copy(fontWeight = FontWeight.SemiBold),
+        labelSmall = base.labelSmall.rounded().copy(fontWeight = FontWeight.SemiBold),
     )
-    t.copy(
-        displaySmall = t.displaySmall.copy(fontWeight = FontWeight.ExtraBold),
-        headlineLarge = t.headlineLarge.copy(fontWeight = FontWeight.ExtraBold),
-        headlineMedium = t.headlineMedium.copy(fontWeight = FontWeight.Bold),
-        headlineSmall = t.headlineSmall.copy(fontWeight = FontWeight.Bold),
-        titleLarge = t.titleLarge.copy(fontWeight = FontWeight.Bold),
-        titleMedium = t.titleMedium.copy(fontWeight = FontWeight.Bold),
-        titleSmall = t.titleSmall.copy(fontWeight = FontWeight.Bold),
-        bodyLarge = t.bodyLarge.copy(fontWeight = FontWeight.Medium),
-        bodyMedium = t.bodyMedium.copy(fontWeight = FontWeight.Medium),
-        labelLarge = TextStyle(fontFamily = Rounded, fontWeight = FontWeight.Bold, fontSize = 15.sp, letterSpacing = 0.1.sp),
-    )
+    t
 }
 
 private val AppShapes = Shapes(
@@ -183,49 +203,83 @@ private val AppShapes = Shapes(
     extraLarge = RoundedCornerShape(36.dp),
 )
 
+/** Базой всегда служит EXPR-палитра: чистый чёрный, графитовые карточки, янтарный акцент. */
+private val ExprBaseScheme = darkColorScheme(
+    primary = ExprColors.Amber,
+    onPrimary = ExprColors.AmberInk,
+    primaryContainer = Color(0xFF33240A),
+    onPrimaryContainer = ExprColors.AmberSoft,
+    secondary = ExprColors.AmberHi,
+    onSecondary = ExprColors.AmberInk,
+    secondaryContainer = ExprColors.CardHigher,
+    onSecondaryContainer = ExprColors.Text,
+    tertiary = ExprColors.AmberHi,
+    onTertiary = ExprColors.AmberInk,
+    tertiaryContainer = Color(0xFF2A1C08),
+    onTertiaryContainer = ExprColors.AmberHi,
+    background = Color.Black,
+    onBackground = ExprColors.Text,
+    surface = Color.Black,
+    onSurface = ExprColors.Text,
+    surfaceVariant = ExprColors.CardHigh,
+    onSurfaceVariant = ExprColors.Text2,
+    surfaceContainerLowest = Color.Black,
+    surfaceContainerLow = Color(0xFF0A0A0C),
+    surfaceContainer = ExprColors.Card,
+    surfaceContainerHigh = ExprColors.CardHigh,
+    surfaceContainerHighest = ExprColors.CardHigher,
+    outline = Color(0xFF5E5E66),
+    outlineVariant = ExprColors.CardHigher,
+    error = Color(0xFFFF5A5F),
+    onError = Color(0xFF1B0000),
+    errorContainer = Color(0xFF3A1214),
+    onErrorContainer = Color(0xFFFF8A8E),
+    scrim = Color.Black,
+    inverseSurface = ExprColors.Text,
+    inverseOnSurface = ExprColors.Card,
+    inversePrimary = Color(0xFF8A5600),
+)
+
+/** EXPR-схема с акцентом (по умолчанию янтарь, можно переопределить в профиле). */
+fun exprScheme(accent: Color): ColorScheme {
+    val ink = if (accent.luminance() > 0.48f) ExprColors.AmberInk else Color.White
+    val hi = androidx.compose.ui.graphics.lerp(accent, Color.White, 0.18f)
+    return ExprBaseScheme.copy(
+        primary = accent,
+        onPrimary = ink,
+        primaryContainer = androidx.compose.ui.graphics.lerp(Color(0xFF17130D), accent, 0.24f),
+        onPrimaryContainer = androidx.compose.ui.graphics.lerp(Color.White, accent, 0.42f),
+        secondary = hi,
+        onSecondary = ink,
+        tertiary = hi,
+        onTertiary = ink,
+        tertiaryContainer = androidx.compose.ui.graphics.lerp(Color.Black, accent, 0.18f),
+        onTertiaryContainer = hi,
+    )
+}
+
 @Composable
 fun RyzikTheme(settings: AppSettings, season: SeasonStyle = SeasonStyle.None, content: @Composable () -> Unit) {
-    val dark = when (settings.themeMode) {
-        ThemeMode.System -> isSystemInDarkTheme()
-        ThemeMode.Light -> false
-        ThemeMode.Dark -> true
-    }
-    val context = LocalContext.current
-    var scheme = when {
-        settings.accentColor != null -> schemeFromSeed(Color(settings.accentColor), dark)
-        settings.dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
-            if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        else -> schemeFromSeed(SeedColors[settings.seedColor.coerceIn(SeedColors.indices)].first, dark)
-    }
-    // Сезонные акценты видны даже при включённом Material You.
-    scheme = scheme.seasonal(season, dark)
-    if (dark && settings.amoled) {
-        scheme = scheme.copy(
-            background = Color.Black, surface = Color.Black,
-            surfaceContainerLowest = Color.Black, surfaceContainerLow = Color(0xFF0A0A0A),
-            surfaceContainer = Color(0xFF111111),
-        )
-    }
-    val animated = scheme.animated()
+    // Стиль EXPR — тёмный и монохромный; акцент из профиля меняет только янтарные элементы.
+    val accent = settings.accentColor?.let { Color(it) } ?: ExprColors.Amber
+    val scheme = exprScheme(accent)
 
     val view = LocalView.current
     if (!view.isInEditMode) {
         SideEffect {
             val window = (view.context as Activity).window
             WindowCompat.getInsetsController(window, view).apply {
-                isAppearanceLightStatusBars = !dark
-                isAppearanceLightNavigationBars = !dark
+                isAppearanceLightStatusBars = false
+                isAppearanceLightNavigationBars = false
             }
         }
     }
 
-    MaterialTheme(colorScheme = animated, typography = AppTypography, shapes = AppShapes) {
-        // Цвет текста по умолчанию берём из темы: иначе текст вне Surface/Scaffold
-        // (экран входа, приветствие) остаётся чёрным даже в тёмной теме.
+    MaterialTheme(colorScheme = scheme, typography = AppTypography, shapes = AppShapes) {
         androidx.compose.runtime.CompositionLocalProvider(
-            androidx.compose.material3.LocalContentColor provides animated.onSurface,
+            androidx.compose.material3.LocalContentColor provides scheme.onSurface,
             LocalSeason provides season,
-            LocalLiquidGlass provides settings.liquidGlass,
+            LocalLiquidGlass provides false,
             content = content,
         )
     }

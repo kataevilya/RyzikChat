@@ -411,10 +411,10 @@ fun ChatScreen(
 
     val chatBackdrop = rememberLayerBackdrop()
     CompositionLocalProvider(
-        LocalChatBackdrop provides if (settings.liquidGlass && android.os.Build.VERSION.SDK_INT >= 31) chatBackdrop else null,
+        LocalChatBackdrop provides null, // EXPR: плоские тёмные панели без Liquid Glass
     ) {
         Box(Modifier.fillMaxSize()) {
-            Box(Modifier.fillMaxSize().then(if (settings.liquidGlass) Modifier.layerBackdrop(chatBackdrop) else Modifier)) {
+            Box(Modifier.fillMaxSize()) {
                 WallpaperBackground(wallpaperIndex, Modifier.matchParentSize())
                     // Обои из фото: одни на всех участников чата. Поверх — лёгкое затемнение, чтобы читался текст.
                     chat?.wallpaperFileId?.let { wp ->

@@ -42,6 +42,7 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -58,8 +59,8 @@ import java.util.Locale
 import kotlin.math.abs
 
 private val avatarPalette = listOf(
-    Color(0xFFFF8A3D), Color(0xFF7C4DFF), Color(0xFF00A3A3), Color(0xFF2E6BE6),
-    Color(0xFF43A047), Color(0xFFE91E63), Color(0xFFFFB300), Color(0xFF8D6E63),
+    Color(0xFFFFB733), Color(0xFFE6D2B4), Color(0xFFE2626C), Color(0xFF606878),
+    Color(0xFF4F8D7E), Color(0xFFC98A3A), Color(0xFF8A6A48), Color(0xFF9A5A6A),
 )
 
 /** Единая круглая форма аватарок в списках и заголовках переписок. */
@@ -79,11 +80,15 @@ fun Avatar(
 ) {
     Box(modifier.size(size)) {
         val base = if (service) MaterialTheme.colorScheme.primary else avatarPalette[Math.floorMod(name.hashCode(), avatarPalette.size)]
+        val textColor = if (base.luminance() > 0.42f) app.ryzik.chat.ui.theme.ExprColors.AmberInk else Color.White
         Box(
             Modifier
                 .size(size)
                 .clip(shape)
-                .background(Brush.linearGradient(listOf(base, base.copy(alpha = 0.7f)))),
+                .background(Brush.linearGradient(listOf(
+                    androidx.compose.ui.graphics.lerp(base, Color.White, 0.10f),
+                    androidx.compose.ui.graphics.lerp(base, Color.Black, 0.32f),
+                ))),
             contentAlignment = Alignment.Center,
         ) {
             when {
@@ -91,7 +96,7 @@ fun Avatar(
                 service -> Icon(Icons.Rounded.Verified, null, tint = Color.White, modifier = Modifier.size(size * 0.55f))
                 else -> Text(
                     initials(name),
-                    color = Color.White,
+                    color = textColor,
                     fontWeight = FontWeight.Bold,
                     fontSize = (size.value * 0.38f).sp,
                 )
@@ -115,7 +120,7 @@ fun Avatar(
                     .background(MaterialTheme.colorScheme.surface)
                     .padding(2.dp)
                     .clip(CircleShape)
-                    .background(Color(0xFF34C759))
+                    .background(app.ryzik.chat.ui.theme.ExprColors.Green)
             )
         }
     }
@@ -205,8 +210,8 @@ fun NameWithBadges(name: String, badges: List<Badge>, isAdmin: Boolean, style: T
     }
 }
 
-/** Голубая галочка верификации. */
-val VerifiedBlue = Color(0xFF2F9BF5)
+/** Янтарная галочка верификации в стиле EXPR. */
+val VerifiedBlue = app.ryzik.chat.ui.theme.ExprColors.Amber
 
 @Composable
 fun VerifiedMark(size: Dp = 16.dp, modifier: Modifier = Modifier) {

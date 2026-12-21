@@ -33,6 +33,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -107,7 +108,9 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.ryzik.chat.RyzikApp
+import app.ryzik.chat.ui.theme.ExprColors
 import app.ryzik.chat.ui.channel.InviteDialog
 import app.ryzik.chat.ui.channel.membersText
 import app.ryzik.chat.ui.channel.parseInviteCode
@@ -237,56 +240,63 @@ fun ChatListScreen(
             }
     }
 
-    val homeBackdrop = rememberLayerBackdrop()
-    val glassEnabled = settings?.liquidGlass == true && android.os.Build.VERSION.SDK_INT >= 31
-    // Use the original theme palette for the canvas, cards, text and controls.
+    val glassEnabled = false // EXPR: плоский чёрный холст без стекла
     val homeColors = MaterialTheme.colorScheme
     Box(Modifier.fillMaxSize()) {
-        CompositionLocalProvider(LocalChatBackdrop provides if (glassEnabled) homeBackdrop else null) {
+        CompositionLocalProvider(LocalChatBackdrop provides null) {
     Scaffold(
-        containerColor = homeColors.background,
-        contentColor = homeColors.onBackground,
+        containerColor = Color.Black,
+        contentColor = ExprColors.Text,
         topBar = {
             Column(Modifier.statusBarsPadding()) {
                 Row(
-                    Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 4.dp),
+                    Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, top = 8.dp, bottom = 2.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     AnimatedContent(searching || showArchive, label = "lead") { back ->
-                        if (back) RoundButton(Icons.AutoMirrored.Rounded.ArrowBack, "Назад") { searching = false; query = ""; showArchive = false }
-                        else Box {
+                        if (back) Row(verticalAlignment = Alignment.CenterVertically) {
+                            RoundButton(Icons.AutoMirrored.Rounded.ArrowBack, "Назад") { searching = false; query = ""; showArchive = false }
+                            Spacer(Modifier.width(10.dp))
+                            Text(
+                                if (showArchive) "Архив" else "Поиск",
+                                color = ExprColors.Text, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.8).sp,
+                            )
+                        } else Text(
+                            "Чаты",
+                            color = ExprColors.Text, fontSize = 33.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-1.1).sp,
+                        )
+                    }
+                    Spacer(Modifier.weight(1f))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        RoundButton(Icons.Rounded.Search, "Поиск", active = searching) {
+                            searching = !searching
+                            if (!searching) query = ""
+                        }
+                        Box(Modifier.size(39.dp).clip(AvatarShape).clickable(onClick = onOpenSettings)) {
+                            Avatar(me?.displayName ?: "?", repo.avatarUrl(me?.avatarFileId), 39.dp)
+                        }
+                        Box {
                             RoundButton(Icons.Rounded.Add, "Создать", primary = true) { fabOpen = true }
-                            DropdownMenu(fabOpen, onDismissRequest = { fabOpen = false }, shape = RoundedCornerShape(20.dp)) {
+                            DropdownMenu(fabOpen, onDismissRequest = { fabOpen = false }, shape = RoundedCornerShape(18.dp), containerColor = ExprColors.CardHigh) {
                                 DropdownMenuItem(text = { Text("Новый чат") }, leadingIcon = { Icon(Icons.Rounded.Person, null) }, onClick = { fabOpen = false; onNewChat() })
                                 DropdownMenuItem(text = { Text("Новая группа") }, leadingIcon = { Icon(Icons.Rounded.Group, null) }, onClick = { fabOpen = false; onNewGroup() })
                                 DropdownMenuItem(text = { Text("Новый канал") }, leadingIcon = { Icon(Icons.Rounded.Campaign, null) }, onClick = { fabOpen = false; onNewChannel() })
                             }
                         }
                     }
-                    Spacer(Modifier.width(10.dp))
-                    SearchPill(
-                        query = query,
-                        onQuery = { query = it; if (it.isNotEmpty()) searching = true },
-                        placeholder = if (showArchive) "Поиск в архиве" else "Поиск",
-                        onFocus = { if (it) searching = true },
-                        modifier = Modifier.weight(1f),
-                    )
-                    Spacer(Modifier.width(10.dp))
-                    Box(Modifier.clip(AvatarShape).clickable(onClick = onOpenSettings)) {
-                        Avatar(me?.displayName ?: "?", repo.avatarUrl(me?.avatarFileId), 44.dp)
-                    }
                 }
-                AnimatedVisibility(!connected || showArchive) {
-                    Row(Modifier.padding(start = 20.dp, top = 4.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            if (showArchive) "Архив" else "Соединение",
-                            style = if (showArchive) MaterialTheme.typography.titleLarge else MaterialTheme.typography.labelMedium,
-                            color = if (showArchive) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        if (!connected) {
-                            Spacer(Modifier.width(4.dp))
-                            TypingDots(MaterialTheme.colorScheme.onSurfaceVariant, 3.dp)
-                        }
+                SearchPill(
+                    query = query,
+                    onQuery = { query = it; if (it.isNotEmpty()) searching = true },
+                    placeholder = if (showArchive) "Поиск в архиве" else "Поиск",
+                    onFocus = { if (it) searching = true },
+                    modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 13.dp).fillMaxWidth(),
+                )
+                AnimatedVisibility(!connected) {
+                    Row(Modifier.padding(start = 20.dp, top = 8.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("Соединение", style = MaterialTheme.typography.labelMedium, color = ExprColors.Text2)
+                        Spacer(Modifier.width(4.dp))
+                        TypingDots(ExprColors.Text2, 3.dp)
                     }
                 }
                 AnimatedVisibility(loadError != null && !showArchive) {
@@ -308,25 +318,6 @@ fun ChatListScreen(
                         Text("Повторить", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onErrorContainer)
                     }
                 }
-                AnimatedVisibility(!searching && !showArchive) {
-                    LazyRow(
-                        contentPadding = PaddingValues(horizontal = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.padding(vertical = 6.dp),
-                    ) {
-                        items(Filter.entries) { f ->
-                            val sel = filter == f
-                            val bg by androidx.compose.animation.animateColorAsState(if (sel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh, label = "chip")
-                            val fg by androidx.compose.animation.animateColorAsState(if (sel) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant, label = "chipFg")
-                            Text(
-                                f.title,
-                                style = MaterialTheme.typography.labelLarge,
-                                color = if (glassEnabled && sel) MaterialTheme.colorScheme.primary else fg,
-                                modifier = Modifier.then(if (sel && !glassEnabled) Modifier.background(bg, CircleShape) else homeGlassPanel(Modifier, CircleShape, bg)).clip(CircleShape).clickable { filter = f }.padding(horizontal = 16.dp, vertical = 9.dp),
-                            )
-                        }
-                    }
-                }
                 AnimatedVisibility(loading && chats.isEmpty()) { LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(CircleShape)) }
             }
         },
@@ -336,9 +327,7 @@ fun ChatListScreen(
             onRefresh = { scope.launch { repo.refreshChats() } },
             // Capture only the list; floating header controls must not sample themselves.
             // Content continues behind the transparent header in either mode.
-            modifier = Modifier.fillMaxSize()
-                .then(if (glassEnabled) Modifier.layerBackdrop(homeBackdrop) else Modifier)
-                .background(homeColors.background),
+            modifier = Modifier.fillMaxSize().background(Color.Black),
         ) {
             LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(top = padding.calculateTopPadding() + 4.dp, bottom = 104.dp)) {
                 if (!searching && !showArchive) {
@@ -347,28 +336,70 @@ fun ChatListScreen(
                             me = me,
                             onOpen = { storyGroup = it },
                             onAdd = { composeStory = true },
-                            modifier = Modifier.padding(vertical = 6.dp),
+                            modifier = Modifier.padding(top = 10.dp, bottom = 6.dp),
                         )
+                    }
+                    item(key = "filters") {
+                        LazyRow(
+                            contentPadding = PaddingValues(horizontal = 18.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.padding(vertical = 2.dp),
+                        ) {
+                            items(Filter.entries) { f ->
+                                val sel = filter == f
+                                Text(
+                                    f.title,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = if (sel) ExprColors.AmberInk else ExprColors.Text2,
+                                    modifier = Modifier
+                                        .clip(CircleShape)
+                                        .background(if (sel) ExprColors.Amber else ExprColors.Card)
+                                        .border(1.dp, if (sel) Color.Transparent else ExprColors.BorderSoft, CircleShape)
+                                        .clickable { filter = f }
+                                        .padding(horizontal = 14.dp, vertical = 7.dp),
+                                )
+                            }
+                        }
                     }
                 }
                 if (!searching && !showArchive && archivedCount > 0) {
                     item(key = "archive") {
                         Row(
-                            Modifier.animateItem().padding(horizontal = 12.dp, vertical = 4.dp).fillMaxWidth()
-                                .clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.surfaceContainer)
+                            Modifier.animateItem().padding(horizontal = 8.dp, vertical = 6.dp).fillMaxWidth()
+                                .clip(RoundedCornerShape(18.dp)).background(ExprColors.Card)
+                                .border(1.dp, ExprColors.BorderSoft, RoundedCornerShape(18.dp))
                                 .combinedClickable(onClick = { showArchive = true }).padding(12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Box(Modifier.size(48.dp).clip(AvatarShape).background(MaterialTheme.colorScheme.secondaryContainer), contentAlignment = Alignment.Center) {
-                                Icon(Icons.Rounded.Archive, null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
+                            Box(Modifier.size(46.dp).clip(CircleShape).background(ExprColors.CardHigh), contentAlignment = Alignment.Center) {
+                                Icon(Icons.Rounded.Archive, null, tint = ExprColors.Text2)
                             }
                             Spacer(Modifier.width(12.dp))
-                            Text("Архив", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                            Text("Архив", style = MaterialTheme.typography.titleMedium, color = ExprColors.Text, modifier = Modifier.weight(1f))
                             Text(
                                 archivedCount.toString(),
                                 style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHighest).padding(horizontal = 10.dp, vertical = 3.dp),
+                                color = ExprColors.Text2,
+                                modifier = Modifier.clip(CircleShape).background(ExprColors.CardHigher).padding(horizontal = 10.dp, vertical = 3.dp),
+                            )
+                        }
+                    }
+                }
+                if (!searching && !showArchive) {
+                    val newCount = visible.count { it.unread > 0 }
+                    item(key = "section") {
+                        Row(
+                            Modifier.animateItem().fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                "СООБЩЕНИЯ",
+                                fontSize = 10.5.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.35.sp, color = ExprColors.Text3,
+                                modifier = Modifier.weight(1f),
+                            )
+                            if (newCount > 0) Text(
+                                newChatsLabel(newCount),
+                                fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = ExprColors.AmberHi,
                             )
                         }
                     }
@@ -378,7 +409,7 @@ fun ChatListScreen(
                         enabled = chat.type != "saved" && !chat.isService,
                         archived = chat.archived,
                         onSwiped = { scope.launch { runCatching { repo.setArchived(chat.id, !chat.archived) } } },
-                        modifier = Modifier.animateItem().padding(horizontal = 12.dp, vertical = 4.dp).clip(RoundedCornerShape(24.dp)),
+                        modifier = Modifier.animateItem().padding(horizontal = 8.dp, vertical = 1.dp).clip(RoundedCornerShape(16.dp)),
                     ) {
                     ChatRow(
                         chat = chat,
@@ -390,7 +421,11 @@ fun ChatListScreen(
                         compact = settings?.compactList == true,
                         avatarUrl = repo.avatarUrl(if (chat.type == "direct") repo.peerOf(chat)?.avatarFileId else chat.avatarFileId),
                         modifier = Modifier
-                            .background(if (chat.pinned) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surfaceContainer)
+                            .background(if (chat.pinned) Color(0xFF111113) else Color.Transparent)
+                            .then(
+                                if (chat.pinned) Modifier.border(1.dp, ExprColors.Amber.copy(alpha = 0.14f), RoundedCornerShape(16.dp))
+                                else Modifier,
+                            )
                             .combinedClickable(onClick = { onOpenChat(chat.id) }, onLongClick = { menuChat = chat }),
                     )
                     }
@@ -593,23 +628,33 @@ private fun ChatRow(
     modifier: Modifier,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val avatarSize = if (compact) 44.dp else 54.dp
+    val avatarSize = if (compact) 42.dp else 48.dp
+    Column(modifier.fillMaxWidth()) {
     Row(
-        modifier
+        Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = if (compact) 8.dp else 12.dp),
+            .padding(horizontal = 10.dp, vertical = if (compact) 8.dp else 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Avatar(title, avatarUrl, avatarSize, online = peer?.online == true, saved = chat.type == "saved", service = chat.isService)
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(11.dp))
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                    Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                    Text(
+                        title,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontSize = 15.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = ExprColors.Text,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
                     if (chat.verified && peer == null) VerifiedMark(16.dp, Modifier.padding(start = 4.dp))
-                    else if (chat.type == "channel") Icon(Icons.Rounded.Campaign, null, Modifier.padding(start = 4.dp).size(16.dp), tint = scheme.primary)
+                    else if (chat.type == "channel") Icon(Icons.Rounded.Campaign, null, Modifier.padding(start = 4.dp).size(16.dp), tint = ExprColors.AmberHi)
                     if (peer != null) BadgeIcons(peer.badges, peer.isAdmin, 16.dp, peer.isPremium, peer.emojiStatus, peer.verified, peer.emojiStatusStickerFileId)
-                    if (chat.muted) Icon(Icons.Rounded.NotificationsOff, null, Modifier.padding(start = 4.dp).size(14.dp), tint = scheme.outline)
+                    if (chat.muted) Icon(Icons.Rounded.NotificationsOff, null, Modifier.padding(start = 4.dp).size(14.dp), tint = ExprColors.Text3)
                     StreakBadge(chat.streak, Modifier.padding(start = 6.dp))
                 }
                 val last = chat.lastMessage
@@ -617,17 +662,19 @@ private fun ChatRow(
                     // Одна галочка — доставлено, две — собеседник прочитал.
                     val read = (RyzikApp.instance.repo.readStates.collectAsState().value[chat.id].orEmpty().filterKeys { it != myId }.values.maxOrNull() ?: 0L)
                         .coerceAtLeast(chat.othersReadSeq) >= last.seq
-                    Icon(if (read) Icons.Rounded.DoneAll else Icons.Rounded.Done, if (read) "Прочитано" else "Доставлено", Modifier.size(16.dp), tint = if (read) scheme.primary else scheme.outline)
+                    Icon(
+                        if (read) Icons.Rounded.DoneAll else Icons.Rounded.Done,
+                        if (read) "Прочитано" else "Доставлено",
+                        Modifier.size(16.dp),
+                        tint = if (read) ExprColors.Amber else ExprColors.Text3,
+                    )
                     Spacer(Modifier.width(4.dp))
                 }
                 Text(
                     formatListTime(chat.lastMessage?.createdAt ?: chat.createdAt),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (chat.unread > 0) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .background(if (chat.unread > 0) scheme.primaryContainer else scheme.surfaceContainerHighest)
-                        .padding(horizontal = 8.dp, vertical = 3.dp),
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = if (chat.unread > 0) ExprColors.AmberHi else ExprColors.Text3,
                 )
             }
             Spacer(Modifier.height(2.dp))
@@ -638,13 +685,14 @@ private fun ChatRow(
                             Text(
                                 typingNames.firstOrNull()?.takeIf { chat.type == "group" }?.let { "$it печатает" } ?: "печатает",
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = scheme.primary,
+                                fontSize = 13.sp,
+                                color = ExprColors.AmberHi,
                             )
                             Spacer(Modifier.width(4.dp))
-                            TypingDots(scheme.primary, 4.dp)
+                            TypingDots(ExprColors.AmberHi, 4.dp)
                         } else Row(verticalAlignment = Alignment.CenterVertically) {
                             if (chat.type != "saved" && chat.type != "channel" && chat.lastMessage != null) {
-                                Icon(Icons.Rounded.Lock, null, Modifier.size(12.dp), tint = scheme.outline)
+                                Icon(Icons.Rounded.Lock, null, Modifier.size(11.dp), tint = ExprColors.Text3)
                                 Spacer(Modifier.width(4.dp))
                             }
                             Text(
@@ -656,18 +704,23 @@ private fun ChatRow(
                                     }
                                 },
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = scheme.onSurfaceVariant,
-                                maxLines = if (compact) 1 else 2,
+                                fontSize = 13.sp,
+                                color = ExprColors.Text2,
+                                maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
                         }
                     }
                 }
                 if (chat.pinned && chat.unread == 0) {
-                    Icon(Icons.Rounded.PushPin, null, Modifier.size(16.dp), tint = scheme.outline)
+                    Icon(Icons.Rounded.PushPin, null, Modifier.size(16.dp), tint = ExprColors.Text3)
                 }
                 UnreadBadge(chat.unread, chat.muted)
             }
+        }
+    }
+        if (!chat.pinned) {
+            Box(Modifier.padding(start = 69.dp, end = 10.dp).fillMaxWidth().height(1.dp).background(ExprColors.Divider))
         }
     }
 }
@@ -681,15 +734,30 @@ private fun UnreadBadge(count: Int, muted: Boolean) {
         Modifier
             .padding(start = 6.dp)
             .graphicsLayer { scaleX = scale; scaleY = scale }
-            .defaultMinSize(minWidth = 24.dp, minHeight = 24.dp)
+            .defaultMinSize(minWidth = 21.dp, minHeight = 21.dp)
             .clip(CircleShape)
-            .background(if (muted) scheme.outline else scheme.primary)
+            .background(if (muted) ExprColors.CardHigher else ExprColors.Amber)
             .padding(horizontal = 6.dp),
         contentAlignment = Alignment.Center,
     ) {
         AnimatedContent(count, label = "count") { c ->
-            Text(if (c > 999) "999+" else c.coerceAtLeast(1).toString(), style = MaterialTheme.typography.labelSmall, color = scheme.onPrimary)
+            Text(
+                if (c > 999) "999+" else c.coerceAtLeast(1).toString(),
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                color = if (muted) ExprColors.Text2 else ExprColors.AmberInk,
+                lineHeight = 11.sp,
+            )
         }
+    }
+}
+
+private fun newChatsLabel(n: Int): String {
+    val m10 = n % 10
+    val m100 = n % 100
+    return when {
+        m10 == 1 && m100 != 11 -> "$n новый"
+        else -> "$n новых"
     }
 }
 
@@ -755,21 +823,29 @@ private fun SpeedDial(open: Boolean, expanded: Boolean, onToggle: () -> Unit, it
 }
 
 
-/** Круглая кнопка с иконкой для верхней строки. */
+/** Круглая кнопка с иконкой для верхней строки (EXPR: графит / янтарь). */
 @Composable
-fun RoundButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, primary: Boolean = false, onClick: () -> Unit) {
-    val scheme = MaterialTheme.colorScheme
-    val glass = LocalChatBackdrop.current != null
+fun RoundButton(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    primary: Boolean = false,
+    active: Boolean = false,
+    onClick: () -> Unit,
+) {
+    val filled = primary || active
+    val bg = if (filled) ExprColors.Amber else ExprColors.CardHigh
+    val fg = if (filled) ExprColors.AmberInk else ExprColors.Text
     Box(
-        Modifier.size(44.dp)
-            .then(if (primary && !glass) Modifier.background(scheme.primary, CircleShape) else homeGlassPanel(Modifier, CircleShape, scheme.surfaceContainerHigh))
+        Modifier.size(39.dp)
             .clip(CircleShape)
+            .background(bg)
+            .border(1.dp, if (filled) ExprColors.AmberHi.copy(alpha = 0.5f) else ExprColors.Border, CircleShape)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
-    ) { Icon(icon, label, tint = if (primary && !glass) scheme.onPrimary else scheme.onSurface) }
+    ) { Icon(icon, label, tint = fg, modifier = Modifier.size(19.dp)) }
 }
 
-/** Поле поиска в виде «пилюли». */
+/** Поле поиска в стиле EXPR: графитовая «капсула» с тонким бордером. */
 @Composable
 fun SearchPill(
     query: String,
@@ -780,24 +856,29 @@ fun SearchPill(
 ) {
     val scheme = MaterialTheme.colorScheme
     Row(
-        homeGlassPanel(modifier, CircleShape, scheme.surfaceContainerHigh).height(44.dp).padding(horizontal = 14.dp),
+        modifier
+            .height(42.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(ExprColors.Card)
+            .border(1.dp, ExprColors.BorderSoft, RoundedCornerShape(14.dp))
+            .padding(horizontal = 13.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Icons.Rounded.Search, null, Modifier.size(20.dp), tint = scheme.onSurfaceVariant)
+        Icon(Icons.Rounded.Search, null, Modifier.size(18.dp), tint = ExprColors.Text3)
         Spacer(Modifier.width(8.dp))
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-            if (query.isEmpty()) Text(placeholder, style = MaterialTheme.typography.bodyLarge, color = scheme.onSurfaceVariant, maxLines = 1)
+            if (query.isEmpty()) Text(placeholder, style = MaterialTheme.typography.bodyMedium, fontSize = 14.sp, color = ExprColors.Text3, maxLines = 1)
             androidx.compose.foundation.text.BasicTextField(
                 value = query,
                 onValueChange = onQuery,
                 singleLine = true,
-                textStyle = MaterialTheme.typography.bodyLarge.copy(color = scheme.onSurface),
-                cursorBrush = androidx.compose.ui.graphics.SolidColor(scheme.primary),
+                textStyle = MaterialTheme.typography.bodyMedium.copy(color = ExprColors.Text, fontSize = 14.sp),
+                cursorBrush = androidx.compose.ui.graphics.SolidColor(ExprColors.Amber),
                 modifier = Modifier.fillMaxWidth().onFocusChanged { onFocus(it.isFocused) },
             )
         }
         AnimatedVisibility(query.isNotEmpty()) {
-            Icon(Icons.Rounded.Close, "Очистить", Modifier.size(20.dp).clip(CircleShape).clickable { onQuery("") }, tint = scheme.onSurfaceVariant)
+            Icon(Icons.Rounded.Close, "Очистить", Modifier.size(20.dp).clip(CircleShape).clickable { onQuery("") }, tint = ExprColors.Text2)
         }
     }
 }

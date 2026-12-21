@@ -47,6 +47,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import app.ryzik.chat.ui.theme.GlassSurface as Surface
@@ -98,8 +99,8 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 private val nameColors = listOf(
-    Color(0xFFE17076), Color(0xFF7BC862), Color(0xFF65AADD), Color(0xFFA695E7),
-    Color(0xFFEE7AAE), Color(0xFF6EC9CB), Color(0xFFFAA74A),
+    Color(0xFFFFB733), Color(0xFFE6D2B4), Color(0xFFFF8A8E), Color(0xFFA9B4C6),
+    Color(0xFF7FD1C7), Color(0xFFE0A458), Color(0xFFFFD98A), Color(0xFFD69AC4),
 )
 private val reportMarker = Regex("\\[report:([A-Za-z0-9-]+)]")
 private val internalReportMarker = Regex("\\n\\n\\[report(?:-done)?:[A-Za-z0-9-]+]\\s*$")
@@ -154,8 +155,8 @@ fun MessageBubble(
     val shape = if (mine) RoundedCornerShape(r, if (firstInGroup) r else small, if (lastInGroup) small else small, r)
     else RoundedCornerShape(if (firstInGroup) r else small, r, r, if (lastInGroup) small else small)
 
-    val bubbleColor = if (mine) scheme.primaryContainer else scheme.surfaceContainerHigh
-    val onBubble = if (mine) scheme.onPrimaryContainer else scheme.onSurface
+    val bubbleColor = if (mine) scheme.primary else scheme.surfaceContainerHigh
+    val onBubble = if (mine) scheme.onPrimary else scheme.onSurface
     val maxWidth = (LocalConfiguration.current.screenWidthDp * 0.78f).dp
 
     val c = msg.content
@@ -269,7 +270,7 @@ fun MessageBubble(
                 if (forwardedName != null) {
                     Text(
                         "Переслано от $forwardedName",
-                        color = scheme.primary,
+                        color = if (mine) onBubble.copy(alpha = 0.82f) else app.ryzik.chat.ui.theme.ExprColors.AmberHi,
                         style = MaterialTheme.typography.labelMedium,
                         fontStyle = FontStyle.Italic,
                         modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp),
@@ -279,10 +280,11 @@ fun MessageBubble(
                     ReplyQuote(
                         name = repliedSender ?: "Сообщение",
                         text = replied?.let { rm -> rm.content?.let { previewOf(rm.type, it.text, it.file) } ?: if (rm.deleted) "Удалено" else "Сообщение" } ?: "Сообщение",
-                        accent = if (mine) scheme.primary else scheme.tertiary,
+                        accent = if (mine) onBubble.copy(alpha = 0.86f) else app.ryzik.chat.ui.theme.ExprColors.AmberHi,
                         modifier = Modifier
                             .padding(start = 6.dp, end = 6.dp, top = 6.dp)
                             .clickable { onReplyClick(msg.replyTo) },
+                        textColor = if (mine) onBubble.copy(alpha = 0.78f) else LocalContentColor.current,
                     )
                 }
 
@@ -298,7 +300,7 @@ fun MessageBubble(
                     msg.type == "image" && c.file != null -> MediaImage(msg, c.file, autoDownload)
                     msg.type == "video" && c.file != null -> MediaVideo(msg, c.file, autoDownload)
                     msg.type == "file" && c.file != null -> FileAttachment(msg, c.file, onBubble, autoDownload)
-                    msg.type == "voice" && c.file != null -> VoiceContent(msg, c.file, onBubble, if (mine) scheme.primary else scheme.tertiary)
+                    msg.type == "voice" && c.file != null -> VoiceContent(msg, c.file, onBubble, if (mine) onBubble else app.ryzik.chat.ui.theme.ExprColors.AmberHi)
                     msg.type == "gift" && c.gift != null -> GiftContent(c.gift, mine, onBubble)
                     msg.type == "call" && c.call != null -> CallContent(c.call, mine, onBubble)
                     else -> Unit
@@ -324,11 +326,11 @@ fun MessageBubble(
                         Text(
                             "Открыть набор стикеров",
                             style = MaterialTheme.typography.labelLarge,
-                            color = if (mine) scheme.onPrimary else scheme.onPrimaryContainer,
+                            color = if (mine) scheme.primary else scheme.onPrimary,
                             modifier = Modifier
                                 .padding(start = 8.dp, end = 8.dp, bottom = 8.dp)
                                 .clip(CircleShape)
-                                .background(if (mine) scheme.primary else scheme.primaryContainer)
+                                .background(if (mine) onBubble else scheme.primary)
                                 .clickable { StickerViewer.open(m.groupValues[1]) }
                                 .padding(horizontal = 14.dp, vertical = 8.dp),
                         )
@@ -394,7 +396,7 @@ private fun InfoText(text: String, color: Color) {
 }
 
 @Composable
-fun ReplyQuote(name: String, text: String, accent: Color, modifier: Modifier = Modifier) {
+fun ReplyQuote(name: String, text: String, accent: Color, modifier: Modifier = Modifier, textColor: Color = LocalContentColor.current) {
     Row(
         modifier
             .clip(RoundedCornerShape(10.dp))
@@ -404,7 +406,7 @@ fun ReplyQuote(name: String, text: String, accent: Color, modifier: Modifier = M
         Box(Modifier.width(3.dp).fillMaxHeight().background(accent))
         Column(Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) {
             Text(name, color = accent, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(text, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(text, style = MaterialTheme.typography.bodySmall, color = textColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }

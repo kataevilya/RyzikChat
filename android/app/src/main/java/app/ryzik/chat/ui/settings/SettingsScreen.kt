@@ -512,60 +512,7 @@ private fun SwitchRow(title: String, subtitle: String? = null, checked: Boolean,
 private fun AppearanceSettings(s: AppSettings, update: ((AppSettings) -> AppSettings) -> Unit, onOpenPremium: () -> Unit) {
     val auth by RyzikApp.instance.repo.auth.collectAsState()
     val premium = (auth as? AuthState.LoggedIn)?.me?.isPremium == true
-    Header("Liquid Glass")
-    SwitchRow("Liquid Glass", "Стеклянные панели в переписке, списке чатов и нижняя навигация. Выключите, чтобы вернуть обычный вид", s.liquidGlass) { v -> update { it.copy(liquidGlass = v) } }
-    Text("Чтобы переместить панель, удерживайте её и потяните. Контакты, профиль и настройки сохраняют обычный вид.", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 28.dp, vertical = 6.dp))
-    Header("Тема")
-    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-        ThemeMode.entries.forEachIndexed { i, m ->
-            SegmentedButton(
-                selected = s.themeMode == m,
-                onClick = { update { it.copy(themeMode = m) } },
-                shape = SegmentedButtonDefaults.itemShape(i, ThemeMode.entries.size),
-            ) { Text(m.title) }
-        }
-    }
     val dynamicAvailable = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-    SwitchRow(
-        "Material You",
-        if (dynamicAvailable) "Цвета подстраиваются под обои телефона" else "Нужен Android 12 или новее",
-        s.dynamicColor && dynamicAvailable,
-        enabled = dynamicAvailable,
-    ) { v -> update { it.copy(dynamicColor = v) } }
-    AnimatedVisibility(!s.dynamicColor || !dynamicAvailable) {
-        Column {
-            Header("Цвет приложения")
-            LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                itemsIndexed(SeedColors) { i, (color, name) ->
-                    val selected = s.seedColor == i
-                    val size by animateDpAsState(if (selected) 56.dp else 48.dp, spring(Spring.DampingRatioMediumBouncy), label = "seed")
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Box(
-                            Modifier.size(56.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Box(
-                                Modifier
-                                    .size(size)
-                                    .clip(CircleShape)
-                                    .background(Brush.linearGradient(listOf(color, color.copy(alpha = 0.6f))))
-                                    .clickable {
-                                        if (i >= PREMIUM_SEEDS_FROM && !premium) onOpenPremium() else update { it.copy(seedColor = i) }
-                                    },
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                if (selected) Icon(Icons.Rounded.Check, null, tint = Color.White)
-                                else if (i >= PREMIUM_SEEDS_FROM) Icon(if (premium) Icons.Rounded.Star else Icons.Rounded.Lock, null, tint = Color.White, modifier = Modifier.size(18.dp))
-                            }
-                        }
-                        Text(name, style = MaterialTheme.typography.labelSmall)
-                    }
-                }
-            }
-        }
-    }
-    SwitchRow("Чёрная тема (AMOLED)", "Глубокий чёрный в тёмной теме", s.amoled) { v -> update { it.copy(amoled = v) } }
-
     val season by RyzikApp.instance.repo.season.collectAsState()
     SwitchRow(
         "Сезонное оформление",
@@ -628,8 +575,8 @@ private fun AppearanceSettings(s: AppSettings, update: ((AppSettings) -> AppSett
                 Text("Привет! Как тебе новая тема?", Modifier.padding(horizontal = 12.dp, vertical = 8.dp), fontSize = s.textSize.sp)
             }
             Spacer(Modifier.height(6.dp))
-            Surface(shape = RoundedCornerShape(s.bubbleRadius.dp), color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.align(Alignment.End)) {
-                Text("Отлично смотрится", Modifier.padding(horizontal = 12.dp, vertical = 8.dp), fontSize = s.textSize.sp, color = MaterialTheme.colorScheme.onPrimaryContainer)
+            Surface(shape = RoundedCornerShape(s.bubbleRadius.dp), color = MaterialTheme.colorScheme.primary, modifier = Modifier.align(Alignment.End)) {
+                Text("Отлично смотрится", Modifier.padding(horizontal = 12.dp, vertical = 8.dp), fontSize = s.textSize.sp, color = MaterialTheme.colorScheme.onPrimary)
             }
         }
     }
