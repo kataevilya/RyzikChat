@@ -409,12 +409,13 @@ fun ChatScreen(
         AiAssistantSheet(text = input, onApply = { input = it }, onDismiss = { showAi = false })
     }
 
+    val glassEnabled = settings.liquidGlass && android.os.Build.VERSION.SDK_INT >= 31
     val chatBackdrop = rememberLayerBackdrop()
     CompositionLocalProvider(
-        LocalChatBackdrop provides null, // EXPR: плоские тёмные панели без Liquid Glass
+        LocalChatBackdrop provides if (glassEnabled) chatBackdrop else null,
     ) {
         Box(Modifier.fillMaxSize()) {
-            Box(Modifier.fillMaxSize()) {
+            Box(Modifier.fillMaxSize().then(if (glassEnabled) Modifier.layerBackdrop(chatBackdrop) else Modifier)) {
                 WallpaperBackground(wallpaperIndex, Modifier.matchParentSize())
                     // Обои из фото: одни на всех участников чата. Поверх — лёгкое затемнение, чтобы читался текст.
                     chat?.wallpaperFileId?.let { wp ->

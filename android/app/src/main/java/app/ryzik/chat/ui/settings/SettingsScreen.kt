@@ -596,8 +596,15 @@ private fun SwitchRow(title: String, subtitle: String? = null, checked: Boolean,
 private fun AppearanceSettings(s: AppSettings, update: ((AppSettings) -> AppSettings) -> Unit, onOpenPremium: () -> Unit) {
     val auth by RyzikApp.instance.repo.auth.collectAsState()
     val premium = (auth as? AuthState.LoggedIn)?.me?.isPremium == true
-    val dynamicAvailable = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     val season by RyzikApp.instance.repo.season.collectAsState()
+
+    Header("Интерфейс")
+    SwitchRow(
+        "Liquid Glass",
+        "Стеклянные панели и размытие (Android 12+). Можно выключить для простого EXPR-вида.",
+        s.liquidGlass && Build.VERSION.SDK_INT >= 31,
+        enabled = Build.VERSION.SDK_INT >= 31,
+    ) { v -> update { it.copy(liquidGlass = v) } }
     SwitchRow(
         "Сезонное оформление",
         "Сейчас: ${season.style.title}. Снег и сезонные обои; выключается только у вас",

@@ -97,7 +97,7 @@ fun HomeScreen(tab: HomeTab, onTab: (HomeTab) -> Unit, content: @Composable (Hom
     val unread = chats.count { it.unread > 0 && !it.muted && !it.archived }
     BackHandler(enabled = tab != HomeTab.Chats) { onTab(HomeTab.Chats) }
     val settings by RyzikApp.instance.prefs.settings.collectAsState(initial = app.ryzik.chat.data.AppSettings())
-    val glassEnabled = false // EXPR: плоские панели, без стекла
+    val glassEnabled = settings.liquidGlass && android.os.Build.VERSION.SDK_INT >= 31
     val backdrop = rememberLayerBackdrop()
     var x by rememberSaveable { mutableFloatStateOf(0f) }
     var y by rememberSaveable { mutableFloatStateOf(0f) }
@@ -148,11 +148,12 @@ fun HomeScreen(tab: HomeTab, onTab: (HomeTab) -> Unit, content: @Composable (Hom
                 }
             }) {
             androidx.compose.material3.Surface(
+                modifier = glassModifier,
                 shape = RoundedCornerShape(30.dp),
-                color = app.ryzik.chat.ui.theme.ExprColors.Card,
+                color = if (glassEnabled) androidx.compose.ui.graphics.Color.Transparent else app.ryzik.chat.ui.theme.ExprColors.Card,
                 shadowElevation = 0.dp,
                 tonalElevation = 0.dp,
-                border = androidx.compose.foundation.BorderStroke(1.dp, app.ryzik.chat.ui.theme.ExprColors.Border),
+                border = androidx.compose.foundation.BorderStroke(1.dp, if (glassEnabled) androidx.compose.ui.graphics.Color.White.copy(alpha = 0.18f) else app.ryzik.chat.ui.theme.ExprColors.Border),
             ) {
                 Row(Modifier.padding(horizontal = 8.dp, vertical = 7.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                     HomeTab.entries.forEach { t -> TabItem(t, t == tab, if (t == HomeTab.Chats) unread else 0) { onTab(t) } }
