@@ -123,6 +123,19 @@ fun HomeScreen(tab: HomeTab, onTab: (HomeTab) -> Unit, content: @Composable (Hom
         val glassModifier = if (glassEnabled) liquidGlassDecoration(
             Modifier, backdrop, RoundedCornerShape(32.dp),
         ) else Modifier
+        // EXPR: мягкая тёмная подложка под плавающей панелью, чтобы строки не спорили с её краями.
+        Box(
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                .height(118.dp)
+                .background(
+                    androidx.compose.ui.graphics.Brush.verticalGradient(
+                        listOf(
+                            androidx.compose.ui.graphics.Color.Transparent,
+                            androidx.compose.ui.graphics.Color.Black,
+                        ),
+                    ),
+                ),
+        )
         NewYearGreetingHost()
         Box(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 10.dp)
             .offset { IntOffset(x.coerceIn(-maxX, maxX).roundToInt(), y.coerceIn(minY, 0f).roundToInt()) }

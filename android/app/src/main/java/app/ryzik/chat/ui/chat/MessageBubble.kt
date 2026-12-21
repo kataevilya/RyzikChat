@@ -309,8 +309,8 @@ fun MessageBubble(
                 val text = c?.text.orEmpty().replace(internalReportMarker, "")
                 val showMeta = !msg.deleted
                 if (emojiOnly) {
-                    Text(text, fontSize = 48.sp, lineHeight = 56.sp, modifier = Modifier.padding(horizontal = 4.dp))
-                    MetaRow(msg, mine, read, scheme.onSurfaceVariant, Modifier.align(Alignment.End).padding(end = 4.dp))
+                    Text(text, fontSize = 48.sp, lineHeight = 56.sp, color = if (mine) onBubble else scheme.onSurface, modifier = Modifier.padding(horizontal = 4.dp))
+                    MetaRow(msg, mine, read, if (mine) onBubble.copy(alpha = 0.65f) else scheme.onSurfaceVariant, Modifier.align(Alignment.End).padding(end = 4.dp))
                 } else if (text.isNotEmpty() && !msg.deleted) {
                     Box(Modifier.padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 6.dp)) {
                         Text(

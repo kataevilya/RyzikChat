@@ -134,7 +134,7 @@ fun RyzikSellScreen(modifier: Modifier = Modifier) {
     val me = (auth as? AuthState.LoggedIn)?.me ?: return
     Column(modifier.fillMaxSize().background(Color.Black).statusBarsPadding()) {
         UsernamesContent(
-            contentPadding = Modifier.padding(bottom = 110.dp),
+            contentPadding = Modifier.padding(bottom = 140.dp),
             showHeader = false,
         )
     }

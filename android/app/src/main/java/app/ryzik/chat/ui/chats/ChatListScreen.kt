@@ -248,7 +248,7 @@ fun ChatListScreen(
         containerColor = Color.Black,
         contentColor = ExprColors.Text,
         topBar = {
-            Column(Modifier.statusBarsPadding()) {
+            Column(Modifier.fillMaxWidth().background(Color.Black).statusBarsPadding()) {
                 Row(
                     Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, top = 8.dp, bottom = 2.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -329,7 +329,14 @@ fun ChatListScreen(
             // Content continues behind the transparent header in either mode.
             modifier = Modifier.fillMaxSize().background(Color.Black),
         ) {
-            LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(top = padding.calculateTopPadding() + 4.dp, bottom = 104.dp)) {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(
+                    top = padding.calculateTopPadding() + 4.dp,
+                    bottom = padding.calculateBottomPadding() + 88.dp,
+                ),
+            ) {
                 if (!searching && !showArchive) {
                     item(key = "stories") {
                         StoriesBar(
@@ -421,7 +428,7 @@ fun ChatListScreen(
                         compact = settings?.compactList == true,
                         avatarUrl = repo.avatarUrl(if (chat.type == "direct") repo.peerOf(chat)?.avatarFileId else chat.avatarFileId),
                         modifier = Modifier
-                            .background(if (chat.pinned) Color(0xFF111113) else Color.Transparent)
+                            .background(if (chat.pinned) Color(0xFF111113) else Color.Black)
                             .then(
                                 if (chat.pinned) Modifier.border(1.dp, ExprColors.Amber.copy(alpha = 0.14f), RoundedCornerShape(16.dp))
                                 else Modifier,

@@ -13,6 +13,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -273,6 +275,7 @@ fun StoryViewerDialog(groups: List<StoryGroup>, startGroup: Int, onDismiss: () -
                                 if (mine) "Моя история" else group.user.displayName,
                                 color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp,
                                 maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false),
                             )
                             if (group.user.verified) Icon(
                                 Icons.Rounded.Verified, "Верифицирован",
@@ -322,7 +325,10 @@ fun StoryViewerDialog(groups: List<StoryGroup>, startGroup: Int, onDismiss: () -
                         Text("${story.views ?: 0}", color = ExprColors.Text, fontWeight = FontWeight.Bold)
                     }
                 } else {
-                    Row(Modifier.align(Alignment.Center), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        Modifier.align(Alignment.Center).horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
                         listOf("❤️", "🔥", "😂", "😮", "😢", "👍").forEach { e ->
                             val chosen = story.myReaction == e
                             Text(
@@ -524,7 +530,10 @@ fun StoryComposerDialog(onDismiss: () -> Unit) {
                         }
                     }
                     Spacer(Modifier.height(10.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
                         StoryColors.forEach { c ->
                             Box(
                                 Modifier.size(30.dp).clip(CircleShape).background(parseColor(c))
