@@ -271,8 +271,10 @@ fun formatDay(t: Long): String {
     }
 }
 
-fun formatLastSeen(online: Boolean, lastSeen: Long): String {
+fun formatLastSeen(online: Boolean, lastSeen: Long, activityStatus: String? = null): String {
+    val status = activityStatus?.trim()?.takeIf { it.isNotEmpty() }
     if (online) return "в сети"
+    if (status != null) return status
     if (lastSeen <= 0) return "был(а) давно"
     val diff = System.currentTimeMillis() - lastSeen
     return when {

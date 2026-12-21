@@ -362,6 +362,7 @@ function migrate(db) {
     db.exec('ALTER TABLE users ADD COLUMN bot_token TEXT');
     db.exec('ALTER TABLE users ADD COLUMN bot_commands TEXT');
   }
+  if (!cols('users').includes('activity_status')) db.exec("ALTER TABLE users ADD COLUMN activity_status TEXT NOT NULL DEFAULT ''");
   db.exec('CREATE UNIQUE INDEX IF NOT EXISTS users_bot_token ON users(bot_token)');
   db.exec(`CREATE TABLE IF NOT EXISTS bot_updates (
     id INTEGER PRIMARY KEY AUTOINCREMENT,

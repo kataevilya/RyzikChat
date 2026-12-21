@@ -254,11 +254,12 @@ class ApiClient(
 
     suspend fun me() = call("GET", "/api/me", null, User.serializer())
 
-    suspend fun updateMe(displayName: String? = null, bio: String? = null, avatarFileId: String? = null) =
+    suspend fun updateMe(displayName: String? = null, bio: String? = null, avatarFileId: String? = null, activityStatus: String? = null) =
         call("PATCH", "/api/me", JsonObject(buildMap {
             displayName?.let { put("displayName", JsonPrimitive(it)) }
             bio?.let { put("bio", JsonPrimitive(it)) }
             avatarFileId?.let { put("avatarFileId", JsonPrimitive(it)) }
+            activityStatus?.let { put("activityStatus", JsonPrimitive(it)) }
         }), User.serializer())
 
     suspend fun reportUser(userId: String, reason: String) = call(

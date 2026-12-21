@@ -221,7 +221,7 @@ fun ProfileScreen(
                 modifier = Modifier.padding(horizontal = 32.dp),
             )
             if (!isMe && !user.isService) Text(
-                if (user.isBot) "бот" else formatLastSeen(user.online, user.lastSeen),
+                if (user.isBot) "бот" else formatLastSeen(user.online, user.lastSeen, user.activityStatus),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -1101,7 +1101,7 @@ fun ChatInfoScreen(
                                     m.role == "owner" -> "владелец"
                                     m.role == "admin" -> "админ"
                                     u.isBot -> "бот"
-                                    else -> formatLastSeen(u.online, u.lastSeen)
+                                    else -> formatLastSeen(u.online, u.lastSeen, u.activityStatus)
                                 },
                             )
                         },

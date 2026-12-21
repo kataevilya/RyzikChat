@@ -174,7 +174,7 @@ private fun PersonRow(u: User, avatarUrl: String?, trailing: (@Composable () -> 
         },
         supportingContent = {
             Text(
-                if (u.online) "в сети" else "@${u.username} · ${formatLastSeen(false, u.lastSeen)}",
+                if (u.online) "в сети" else "@${u.username} · ${formatLastSeen(false, u.lastSeen, u.activityStatus)}",
                 color = if (u.online) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

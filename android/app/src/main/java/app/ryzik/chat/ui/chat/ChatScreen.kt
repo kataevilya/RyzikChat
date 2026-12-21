@@ -567,7 +567,7 @@ fun ChatScreen(
                                             "saved" -> "только для вас"
                                             "group" -> "участников: ${chat.members.size}"
                                             "channel" -> subscribersText(chat.memberCount)
-                                            else -> peer?.let { formatLastSeen(it.online, it.lastSeen) } ?: ""
+                                            else -> peer?.let { formatLastSeen(it.online, it.lastSeen, it.activityStatus) } ?: ""
                                             }
                                         },
                                         style = MaterialTheme.typography.labelMedium,

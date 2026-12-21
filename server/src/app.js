@@ -141,6 +141,7 @@ export function createApp({ db, dataDir, hub, adminUsernames = [], updateSource 
       // Музыка в профиле: трек под аватаркой.
       music: row.music_file_id ? { fileId: row.music_file_id, title: row.music_title ?? '' } : null,
       // Свой канал, показанный в профиле под аватаркой.
+      activityStatus: String(row.activity_status ?? '').trim().slice(0, 64) || null,
       featuredChannel: featuredChannelOf(row),
     };
   }
@@ -1061,9 +1062,15 @@ export function createApp({ db, dataDir, hub, adminUsernames = [], updateSource 
       const price = Math.max(0, Math.min(10_000, Math.floor(Number(req.body.messagePrice) || 0)));
       db.prepare('UPDATE users SET message_price = ? WHERE id = ?').run(price, req.userId);
     }
+    if (req.body?.activityStatus !== undefined) {
+      const raw = String(req.body.activityStatus ?? '').trim().slice(0, 64);
+      db.prepare('UPDATE users SET activity_status = ? WHERE id = ?').run(raw, req.userId);
+    }
     const me = getUser(req.userId, req.userId);
     hub.broadcastUser(req.userId, { type: 'user.updated', user: getUser(req.userId) });
-    if (req.body?.onlinePrivacy !== undefined) hub.locals?.broadcastPresence?.(req.userId, hub.isOnline(req.userId), getUserRow.get(req.userId).last_seen);
+    if (req.body?.onlinePrivacy !== undefined || req.body?.activityStatus !== undefined) {
+      hub.locals?.broadcastPresence?.(req.userId, hub.isOnline(req.userId), getUserRow.get(req.userId).last_seen);
+    }
     res.json(me);
   });
 
@@ -3468,12 +3475,14 @@ export function createApp({ db, dataDir, hub, adminUsernames = [], updateSource 
   app.locals.broadcastPresence = (userId, online, lastSeen) => {
     const row = getUserRow.get(userId);
     if (!row) return;
+    const activityStatus = String(row.activity_status ?? '').trim().slice(0, 64) || null;
     for (const peerId of new Set([userId, ...app.locals.sharedChatPeers(userId)])) {
       const visible = canSeePresence(row, peerId);
       hub.sendToUsers([peerId], {
         type: 'presence', userId,
         online: visible && online,
         lastSeen: visible ? lastSeen : 0,
+        activityStatus,
       });
     }
   };

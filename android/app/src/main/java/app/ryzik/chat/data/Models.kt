@@ -28,6 +28,7 @@ data class User(
     val publicKey: String = "",
     val online: Boolean = false,
     val lastSeen: Long = 0,
+    val activityStatus: String? = null,
     val badges: List<Badge> = emptyList(),
     /** Премиум: эмодзи рядом с именем. */
     val emojiStatus: String? = null,
@@ -541,6 +542,7 @@ data class RealtimeEvent(
     val seq: Long? = null,
     val online: Boolean? = null,
     val lastSeen: Long? = null,
+    val activityStatus: String? = null,
     val action: String? = null,
     val from: String? = null,
     val data: JsonObject? = null,

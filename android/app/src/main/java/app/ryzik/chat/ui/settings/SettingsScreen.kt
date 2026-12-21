@@ -167,6 +167,7 @@ fun SettingsScreen(
     var editing by remember { mutableStateOf(false) }
     var name by remember { mutableStateOf("") }
     var bio by remember { mutableStateOf("") }
+    var activityStatus by remember { mutableStateOf("") }
     var confirmLogout by remember { mutableStateOf(false) }
     var uploading by remember { mutableStateOf(false) }
     var avatarCropUri by remember { mutableStateOf<android.net.Uri?>(null) }
@@ -254,7 +255,7 @@ fun SettingsScreen(
                         }
                         Box(
                             Modifier.size(40.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                                .clickable { name = me.displayName; bio = me.bio; editing = true },
+                                .clickable { name = me.displayName; bio = me.bio; activityStatus = me.activityStatus.orEmpty(); editing = true },
                             contentAlignment = Alignment.Center,
                         ) { Icon(Icons.Rounded.Edit, "Изменить", Modifier.size(20.dp)) }
                     }
@@ -399,6 +400,7 @@ fun SettingsScreen(
     }
 
     if (editing) {
+        val presets = listOf("", "пишет код", "на уроках", "на работе", "в школе", "сплю", "на чилле", "занят(а)", "в дороге", "играю")
         AlertDialog(
             onDismissRequest = { editing = false },
             title = { Text("Профиль") },
@@ -407,17 +409,40 @@ fun SettingsScreen(
                     OutlinedTextField(name, { name = it.take(64) }, label = { Text("Имя") }, singleLine = true, shape = RoundedCornerShape(16.dp))
                     Spacer(Modifier.height(8.dp))
                     OutlinedTextField(bio, { bio = it.take(300) }, label = { Text("О себе") }, maxLines = 4, shape = RoundedCornerShape(16.dp))
+                    Spacer(Modifier.height(12.dp))
+                    OutlinedTextField(
+                        activityStatus,
+                        { activityStatus = it.take(64) },
+                        label = { Text("Мини-статус") },
+                        placeholder = { Text("Например: пишет код") },
+                        singleLine = true,
+                        shape = RoundedCornerShape(16.dp),
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text("Быстрый выбор", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.height(6.dp))
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        itemsIndexed(presets) { _, p ->
+                            val selected = activityStatus.trim() == p
+                            FilterChip(
+                                selected = selected,
+                                onClick = { activityStatus = p },
+                                label = { Text(if (p.isEmpty()) "Скрыть" else p) },
+                            )
+                        }
+                    }
                 }
             },
             confirmButton = {
                 TextButton(onClick = {
                     editing = false
-                    scope.launch { runCatching { repo.updateProfile(displayName = name.trim(), bio = bio.trim()) } }
+                    scope.launch { runCatching { repo.updateProfile(displayName = name.trim(), bio = bio.trim(), activityStatus = activityStatus.trim()) } }
                 }) { Text("Сохранить") }
             },
             dismissButton = { TextButton(onClick = { editing = false }) { Text("Отмена") } },
         )
     }
+
     avatarCropUri?.let { uri ->
         AvatarCropDialog(uri, onDismiss = { avatarCropUri = null }, onCropped = { cropped ->
             avatarCropUri = null

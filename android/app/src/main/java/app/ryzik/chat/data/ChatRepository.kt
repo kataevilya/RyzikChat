@@ -529,8 +529,8 @@ class ChatRepository(private val context: Context, val prefs: Prefs) {
 
     suspend fun loadUser(id: String): User = api.user(id).also { rememberUsers(listOf(it)) }
 
-    suspend fun updateProfile(displayName: String? = null, bio: String? = null, avatarFileId: String? = null) {
-        val me = api.updateMe(displayName, bio, avatarFileId)
+    suspend fun updateProfile(displayName: String? = null, bio: String? = null, avatarFileId: String? = null, activityStatus: String? = null) {
+        val me = api.updateMe(displayName, bio, avatarFileId, activityStatus)
         rememberUsers(listOf(me))
         prefs.updateAccountInfo(me.id, me.displayName, me.avatarFileId)
     }
@@ -1814,7 +1814,7 @@ class ChatRepository(private val context: Context, val prefs: Prefs) {
             }
             "presence" -> {
                 val id = ev.userId ?: return
-                _users.update { m -> m[id]?.let { u -> m + (id to u.copy(online = ev.online == true, lastSeen = ev.lastSeen ?: u.lastSeen)) } ?: m }
+                _users.update { m -> m[id]?.let { u -> m + (id to u.copy(online = ev.online == true, lastSeen = ev.lastSeen ?: u.lastSeen, activityStatus = ev.activityStatus)) } ?: m }
             }
             "user.updated" -> ev.user?.let { u ->
                 // Про себя сервер шлёт урезанный профиль — перечитываем полный (2FA, ограничения).
