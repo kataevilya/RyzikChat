@@ -673,7 +673,7 @@ private fun ChatRow(
                         if (read) Icons.Rounded.DoneAll else Icons.Rounded.Done,
                         if (read) "Прочитано" else "Доставлено",
                         Modifier.size(16.dp),
-                        tint = if (read) ExprColors.Amber else ExprColors.Text3,
+                        tint = if (read) Color(0xFF4DA3FF) else ExprColors.Text3,
                     )
                     Spacer(Modifier.width(4.dp))
                 }

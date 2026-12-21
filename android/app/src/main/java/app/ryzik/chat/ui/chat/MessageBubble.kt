@@ -438,7 +438,7 @@ private fun MetaRow(msg: UiMessage, mine: Boolean, read: Boolean, color: Color, 
             }
             val tint = when {
                 msg.status == SendStatus.Failed -> MaterialTheme.colorScheme.error
-                read -> MaterialTheme.colorScheme.primary
+                read -> Color(0xFF4DA3FF)
                 else -> color
             }
             androidx.compose.animation.AnimatedContent(icon, label = "status") { ic ->
