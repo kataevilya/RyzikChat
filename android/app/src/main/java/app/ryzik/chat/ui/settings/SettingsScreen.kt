@@ -622,7 +622,22 @@ private fun AppearanceSettings(s: AppSettings, update: ((AppSettings) -> AppSett
         modifier = Modifier.padding(horizontal = 28.dp, vertical = 4.dp),
     )
 
-    Header("Обои чата по умолчанию")
+Header("Обои главного экрана")
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val pickHomeWallpaper = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: android.net.Uri? ->
+        if (uri != null) {
+            runCatching { context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+            update { it.copy(wallpaperUri = uri.toString()) }
+        }
+    }
+    Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+        androidx.compose.material3.OutlinedButton(onClick = { pickHomeWallpaper.launch(arrayOf("image/*")) }) {
+            Text(if (s.wallpaperUri.isNullOrBlank()) "Свое фото" else "Сменить фото")
+        }
+        if (!s.wallpaperUri.isNullOrBlank()) {
+            TextButton(onClick = { update { it.copy(wallpaperUri = null) } }) { Text("Убрать") }
+        }
+    }
     LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         itemsIndexed(WallpaperNames) { i, name ->
             val selected = s.wallpaper == i
@@ -633,7 +648,7 @@ private fun AppearanceSettings(s: AppSettings, update: ((AppSettings) -> AppSett
                         .size(width = 72.dp, height = 110.dp)
                         .clip(RoundedCornerShape(16.dp))
                         .border(3.dp, border, RoundedCornerShape(16.dp))
-                        .clickable { update { it.copy(wallpaper = i) } },
+                        .clickable { update { it.copy(wallpaper = i, wallpaperUri = null) } },
                 ) { WallpaperPreview(i, Modifier.matchParentSize()) }
                 Text(name, style = MaterialTheme.typography.labelSmall)
             }
@@ -661,6 +676,9 @@ private fun AppearanceSettings(s: AppSettings, update: ((AppSettings) -> AppSett
             .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(24.dp)),
     ) {
         WallpaperBackground(s.wallpaper, Modifier.matchParentSize())
+        if (!s.wallpaperUri.isNullOrBlank()) {
+            app.ryzik.chat.ui.theme.CustomWallpaper(s.wallpaperUri, Modifier.matchParentSize())
+        }
         Column(Modifier.fillMaxWidth().padding(12.dp)) {
             Surface(shape = RoundedCornerShape(s.bubbleRadius.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
                 Text("Привет! Как тебе новая тема?", Modifier.padding(horizontal = 12.dp, vertical = 8.dp), fontSize = s.textSize.sp)

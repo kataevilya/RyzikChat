@@ -242,13 +242,15 @@ fun ChatListScreen(
 
     val glassEnabled = false // EXPR: плоский чёрный холст без стекла
     val homeColors = MaterialTheme.colorScheme
+    val customHomeBg = !settings?.wallpaperUri.isNullOrBlank()
+    val screenBg = if (customHomeBg) Color.Transparent else Color.Black
     Box(Modifier.fillMaxSize()) {
         CompositionLocalProvider(LocalChatBackdrop provides null) {
     Scaffold(
-        containerColor = Color.Black,
+        containerColor = screenBg,
         contentColor = ExprColors.Text,
         topBar = {
-            Column(Modifier.fillMaxWidth().background(Color.Black).statusBarsPadding()) {
+            Column(Modifier.fillMaxWidth().background(screenBg).statusBarsPadding()) {
                 Row(
                     Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, top = 8.dp, bottom = 2.dp),
                     verticalAlignment = Alignment.CenterVertically,

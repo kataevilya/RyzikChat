@@ -46,6 +46,9 @@ fun WallpaperPicker(
     onUpload: () -> Unit,
     onRemove: () -> Unit,
     onDismiss: () -> Unit,
+    customUri: String? = null,
+    onPickCustom: (() -> Unit)? = null,
+    onClearCustom: (() -> Unit)? = null,
 ) {
     Dialog(onDismissRequest = onDismiss) {
         Surface(
@@ -88,11 +91,25 @@ fun WallpaperPicker(
                         }
                     }
                 }
+                if (customUri != null || onPickCustom != null) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (onPickCustom != null) {
+                            TextButton(onClick = onPickCustom) {
+                                Icon(Icons.Rounded.Photo, null, Modifier.size(18.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text("Своё фото")
+                            }
+                        }
+                        if (customUri != null && onClearCustom != null) {
+                            TextButton(onClick = onClearCustom) { Text("Убрать своё") }
+                        }
+                    }
+                }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     TextButton(onClick = onUpload) {
                         Icon(Icons.Rounded.Photo, null, Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Своё фото")
+                        Text(if (onPickCustom != null) "Фото для всех" else "Своё фото")
                     }
                     TextButton(onClick = { onPickAll(current) }) { Text("Применить ко всем") }
                 }

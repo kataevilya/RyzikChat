@@ -225,6 +225,7 @@ fun ChatScreen(
     var showAi by remember { mutableStateOf(false) }
     var showWallpaperPicker by remember { mutableStateOf(false) }
     val chatWallpapers by app.prefs.chatWallpapers.collectAsState(initial = emptyMap())
+    val chatWallpaperUris by app.prefs.chatWallpaperUris.collectAsState(initial = emptyMap())
     var editing by remember { mutableStateOf<UiMessage?>(null) }
     var menuFor by remember { mutableStateOf<UiMessage?>(null) }
     var forwarding by remember { mutableStateOf<UiMessage?>(null) }
@@ -334,6 +335,12 @@ fun ChatScreen(
     val wallpaperPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
         if (uri != null) scope.launch { runCatching { repo.setWallpaper(chatId, uri) }.onFailure { error = it.userMessage() } }
     }
+    val localWallpaperPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        if (uri != null) {
+            runCatching { context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+            scope.launch { app.prefs.setChatWallpaperUri(chatId, uri.toString()) }
+        }
+    }
     val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris: List<Uri> ->
         uris.forEach { repo.sendFile(chatId, it, "", asType = "file", replyTo = replyTo?.id) }
         if (uris.isNotEmpty()) replyTo = null
@@ -360,6 +367,7 @@ fun ChatScreen(
 
     // Обои этого чата (как в Telegram) или общие из настроек.
     val wallpaperIndex = chatWallpapers[chatId] ?: settings.wallpaper
+    val localWallpaperUri = chatWallpaperUris[chatId]
     val wallpaper = wallpaperColors(wallpaperIndex)
     val density = LocalDensity.current
     var topH by remember { mutableIntStateOf(0) }
@@ -379,12 +387,13 @@ fun ChatScreen(
             onPick = { i ->
                 scope.launch {
                     app.prefs.setChatWallpaper(chatId, i)
+                    app.prefs.setChatWallpaperUri(chatId, null)
                     if (chat?.wallpaperFileId != null) runCatching { repo.setWallpaper(chatId, null) }.onFailure { error = it.userMessage() }
                 }
             },
             onPickAll = { i ->
                 scope.launch {
-                    app.prefs.update { it.copy(wallpaper = i) }
+                    app.prefs.update { it.copy(wallpaper = i, wallpaperUri = null) }
                     app.prefs.clearChatWallpapers()
                     if (chat?.wallpaperFileId != null) runCatching { repo.setWallpaper(chatId, null) }.onFailure { error = it.userMessage() }
                 }
@@ -397,11 +406,21 @@ fun ChatScreen(
             onRemove = {
                 scope.launch {
                     app.prefs.setChatWallpaper(chatId, null)
+                    app.prefs.setChatWallpaperUri(chatId, null)
                     if (chat?.wallpaperFileId != null) runCatching { repo.setWallpaper(chatId, null) }.onFailure { error = it.userMessage() }
                 }
                 showWallpaperPicker = false
             },
             onDismiss = { showWallpaperPicker = false },
+            customUri = localWallpaperUri,
+            onPickCustom = {
+                showWallpaperPicker = false
+                localWallpaperPicker.launch(arrayOf("image/*"))
+            },
+            onClearCustom = {
+                scope.launch { app.prefs.setChatWallpaperUri(chatId, null) }
+                showWallpaperPicker = false
+            },
         )
     }
 
@@ -416,16 +435,26 @@ fun ChatScreen(
     ) {
         Box(Modifier.fillMaxSize()) {
             Box(Modifier.fillMaxSize().then(if (glassEnabled) Modifier.layerBackdrop(chatBackdrop) else Modifier)) {
-                WallpaperBackground(wallpaperIndex, Modifier.matchParentSize())
-                    // Обои из фото: одни на всех участников чата. Поверх — лёгкое затемнение, чтобы читался текст.
-                    chat?.wallpaperFileId?.let { wp ->
+                    WallpaperBackground(wallpaperIndex, Modifier.matchParentSize())
+                    // Локальные свои обои (только для меня) имеют приоритет.
+                    if (!localWallpaperUri.isNullOrBlank()) {
                         coil.compose.AsyncImage(
-                            model = repo.avatarUrl(wp),
+                            model = localWallpaperUri,
                             contentDescription = null,
                             contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                             modifier = Modifier.fillMaxSize(),
                         )
-                        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface.copy(alpha = 0.28f)))
+                        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface.copy(alpha = 0.20f)))
+                    } else {
+                        chat?.wallpaperFileId?.let { wp ->
+                            coil.compose.AsyncImage(
+                                model = repo.avatarUrl(wp),
+                                contentDescription = null,
+                                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface.copy(alpha = 0.28f)))
+                        }
                     }
                     Box(Modifier.fillMaxSize()) {
                         LazyColumn(

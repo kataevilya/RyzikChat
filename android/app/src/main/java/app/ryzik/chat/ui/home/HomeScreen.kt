@@ -111,6 +111,11 @@ fun HomeScreen(tab: HomeTab, onTab: (HomeTab) -> Unit, content: @Composable (Hom
         val minY = -(availableHeight - panelHeight).coerceAtLeast(0f)
         // Screen content stays exactly on its original rendering path when glass is off.
         Box(Modifier.fillMaxSize().then(if (glassEnabled) Modifier.layerBackdrop(backdrop) else Modifier)) {
+            val customBg = settings.wallpaperUri
+            if (!customBg.isNullOrBlank()) {
+                app.ryzik.chat.ui.theme.CustomWallpaper(customBg, Modifier.matchParentSize())
+                Box(Modifier.matchParentSize().background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.28f)))
+            }
             Column(Modifier.fillMaxSize()) {
                 if (settings.garland) {
                     Garland(Modifier.fillMaxWidth().padding(top = 2.dp))

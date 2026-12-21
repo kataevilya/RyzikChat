@@ -31,6 +31,7 @@ data class AppSettings(
     val textSize: Float = 16f,
     val bubbleRadius: Float = 18f,
     val wallpaper: Int = 0,
+    val wallpaperUri: String? = null,
     /** Цвет акцента приложения (ARGB), выбранный в профиле. null — как обычно (Material You или seed). */
     val accentColor: Int? = null,
     /** Сезонное оформление от администратора: снег, палитра и зимние обои. Можно отключить только у себя. */
@@ -103,8 +104,10 @@ class Prefs(private val context: Context) {
         val textSize = floatPreferencesKey("text_size")
         val radius = floatPreferencesKey("bubble_radius")
         val wallpaper = intPreferencesKey("wallpaper")
+        val wallpaperUri = stringPreferencesKey("wallpaper_uri")
         val accent = stringPreferencesKey("accent_color")
         val chatWallpapers = stringPreferencesKey("chat_wallpapers")
+        val chatWallpaperUris = stringPreferencesKey("chat_wallpaper_uris")
         val seasonalTheme = booleanPreferencesKey("seasonal_theme")
         val garland = booleanPreferencesKey("garland")
         val newYearGreetingYear = intPreferencesKey("new_year_greeting_year")
@@ -154,6 +157,7 @@ class Prefs(private val context: Context) {
             textSize = p[K.textSize] ?: d.textSize,
             bubbleRadius = p[K.radius] ?: d.bubbleRadius,
             wallpaper = p[K.wallpaper] ?: d.wallpaper,
+            wallpaperUri = p[K.wallpaperUri],
             accentColor = p[K.accent]?.let { runCatching { Integer.parseInt(it, 10) }.getOrNull() } ?: d.accentColor,
             seasonalTheme = p[K.seasonalTheme] ?: d.seasonalTheme,
             garland = p[K.garland] ?: d.garland,
@@ -196,6 +200,7 @@ class Prefs(private val context: Context) {
             p[K.textSize] = s.textSize
             p[K.radius] = s.bubbleRadius
             p[K.wallpaper] = s.wallpaper
+            if (s.wallpaperUri == null) p.remove(K.wallpaperUri) else p[K.wallpaperUri] = s.wallpaperUri
             p[K.accent] = s.accentColor?.toString() ?: ""
             p[K.seasonalTheme] = s.seasonalTheme
             p[K.garland] = s.garland
@@ -226,13 +231,20 @@ class Prefs(private val context: Context) {
         }
     }
 
-    /** Обои, выбранные отдельно для каждого чата (как в Telegram). */
     val chatWallpapers: Flow<Map<String, Int>> = context.store.data.map { readWallpapers(it) }
+    val chatWallpaperUris: Flow<Map<String, String>> = context.store.data.map { readWallpaperUris(it) }
 
     private fun readWallpapers(p: Preferences): Map<String, Int> {
         val raw = p[K.chatWallpapers] ?: return emptyMap()
         return runCatching {
             AppJson.decodeFromString(MapSerializer(String.serializer(), Int.serializer()), raw)
+        }.getOrDefault(emptyMap())
+    }
+
+    private fun readWallpaperUris(p: Preferences): Map<String, String> {
+        val raw = p[K.chatWallpaperUris] ?: return emptyMap()
+        return runCatching {
+            AppJson.decodeFromString(MapSerializer(String.serializer(), String.serializer()), raw)
         }.getOrDefault(emptyMap())
     }
 
@@ -245,7 +257,15 @@ class Prefs(private val context: Context) {
     }
 
     suspend fun clearChatWallpapers() {
-        context.store.edit { it.remove(K.chatWallpapers) }
+        context.store.edit { it.remove(K.chatWallpapers); it.remove(K.chatWallpaperUris) }
+    }
+
+    suspend fun setChatWallpaperUri(chatId: String, uri: String?) {
+        context.store.edit { p ->
+            val map = readWallpaperUris(p).toMutableMap()
+            if (uri == null) map.remove(chatId) else map[chatId] = uri
+            p[K.chatWallpaperUris] = AppJson.encodeToString(MapSerializer(String.serializer(), String.serializer()), map)
+        }
     }
 
     val session: Flow<StoredSession> = context.store.data.map { p ->

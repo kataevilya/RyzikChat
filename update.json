@@ -1,7 +1,7 @@
 {
-  "versionCode": 99,
-  "versionName": "0.8.86",
-  "notes": "Версия 0.8.86: Liquid Glass (KMP Backdrop) — переключатель в настройках оформления",
+  "versionCode": 100,
+  "versionName": "0.8.87",
+  "notes": "Версия 0.8.87: свои обои для главного экрана и отдельно для каждого чата",
   "serverUrl": "https://ryzik3489-ryzikchat.hf.space",
   "desktop": {
     "exe": "https://github.com/kataevilya/RyzikChat/releases/download/ryzikchat-latest/RyzikChat-Setup.exe",

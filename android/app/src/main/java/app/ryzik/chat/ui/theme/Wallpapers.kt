@@ -19,6 +19,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.luminance
 import app.ryzik.chat.data.SeasonStyle
+import coil.compose.AsyncImage
+import androidx.compose.ui.layout.ContentScale
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.random.Random
@@ -48,6 +50,18 @@ fun WallpaperBackground(index: Int, modifier: Modifier = Modifier) {
 
 @Composable
 fun WallpaperPreview(index: Int, modifier: Modifier = Modifier) = WallpaperBackground(index, modifier)
+
+/** Кастомные обои из фото (URI/файл). */
+@Composable
+fun CustomWallpaper(uri: String?, modifier: Modifier = Modifier) {
+    if (uri.isNullOrBlank()) return
+    AsyncImage(
+        model = uri,
+        contentDescription = null,
+        contentScale = ContentScale.Crop,
+        modifier = modifier,
+    )
+}
 
 private class Doodle(val x: Float, val y: Float, val s: Float, val rot: Float, val kind: Int)
 
