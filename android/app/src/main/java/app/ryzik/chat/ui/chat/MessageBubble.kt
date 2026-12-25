@@ -1,4 +1,4 @@
-package app.ryzik.chat.ui.chat
+﻿package app.ryzik.chat.ui.chat
 
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.CallMade
@@ -47,7 +47,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import app.ryzik.chat.ui.theme.GlassSurface as Surface
@@ -99,8 +98,8 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 private val nameColors = listOf(
-    Color(0xFFFFB733), Color(0xFFE6D2B4), Color(0xFFFF8A8E), Color(0xFFA9B4C6),
-    Color(0xFF7FD1C7), Color(0xFFE0A458), Color(0xFFFFD98A), Color(0xFFD69AC4),
+    Color(0xFFE17076), Color(0xFF7BC862), Color(0xFF65AADD), Color(0xFFA695E7),
+    Color(0xFFEE7AAE), Color(0xFF6EC9CB), Color(0xFFFAA74A),
 )
 private val reportMarker = Regex("\\[report:([A-Za-z0-9-]+)]")
 private val internalReportMarker = Regex("\\n\\n\\[report(?:-done)?:[A-Za-z0-9-]+]\\s*$")
@@ -132,9 +131,9 @@ fun MessageBubble(
     onReactionClick: (String) -> Unit,
     onReplyClick: (String) -> Unit,
     onRetry: () -> Unit,
-    /** Аватарка отправителя слева (в группах); рисуется у последнего сообщения подряд. */
+    /** ╨Р╨▓╨░╤В╨░╤А╨║╨░ ╨╛╤В╨┐╤А╨░╨▓╨╕╤В╨╡╨╗╤П ╤Б╨╗╨╡╨▓╨░ (╨▓ ╨│╤А╤Г╨┐╨┐╨░╤Е); ╤А╨╕╤Б╤Г╨╡╤В╤Б╤П ╤Г ╨┐╨╛╤Б╨╗╨╡╨┤╨╜╨╡╨│╨╛ ╤Б╨╛╨╛╨▒╤Й╨╡╨╜╨╕╤П ╨┐╨╛╨┤╤А╤П╨┤. */
     avatar: (@Composable () -> Unit)? = null,
-    /** Под пузырём: например, кнопка комментариев у поста канала. */
+    /** ╨Я╨╛╨┤ ╨┐╤Г╨╖╤Л╤А╤С╨╝: ╨╜╨░╨┐╤А╨╕╨╝╨╡╤А, ╨║╨╜╨╛╨┐╨║╨░ ╨║╨╛╨╝╨╝╨╡╨╜╤В╨░╤А╨╕╨╡╨▓ ╤Г ╨┐╨╛╤Б╤В╨░ ╨║╨░╨╜╨░╨╗╨░. */
     footer: (@Composable () -> Unit)? = null,
     adminTools: Boolean = false,
 ) {
@@ -142,11 +141,11 @@ fun MessageBubble(
     val haptic = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
 
-    // Появление нового сообщения: выезжает снизу с пружинкой.
+    // ╨Я╨╛╤П╨▓╨╗╨╡╨╜╨╕╨╡ ╨╜╨╛╨▓╨╛╨│╨╛ ╤Б╨╛╨╛╨▒╤Й╨╡╨╜╨╕╤П: ╨▓╤Л╨╡╨╖╨╢╨░╨╡╤В ╤Б╨╜╨╕╨╖╤Г ╤Б ╨┐╤А╤Г╨╢╨╕╨╜╨║╨╛╨╣.
     val appear = remember { Animatable(if (animateIn && style.animate) 0f else 1f) }
     LaunchedEffect(Unit) { if (appear.value < 1f) appear.animateTo(1f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMediumLow)) }
 
-    // Свайп влево — ответить.
+    // ╨б╨▓╨░╨╣╨┐ ╨▓╨╗╨╡╨▓╨╛ тАФ ╨╛╤В╨▓╨╡╤В╨╕╤В╤М.
     val drag = remember { Animatable(0f) }
     val replyThreshold = 64f * LocalContext.current.resources.displayMetrics.density
 
@@ -155,8 +154,8 @@ fun MessageBubble(
     val shape = if (mine) RoundedCornerShape(r, if (firstInGroup) r else small, if (lastInGroup) small else small, r)
     else RoundedCornerShape(if (firstInGroup) r else small, r, r, if (lastInGroup) small else small)
 
-    val bubbleColor = if (mine) scheme.primary else scheme.surfaceContainerHigh
-    val onBubble = if (mine) scheme.onPrimary else scheme.onSurface
+    val bubbleColor = if (mine) scheme.primaryContainer else scheme.surfaceContainerHigh
+    val onBubble = if (mine) scheme.onPrimaryContainer else scheme.onSurface
     val maxWidth = (LocalConfiguration.current.screenWidthDp * 0.78f).dp
 
     val c = msg.content
@@ -198,7 +197,7 @@ fun MessageBubble(
                 }
             },
     ) {
-        // Иконка «ответить», проявляется при свайпе
+        // ╨Ш╨║╨╛╨╜╨║╨░ ┬л╨╛╤В╨▓╨╡╤В╨╕╤В╤М┬╗, ╨┐╤А╨╛╤П╨▓╨╗╤П╨╡╤В╤Б╤П ╨┐╤А╨╕ ╤Б╨▓╨░╨╣╨┐╨╡
         val progress = (abs(drag.value) / replyThreshold).coerceIn(0f, 1f)
         if (progress > 0f) {
             Box(
@@ -251,7 +250,7 @@ fun MessageBubble(
 
             Column(bubbleModifier.padding(if (isMedia) 4.dp else 0.dp)) {
                 if (showName && sender != null && !mine) {
-                    // Имя отправителя и его значки: эмодзи-статус, галочка, щит админа, бейджи.
+                    // ╨Ш╨╝╤П ╨╛╤В╨┐╤А╨░╨▓╨╕╤В╨╡╨╗╤П ╨╕ ╨╡╨│╨╛ ╨╖╨╜╨░╤З╨║╨╕: ╤Н╨╝╨╛╨┤╨╖╨╕-╤Б╤В╨░╤В╤Г╤Б, ╨│╨░╨╗╨╛╤З╨║╨░, ╤Й╨╕╤В ╨░╨┤╨╝╨╕╨╜╨░, ╨▒╨╡╨╣╨┤╨╢╨╕.
                     Row(
                         Modifier.padding(start = if (isMedia) 8.dp else 12.dp, end = 12.dp, top = if (isMedia) 4.dp else 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -269,8 +268,8 @@ fun MessageBubble(
                 }
                 if (forwardedName != null) {
                     Text(
-                        "Переслано от $forwardedName",
-                        color = if (mine) onBubble.copy(alpha = 0.82f) else app.ryzik.chat.ui.theme.ExprColors.AmberHi,
+                        "╨Я╨╡╤А╨╡╤Б╨╗╨░╨╜╨╛ ╨╛╤В $forwardedName",
+                        color = scheme.primary,
                         style = MaterialTheme.typography.labelMedium,
                         fontStyle = FontStyle.Italic,
                         modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp),
@@ -278,29 +277,28 @@ fun MessageBubble(
                 }
                 if (msg.replyTo != null) {
                     ReplyQuote(
-                        name = repliedSender ?: "Сообщение",
-                        text = replied?.let { rm -> rm.content?.let { previewOf(rm.type, it.text, it.file) } ?: if (rm.deleted) "Удалено" else "Сообщение" } ?: "Сообщение",
-                        accent = if (mine) onBubble.copy(alpha = 0.86f) else app.ryzik.chat.ui.theme.ExprColors.AmberHi,
+                        name = repliedSender ?: "╨б╨╛╨╛╨▒╤Й╨╡╨╜╨╕╨╡",
+                        text = replied?.let { rm -> rm.content?.let { previewOf(rm.type, it.text, it.file) } ?: if (rm.deleted) "╨г╨┤╨░╨╗╨╡╨╜╨╛" else "╨б╨╛╨╛╨▒╤Й╨╡╨╜╨╕╨╡" } ?: "╨б╨╛╨╛╨▒╤Й╨╡╨╜╨╕╨╡",
+                        accent = if (mine) scheme.primary else scheme.tertiary,
                         modifier = Modifier
                             .padding(start = 6.dp, end = 6.dp, top = 6.dp)
                             .clickable { onReplyClick(msg.replyTo) },
-                        textColor = if (mine) onBubble.copy(alpha = 0.78f) else LocalContentColor.current,
                     )
                 }
 
                 when {
-                    msg.deleted -> InfoText("Сообщение удалено", onBubble)
-                    c == null -> InfoText("Не удалось расшифровать", onBubble)
+                    msg.deleted -> InfoText("╨б╨╛╨╛╨▒╤Й╨╡╨╜╨╕╨╡ ╤Г╨┤╨░╨╗╨╡╨╜╨╛", onBubble)
+                    c == null -> InfoText("╨Э╨╡ ╤Г╨┤╨░╨╗╨╛╤Б╤М ╤А╨░╤Б╤И╨╕╤Д╤А╨╛╨▓╨░╤В╤М", onBubble)
                     isSticker && c.sticker != null -> coil.compose.AsyncImage(
                         model = app.ryzik.chat.RyzikApp.instance.repo.avatarUrl(c.sticker.fileId),
-                        contentDescription = "Стикер",
+                        contentDescription = "╨б╤В╨╕╨║╨╡╤А",
                         modifier = Modifier.size(150.dp),
                     )
                     isSquare && c.file != null -> SquareContent(msg, c.file, autoDownload)
                     msg.type == "image" && c.file != null -> MediaImage(msg, c.file, autoDownload)
                     msg.type == "video" && c.file != null -> MediaVideo(msg, c.file, autoDownload)
                     msg.type == "file" && c.file != null -> FileAttachment(msg, c.file, onBubble, autoDownload)
-                    msg.type == "voice" && c.file != null -> VoiceContent(msg, c.file, onBubble, if (mine) onBubble else app.ryzik.chat.ui.theme.ExprColors.AmberHi)
+                    msg.type == "voice" && c.file != null -> VoiceContent(msg, c.file, onBubble, if (mine) scheme.primary else scheme.tertiary)
                     msg.type == "gift" && c.gift != null -> GiftContent(c.gift, mine, onBubble)
                     msg.type == "call" && c.call != null -> CallContent(c.call, mine, onBubble)
                     else -> Unit
@@ -309,28 +307,28 @@ fun MessageBubble(
                 val text = c?.text.orEmpty().replace(internalReportMarker, "")
                 val showMeta = !msg.deleted
                 if (emojiOnly) {
-                    Text(text, fontSize = 48.sp, lineHeight = 56.sp, color = if (mine) onBubble else scheme.onSurface, modifier = Modifier.padding(horizontal = 4.dp))
-                    MetaRow(msg, mine, read, if (mine) onBubble.copy(alpha = 0.65f) else scheme.onSurfaceVariant, Modifier.align(Alignment.End).padding(end = 4.dp))
+                    Text(text, fontSize = 48.sp, lineHeight = 56.sp, modifier = Modifier.padding(horizontal = 4.dp))
+                    MetaRow(msg, mine, read, scheme.onSurfaceVariant, Modifier.align(Alignment.End).padding(end = 4.dp))
                 } else if (text.isNotEmpty() && !msg.deleted) {
                     Box(Modifier.padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 6.dp)) {
                         Text(
-                            text + "    " + (if (msg.editedAt != null) "   " else "") + (if (msg.views != null) "     " else ""),
+                            text + "тАГтАГтАГтАГ" + (if (msg.editedAt != null) "тАГтАГтАГ" else "") + (if (msg.views != null) "тАГтАГтАГтАГтАГ" else ""),
                             color = onBubble,
                             fontSize = style.textSize.sp,
                             lineHeight = (style.textSize * 1.35f).sp,
                         )
                         MetaRow(msg, mine, read, onBubble.copy(alpha = 0.65f), Modifier.align(Alignment.BottomEnd))
                     }
-                    // Ссылка на набор стикеров — кнопка, чтобы открыть его.
+                    // ╨б╤Б╤Л╨╗╨║╨░ ╨╜╨░ ╨╜╨░╨▒╨╛╤А ╤Б╤В╨╕╨║╨╡╤А╨╛╨▓ тАФ ╨║╨╜╨╛╨┐╨║╨░, ╤З╤В╨╛╨▒╤Л ╨╛╤В╨║╤А╤Л╤В╤М ╨╡╨│╨╛.
                     STICKER_LINK.find(text)?.let { m ->
                         Text(
-                            "Открыть набор стикеров",
+                            "╨Ю╤В╨║╤А╤Л╤В╤М ╨╜╨░╨▒╨╛╤А ╤Б╤В╨╕╨║╨╡╤А╨╛╨▓",
                             style = MaterialTheme.typography.labelLarge,
-                            color = if (mine) scheme.primary else scheme.onPrimary,
+                            color = if (mine) scheme.onPrimary else scheme.onPrimaryContainer,
                             modifier = Modifier
                                 .padding(start = 8.dp, end = 8.dp, bottom = 8.dp)
                                 .clip(CircleShape)
-                                .background(if (mine) onBubble else scheme.primary)
+                                .background(if (mine) scheme.primary else scheme.primaryContainer)
                                 .clickable { StickerViewer.open(m.groupValues[1]) }
                                 .padding(horizontal = 14.dp, vertical = 8.dp),
                         )
@@ -396,7 +394,7 @@ private fun InfoText(text: String, color: Color) {
 }
 
 @Composable
-fun ReplyQuote(name: String, text: String, accent: Color, modifier: Modifier = Modifier, textColor: Color = LocalContentColor.current) {
+fun ReplyQuote(name: String, text: String, accent: Color, modifier: Modifier = Modifier) {
     Row(
         modifier
             .clip(RoundedCornerShape(10.dp))
@@ -406,12 +404,12 @@ fun ReplyQuote(name: String, text: String, accent: Color, modifier: Modifier = M
         Box(Modifier.width(3.dp).fillMaxHeight().background(accent))
         Column(Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) {
             Text(name, color = accent, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(text, style = MaterialTheme.typography.bodySmall, color = textColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(text, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
 
-/** 1234 → «1,2K», 2 500 000 → «2,5M». */
+/** 1234 тЖТ ┬л1,2K┬╗, 2 500 000 тЖТ ┬л2,5M┬╗. */
 fun compactCount(n: Int): String = when {
     n >= 1_000_000 -> String.format(java.util.Locale.US, "%.1fM", n / 1_000_000f).replace(".0M", "M").replace('.', ',')
     n >= 1_000 -> String.format(java.util.Locale.US, "%.1fK", n / 1_000f).replace(".0K", "K").replace('.', ',')
@@ -422,10 +420,10 @@ fun compactCount(n: Int): String = when {
 private fun MetaRow(msg: UiMessage, mine: Boolean, read: Boolean, color: Color, modifier: Modifier) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         if (msg.editedAt != null) {
-            Text("изм. ", style = MaterialTheme.typography.labelSmall, color = color)
+            Text("╨╕╨╖╨╝. ", style = MaterialTheme.typography.labelSmall, color = color)
         }
         msg.views?.let { v ->
-            Icon(Icons.Rounded.Visibility, "Просмотры", Modifier.size(13.dp), tint = color)
+            Icon(Icons.Rounded.Visibility, "╨Я╤А╨╛╤Б╨╝╨╛╤В╤А╤Л", Modifier.size(13.dp), tint = color)
             Text(" ${compactCount(v)}  ", style = MaterialTheme.typography.labelSmall, color = color)
         }
         Text(formatTime(msg.createdAt), style = MaterialTheme.typography.labelSmall, color = color)
@@ -438,7 +436,7 @@ private fun MetaRow(msg: UiMessage, mine: Boolean, read: Boolean, color: Color, 
             }
             val tint = when {
                 msg.status == SendStatus.Failed -> MaterialTheme.colorScheme.error
-                read -> Color(0xFF4DA3FF)
+                read -> MaterialTheme.colorScheme.primary
                 else -> color
             }
             androidx.compose.animation.AnimatedContent(icon, label = "status") { ic ->
@@ -471,25 +469,25 @@ private fun ReportActionFooter(reportId: String) {
     }
 
     if (resolved) {
-        Text("Жалоба обработана", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp))
+        Text("╨Ц╨░╨╗╨╛╨▒╨░ ╨╛╨▒╤А╨░╨▒╨╛╤В╨░╨╜╨░", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp))
     } else {
         Row(Modifier.padding(start = 8.dp, top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Button(enabled = !busy, onClick = { apply("restrict") }) { Text("Ограничить · 7 дней") }
-            OutlinedButton(enabled = !busy, onClick = { confirmBan = true }) { Text("Забанить", color = MaterialTheme.colorScheme.error) }
+            Button(enabled = !busy, onClick = { apply("restrict") }) { Text("╨Ю╨│╤А╨░╨╜╨╕╤З╨╕╤В╤М ┬╖ 7 ╨┤╨╜╨╡╨╣") }
+            OutlinedButton(enabled = !busy, onClick = { confirmBan = true }) { Text("╨Ч╨░╨▒╨░╨╜╨╕╤В╤М", color = MaterialTheme.colorScheme.error) }
             if (busy) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
         }
         error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(start = 12.dp, top = 4.dp)) }
     }
     if (confirmBan) AlertDialog(
         onDismissRequest = { if (!busy) confirmBan = false },
-        title = { Text("Забанить пользователя?") },
-        text = { Text("Бан будет бессрочным. Причина жалобы сохранится в журнале модерации.") },
-        confirmButton = { TextButton(enabled = !busy, onClick = { apply("ban") }) { Text("Забанить", color = MaterialTheme.colorScheme.error) } },
-        dismissButton = { TextButton(enabled = !busy, onClick = { confirmBan = false }) { Text("Отмена") } },
+        title = { Text("╨Ч╨░╨▒╨░╨╜╨╕╤В╤М ╨┐╨╛╨╗╤М╨╖╨╛╨▓╨░╤В╨╡╨╗╤П?") },
+        text = { Text("╨С╨░╨╜ ╨▒╤Г╨┤╨╡╤В ╨▒╨╡╤Б╤Б╤А╨╛╤З╨╜╤Л╨╝. ╨Я╤А╨╕╤З╨╕╨╜╨░ ╨╢╨░╨╗╨╛╨▒╤Л ╤Б╨╛╤Е╤А╨░╨╜╨╕╤В╤Б╤П ╨▓ ╨╢╤Г╤А╨╜╨░╨╗╨╡ ╨╝╨╛╨┤╨╡╤А╨░╤Ж╨╕╨╕.") },
+        confirmButton = { TextButton(enabled = !busy, onClick = { apply("ban") }) { Text("╨Ч╨░╨▒╨░╨╜╨╕╤В╤М", color = MaterialTheme.colorScheme.error) } },
+        dismissButton = { TextButton(enabled = !busy, onClick = { confirmBan = false }) { Text("╨Ю╤В╨╝╨╡╨╜╨░") } },
     )
 }
 
-// ---------- Медиа ----------
+// ---------- ╨Ь╨╡╨┤╨╕╨░ ----------
 
 @Composable
 fun mediaStateOf(file: FileRef): androidx.compose.runtime.State<MediaState> {
@@ -579,11 +577,11 @@ private fun MediaOverlay(msg: UiMessage, file: FileRef, state: MediaState, ready
             contentAlignment = Alignment.Center,
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Icon(Icons.Rounded.Download, "Скачать", tint = Color.White)
+                Icon(Icons.Rounded.Download, "╨б╨║╨░╤З╨░╤В╤М", tint = Color.White)
             }
         }
         isVideo -> Box(Modifier.size(52.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.45f)), contentAlignment = Alignment.Center) {
-            Icon(Icons.Rounded.PlayArrow, "Смотреть", tint = Color.White, modifier = Modifier.size(32.dp))
+            Icon(Icons.Rounded.PlayArrow, "╨б╨╝╨╛╤В╤А╨╡╤В╤М", tint = Color.White, modifier = Modifier.size(32.dp))
         }
     }
     if (!ready && state !is MediaState.Loading && !uploading) {
@@ -659,25 +657,25 @@ fun openFile(context: android.content.Context, local: java.io.File, file: FileRe
         }
         context.startActivity(android.content.Intent.createChooser(intent, file.name).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
     }.onFailure {
-        android.widget.Toast.makeText(context, "Нет приложения, чтобы открыть файл", android.widget.Toast.LENGTH_SHORT).show()
+        android.widget.Toast.makeText(context, "╨Э╨╡╤В ╨┐╤А╨╕╨╗╨╛╨╢╨╡╨╜╨╕╤П, ╤З╤В╨╛╨▒╤Л ╨╛╤В╨║╤А╤Л╤В╤М ╤Д╨░╨╣╨╗", android.widget.Toast.LENGTH_SHORT).show()
     }
 }
 
 fun previewOf(type: String, text: String, file: FileRef?): String = when (type) {
-    "image" -> "Фото" + if (text.isNotBlank()) " · $text" else ""
-    "video" -> if (file?.square == true) "Видеосообщение" else "Видео" + if (text.isNotBlank()) " · $text" else ""
-    "file" -> ""+(file?.name ?: "Файл")
-    "voice" -> "Голосовое сообщение"
-    "square" -> "Видеосообщение"
-    "sticker" -> "Стикер"
-    "gift" -> "Подарок"
-    "call" -> "Звонок"
+    "image" -> "╨д╨╛╤В╨╛" + if (text.isNotBlank()) " ┬╖ $text" else ""
+    "video" -> if (file?.square == true) "╨Т╨╕╨┤╨╡╨╛╤Б╨╛╨╛╨▒╤Й╨╡╨╜╨╕╨╡" else "╨Т╨╕╨┤╨╡╨╛" + if (text.isNotBlank()) " ┬╖ $text" else ""
+    "file" -> ""+(file?.name ?: "╨д╨░╨╣╨╗")
+    "voice" -> "╨У╨╛╨╗╨╛╤Б╨╛╨▓╨╛╨╡ ╤Б╨╛╨╛╨▒╤Й╨╡╨╜╨╕╨╡"
+    "square" -> "╨Т╨╕╨┤╨╡╨╛╤Б╨╛╨╛╨▒╤Й╨╡╨╜╨╕╨╡"
+    "sticker" -> "╨б╤В╨╕╨║╨╡╤А"
+    "gift" -> "╨Я╨╛╨┤╨░╤А╨╛╨║"
+    "call" -> "╨Ч╨▓╨╛╨╜╨╛╨║"
     else -> text
 }
 
 private val STICKER_LINK = Regex("ryzik://stickers/([A-Za-z0-9-]+)")
 
-/** Сообщение только из 1–3 эмодзи показываем крупно, как в Telegram. */
+/** ╨б╨╛╨╛╨▒╤Й╨╡╨╜╨╕╨╡ ╤В╨╛╨╗╤М╨║╨╛ ╨╕╨╖ 1тАУ3 ╤Н╨╝╨╛╨┤╨╖╨╕ ╨┐╨╛╨║╨░╨╖╤Л╨▓╨░╨╡╨╝ ╨║╤А╤Г╨┐╨╜╨╛, ╨║╨░╨║ ╨▓ Telegram. */
 fun isEmojiOnly(text: String): Boolean {
     val t = text.trim()
     if (t.isEmpty() || t.length > 24) return false
@@ -695,7 +693,7 @@ fun isEmojiOnly(text: String): Boolean {
     return count in 1..3
 }
 
-/** Подарок в чате: картинка, название и номер экземпляра. */
+/** ╨Я╨╛╨┤╨░╤А╨╛╨║ ╨▓ ╤З╨░╤В╨╡: ╨║╨░╤А╤В╨╕╨╜╨║╨░, ╨╜╨░╨╖╨▓╨░╨╜╨╕╨╡ ╨╕ ╨╜╨╛╨╝╨╡╤А ╤Н╨║╨╖╨╡╨╝╨┐╨╗╤П╤А╨░. */
 @Composable
 private fun GiftContent(g: app.ryzik.chat.data.GiftRef, mine: Boolean, onBubble: Color) {
     Column(
@@ -705,7 +703,7 @@ private fun GiftContent(g: app.ryzik.chat.data.GiftRef, mine: Boolean, onBubble:
         app.ryzik.chat.ui.flux.GiftImage(g, Modifier.size(140.dp))
         Spacer(Modifier.height(8.dp))
         Text(
-            if (mine) "Вы подарили" else "Подарок для вас",
+            if (mine) "╨Т╤Л ╨┐╨╛╨┤╨░╤А╨╕╨╗╨╕" else "╨Я╨╛╨┤╨░╤А╨╛╨║ ╨┤╨╗╤П ╨▓╨░╤Б",
             style = MaterialTheme.typography.labelMedium,
             color = onBubble.copy(alpha = 0.7f),
         )
@@ -722,20 +720,20 @@ private fun GiftContent(g: app.ryzik.chat.data.GiftRef, mine: Boolean, onBubble:
     }
 }
 
-/** Запись о звонке: значок, тип звонка и длительность или исход. */
+/** ╨Ч╨░╨┐╨╕╤Б╤М ╨╛ ╨╖╨▓╨╛╨╜╨║╨╡: ╨╖╨╜╨░╤З╨╛╨║, ╤В╨╕╨┐ ╨╖╨▓╨╛╨╜╨║╨░ ╨╕ ╨┤╨╗╨╕╤В╨╡╨╗╤М╨╜╨╛╤Б╤В╤М ╨╕╨╗╨╕ ╨╕╤Б╤Е╨╛╨┤. */
 @Composable
 private fun CallContent(call: app.ryzik.chat.data.CallRef, mine: Boolean, onBubble: Color) {
     val bad = call.status != "ok"
     val color = if (bad) MaterialTheme.colorScheme.error else Color(0xFF2FBF71)
     val title = when {
-        call.status == "ok" -> if (mine) "Исходящий" else "Входящий"
-        call.status == "missed" && !mine -> "Пропущенный"
-        call.status == "declined" -> if (mine) "Отклонён собеседником" else "Отклонённый"
-        call.status == "busy" -> "Занято"
-        call.status == "forbidden" -> "Звонки ограничены"
-        call.status == "cancelled" -> if (mine) "Отменённый" else "Пропущенный"
-        call.status == "missed" -> "Без ответа"
-        else -> "Не удалось соединиться"
+        call.status == "ok" -> if (mine) "╨Ш╤Б╤Е╨╛╨┤╤П╤Й╨╕╨╣" else "╨Т╤Е╨╛╨┤╤П╤Й╨╕╨╣"
+        call.status == "missed" && !mine -> "╨Я╤А╨╛╨┐╤Г╤Й╨╡╨╜╨╜╤Л╨╣"
+        call.status == "declined" -> if (mine) "╨Ю╤В╨║╨╗╨╛╨╜╤С╨╜ ╤Б╨╛╨▒╨╡╤Б╨╡╨┤╨╜╨╕╨║╨╛╨╝" else "╨Ю╤В╨║╨╗╨╛╨╜╤С╨╜╨╜╤Л╨╣"
+        call.status == "busy" -> "╨Ч╨░╨╜╤П╤В╨╛"
+        call.status == "forbidden" -> "╨Ч╨▓╨╛╨╜╨║╨╕ ╨╛╨│╤А╨░╨╜╨╕╤З╨╡╨╜╤Л"
+        call.status == "cancelled" -> if (mine) "╨Ю╤В╨╝╨╡╨╜╤С╨╜╨╜╤Л╨╣" else "╨Я╤А╨╛╨┐╤Г╤Й╨╡╨╜╨╜╤Л╨╣"
+        call.status == "missed" -> "╨С╨╡╨╖ ╨╛╤В╨▓╨╡╤В╨░"
+        else -> "╨Э╨╡ ╤Г╨┤╨░╨╗╨╛╤Б╤М ╤Б╨╛╨╡╨┤╨╕╨╜╨╕╤В╤М╤Б╤П"
     }
     Row(Modifier.padding(start = 12.dp, end = 14.dp, top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(40.dp).clip(CircleShape).background(color.copy(alpha = 0.15f)), contentAlignment = Alignment.Center) {
@@ -751,9 +749,9 @@ private fun CallContent(call: app.ryzik.chat.data.CallRef, mine: Boolean, onBubb
         }
         Spacer(Modifier.width(10.dp))
         Column {
-            Text((if (call.video) "Видеозвонок" else "Звонок"), style = MaterialTheme.typography.titleSmall, color = onBubble)
+            Text((if (call.video) "╨Т╨╕╨┤╨╡╨╛╨╖╨▓╨╛╨╜╨╛╨║" else "╨Ч╨▓╨╛╨╜╨╛╨║"), style = MaterialTheme.typography.titleSmall, color = onBubble)
             Text(
-                title + if (call.status == "ok") " · ${app.ryzik.chat.data.callDuration(call.duration)}" else "",
+                title + if (call.status == "ok") " ┬╖ ${app.ryzik.chat.data.callDuration(call.duration)}" else "",
                 style = MaterialTheme.typography.bodySmall,
                 color = onBubble.copy(alpha = 0.7f),
             )

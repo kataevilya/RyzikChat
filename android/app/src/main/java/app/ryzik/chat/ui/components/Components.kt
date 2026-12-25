@@ -1,4 +1,4 @@
-package app.ryzik.chat.ui.components
+﻿package app.ryzik.chat.ui.components
 
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.ui.graphics.BlendMode
@@ -42,7 +42,6 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -59,14 +58,14 @@ import java.util.Locale
 import kotlin.math.abs
 
 private val avatarPalette = listOf(
-    Color(0xFFFFB733), Color(0xFFE6D2B4), Color(0xFFE2626C), Color(0xFF606878),
-    Color(0xFF4F8D7E), Color(0xFFC98A3A), Color(0xFF8A6A48), Color(0xFF9A5A6A),
+    Color(0xFFFF8A3D), Color(0xFF7C4DFF), Color(0xFF00A3A3), Color(0xFF2E6BE6),
+    Color(0xFF43A047), Color(0xFFE91E63), Color(0xFFFFB300), Color(0xFF8D6E63),
 )
 
-/** Единая круглая форма аватарок в списках и заголовках переписок. */
+/** ╨Х╨┤╨╕╨╜╨░╤П ╨║╤А╤Г╨│╨╗╨░╤П ╤Д╨╛╤А╨╝╨░ ╨░╨▓╨░╤В╨░╤А╨╛╨║ ╨▓ ╤Б╨┐╨╕╤Б╨║╨░╤Е ╨╕ ╨╖╨░╨│╨╛╨╗╨╛╨▓╨║╨░╤Е ╨┐╨╡╤А╨╡╨┐╨╕╤Б╨╛╨║. */
 val AvatarShape = CircleShape
 
-/** Аватар: круглая картинка, а если её нет — цветной круг с первыми буквами имени. */
+/** ╨Р╨▓╨░╤В╨░╤А: ╨║╤А╤Г╨│╨╗╨░╤П ╨║╨░╤А╤В╨╕╨╜╨║╨░, ╨░ ╨╡╤Б╨╗╨╕ ╨╡╤С ╨╜╨╡╤В тАФ ╤Ж╨▓╨╡╤В╨╜╨╛╨╣ ╨║╤А╤Г╨│ ╤Б ╨┐╨╡╤А╨▓╤Л╨╝╨╕ ╨▒╤Г╨║╨▓╨░╨╝╨╕ ╨╕╨╝╨╡╨╜╨╕. */
 @Composable
 fun Avatar(
     name: String,
@@ -80,15 +79,11 @@ fun Avatar(
 ) {
     Box(modifier.size(size)) {
         val base = if (service) MaterialTheme.colorScheme.primary else avatarPalette[Math.floorMod(name.hashCode(), avatarPalette.size)]
-        val textColor = if (base.luminance() > 0.42f) app.ryzik.chat.ui.theme.ExprColors.AmberInk else Color.White
         Box(
             Modifier
                 .size(size)
                 .clip(shape)
-                .background(Brush.linearGradient(listOf(
-                    androidx.compose.ui.graphics.lerp(base, Color.White, 0.10f),
-                    androidx.compose.ui.graphics.lerp(base, Color.Black, 0.32f),
-                ))),
+                .background(Brush.linearGradient(listOf(base, base.copy(alpha = 0.7f)))),
             contentAlignment = Alignment.Center,
         ) {
             when {
@@ -96,13 +91,13 @@ fun Avatar(
                 service -> Icon(Icons.Rounded.Verified, null, tint = Color.White, modifier = Modifier.size(size * 0.55f))
                 else -> Text(
                     initials(name),
-                    color = textColor,
+                    color = Color.White,
                     fontWeight = FontWeight.Bold,
                     fontSize = (size.value * 0.38f).sp,
                 )
             }
-            // Градиент с инициалами выше — уже готовый fallback: если картинка не загрузилась
-            // (пустой URL, сеть, таймаут), AsyncImage просто ничего не рисует и остаётся этот слой.
+            // ╨У╤А╨░╨┤╨╕╨╡╨╜╤В ╤Б ╨╕╨╜╨╕╤Ж╨╕╨░╨╗╨░╨╝╨╕ ╨▓╤Л╤И╨╡ тАФ ╤Г╨╢╨╡ ╨│╨╛╤В╨╛╨▓╤Л╨╣ fallback: ╨╡╤Б╨╗╨╕ ╨║╨░╤А╤В╨╕╨╜╨║╨░ ╨╜╨╡ ╨╖╨░╨│╤А╤Г╨╖╨╕╨╗╨░╤Б╤М
+            // (╨┐╤Г╤Б╤В╨╛╨╣ URL, ╤Б╨╡╤В╤М, ╤В╨░╨╣╨╝╨░╤Г╤В), AsyncImage ╨┐╤А╨╛╤Б╤В╨╛ ╨╜╨╕╤З╨╡╨│╨╛ ╨╜╨╡ ╤А╨╕╤Б╤Г╨╡╤В ╨╕ ╨╛╤Б╤В╨░╤С╤В╤Б╤П ╤Н╤В╨╛╤В ╤Б╨╗╨╛╨╣.
             if (!url.isNullOrBlank() && !saved && !service) {
                 AsyncImage(model = url, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(size).clip(shape))
             }
@@ -120,13 +115,13 @@ fun Avatar(
                     .background(MaterialTheme.colorScheme.surface)
                     .padding(2.dp)
                     .clip(CircleShape)
-                    .background(app.ryzik.chat.ui.theme.ExprColors.Green)
+                    .background(Color(0xFF34C759))
             )
         }
     }
 }
 
-/** Большой значок в круге для пустых экранов (вместо эмодзи). */
+/** ╨С╨╛╨╗╤М╤И╨╛╨╣ ╨╖╨╜╨░╤З╨╛╨║ ╨▓ ╨║╤А╤Г╨│╨╡ ╨┤╨╗╤П ╨┐╤Г╤Б╤В╤Л╤Е ╤Н╨║╤А╨░╨╜╨╛╨▓ (╨▓╨╝╨╡╤Б╤В╨╛ ╤Н╨╝╨╛╨┤╨╖╨╕). */
 @Composable
 fun EmptyIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, modifier: Modifier = Modifier) {
     Box(
@@ -146,7 +141,7 @@ fun initials(name: String): String {
 
 fun parseColor(hex: String): Color = runCatching { Color(android.graphics.Color.parseColor(hex)) }.getOrDefault(Color(0xFF6750A4))
 
-/** Маленькие значки рядом с именем. Выдаёт их только администратор. */
+/** ╨Ь╨░╨╗╨╡╨╜╤М╨║╨╕╨╡ ╨╖╨╜╨░╤З╨║╨╕ ╤А╤П╨┤╨╛╨╝ ╤Б ╨╕╨╝╨╡╨╜╨╡╨╝. ╨Т╤Л╨┤╨░╤С╤В ╨╕╤Е ╤В╨╛╨╗╤М╨║╨╛ ╨░╨┤╨╝╨╕╨╜╨╕╤Б╤В╤А╨░╤В╨╛╤А. */
 @Composable
 fun BadgeIcons(badges: List<Badge>, isAdmin: Boolean = false, size: Dp = 18.dp, isPremium: Boolean = false, emojiStatus: String? = null, verified: Boolean = false, emojiStatusStickerFileId: String? = null) {
     if (badges.isEmpty() && !isAdmin && !isPremium && !verified && emojiStatusStickerFileId == null) return
@@ -156,14 +151,14 @@ fun BadgeIcons(badges: List<Badge>, isAdmin: Boolean = false, size: Dp = 18.dp, 
         if (emojiStatusStickerFileId != null) {
             AsyncImage(
                 model = app.ryzik.chat.RyzikApp.instance.repo.avatarUrl(emojiStatusStickerFileId),
-                contentDescription = "Эмодзи-статус",
+                contentDescription = "╨н╨╝╨╛╨┤╨╖╨╕-╤Б╤В╨░╤В╤Г╤Б",
                 modifier = Modifier.size(size).clip(CircleShape),
             )
         } else if (isPremium) {
-            // С Премиумом вместо звезды можно поставить свой эмодзи-статус.
+            // ╨б ╨Я╤А╨╡╨╝╨╕╤Г╨╝╨╛╨╝ ╨▓╨╝╨╡╤Б╤В╨╛ ╨╖╨▓╨╡╨╖╨┤╤Л ╨╝╨╛╨╢╨╜╨╛ ╨┐╨╛╤Б╤В╨░╨▓╨╕╤В╤М ╤Б╨▓╨╛╨╣ ╤Н╨╝╨╛╨┤╨╖╨╕-╤Б╤В╨░╤В╤Г╤Б.
             if (!emojiStatus.isNullOrBlank()) Text(emojiStatus, fontSize = (size.value * 0.9f).sp) else PremiumStar(size)
         }
-        if (isAdmin) Icon(Icons.Rounded.Shield, "Администратор", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(size))
+        if (isAdmin) Icon(Icons.Rounded.Shield, "╨Р╨┤╨╝╨╕╨╜╨╕╤Б╤В╤А╨░╤В╨╛╤А", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(size))
         badges.take(3).forEach { b ->
             Box(
                 Modifier
@@ -177,7 +172,7 @@ fun BadgeIcons(badges: List<Badge>, isAdmin: Boolean = false, size: Dp = 18.dp, 
     }
 }
 
-/** Большая плашка бейджа для профиля, с лёгким «переливом». */
+/** ╨С╨╛╨╗╤М╤И╨░╤П ╨┐╨╗╨░╤И╨║╨░ ╨▒╨╡╨╣╨┤╨╢╨░ ╨┤╨╗╤П ╨┐╤А╨╛╤Д╨╕╨╗╤П, ╤Б ╨╗╤С╨│╨║╨╕╨╝ ┬л╨┐╨╡╤А╨╡╨╗╨╕╨▓╨╛╨╝┬╗. */
 @Composable
 fun BadgeChip(badge: Badge, modifier: Modifier = Modifier) {
     val color = parseColor(badge.color)
@@ -210,15 +205,15 @@ fun NameWithBadges(name: String, badges: List<Badge>, isAdmin: Boolean, style: T
     }
 }
 
-/** Синяя галочка верификации — классический акцент, не янтарный. */
+/** ╨У╨╛╨╗╤Г╨▒╨░╤П ╨│╨░╨╗╨╛╤З╨║╨░ ╨▓╨╡╤А╨╕╤Д╨╕╨║╨░╤Ж╨╕╨╕. */
 val VerifiedBlue = Color(0xFF2F9BF5)
 
 @Composable
 fun VerifiedMark(size: Dp = 16.dp, modifier: Modifier = Modifier) {
-    Icon(Icons.Rounded.Verified, "Верифицирован", tint = VerifiedBlue, modifier = modifier.size(size))
+    Icon(Icons.Rounded.Verified, "╨Т╨╡╤А╨╕╤Д╨╕╤Ж╨╕╤А╨╛╨▓╨░╨╜", tint = VerifiedBlue, modifier = modifier.size(size))
 }
 
-/** Три прыгающие точки «печатает…». */
+/** ╨в╤А╨╕ ╨┐╤А╤Л╨│╨░╤О╤Й╨╕╨╡ ╤В╨╛╤З╨║╨╕ ┬л╨┐╨╡╤З╨░╤В╨░╨╡╤ВтАж┬╗. */
 @Composable
 fun TypingDots(color: Color = MaterialTheme.colorScheme.primary, dot: Dp = 5.dp) {
     val t = rememberInfiniteTransition(label = "typing")
@@ -241,7 +236,7 @@ fun TypingDots(color: Color = MaterialTheme.colorScheme.primary, dot: Dp = 5.dp)
     }
 }
 
-// ---------- Даты ----------
+// ---------- ╨Ф╨░╤В╤Л ----------
 
 private fun sameDay(a: Long, b: Long): Boolean {
     val ca = Calendar.getInstance().apply { timeInMillis = a }
@@ -265,31 +260,35 @@ fun formatListTime(t: Long): String {
 fun formatDay(t: Long): String {
     val now = System.currentTimeMillis()
     return when {
-        sameDay(t, now) -> "Сегодня"
-        sameDay(t, now - 24 * 3600_000L) -> "Вчера"
+        sameDay(t, now) -> "╨б╨╡╨│╨╛╨┤╨╜╤П"
+        sameDay(t, now - 24 * 3600_000L) -> "╨Т╤З╨╡╤А╨░"
         else -> SimpleDateFormat("d MMMM yyyy", Locale("ru")).format(Date(t))
     }
 }
 
-fun formatLastSeen(online: Boolean, lastSeen: Long, activityStatus: String? = null): String {
-    val status = activityStatus?.trim()?.takeIf { it.isNotEmpty() }
+fun formatLastSeen(online: Boolean, lastSeen: Long, activityStatus: String? = ""): String {
     if (online) return "в сети"
-    if (status != null) return status
-    if (lastSeen <= 0) return "был(а) давно"
+    val custom = activityStatus.orEmpty().trim()
+    if (custom.isNotEmpty()) return custom
+    if (lastSeen <= 0) return "был(а) недавно"
     val diff = System.currentTimeMillis() - lastSeen
+    val min = diff / 60_000
+    val hour = diff / 3_600_000
+    val day = diff / 86_400_000
     return when {
-        diff < 60_000 -> "был(а) только что"
-        diff < 3600_000 -> "был(а) ${diff / 60_000} мин. назад"
-        sameDay(lastSeen, System.currentTimeMillis()) -> "был(а) в ${formatTime(lastSeen)}"
-        else -> "был(а) ${formatDay(lastSeen).lowercase()} в ${formatTime(lastSeen)}"
+        min < 1 -> "был(а) только что"
+        min < 60 -> "был(а) $min мин. назад"
+        hour < 24 -> "был(а) $hour ч. назад"
+        day < 7 -> "был(а) $day д. назад"
+        else -> "был(а) давно"
     }
 }
 
 fun formatSize(bytes: Long): String = when {
-    bytes < 1024 -> "$bytes Б"
-    bytes < 1024 * 1024 -> "%.1f КБ".format(bytes / 1024f)
-    bytes < 1024L * 1024 * 1024 -> "%.1f МБ".format(bytes / 1024f / 1024f)
-    else -> "%.2f ГБ".format(bytes / 1024f / 1024f / 1024f)
+    bytes < 1024 -> "$bytes ╨С"
+    bytes < 1024 * 1024 -> "%.1f ╨Ъ╨С".format(bytes / 1024f)
+    bytes < 1024L * 1024 * 1024 -> "%.1f ╨Ь╨С".format(bytes / 1024f / 1024f)
+    else -> "%.2f ╨У╨С".format(bytes / 1024f / 1024f / 1024f)
 }
 
 fun formatDuration(ms: Long): String {
@@ -299,14 +298,14 @@ fun formatDuration(ms: Long): String {
 
 val PremiumGradient = listOf(Color(0xFF8E5CFF), Color(0xFFFF5CA8), Color(0xFFFFB443))
 
-/** Переливающаяся звезда Премиума рядом с именем. */
+/** ╨Я╨╡╤А╨╡╨╗╨╕╨▓╨░╤О╤Й╨░╤П╤Б╤П ╨╖╨▓╨╡╨╖╨┤╨░ ╨Я╤А╨╡╨╝╨╕╤Г╨╝╨░ ╤А╤П╨┤╨╛╨╝ ╤Б ╨╕╨╝╨╡╨╜╨╡╨╝. */
 @Composable
 fun PremiumStar(size: Dp = 18.dp) {
     val t = rememberInfiniteTransition(label = "star")
     val turn by t.animateFloat(0f, 1f, infiniteRepeatable(tween(3000, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "turn")
     Icon(
         Icons.Rounded.Star,
-        "Премиум",
+        "╨Я╤А╨╡╨╝╨╕╤Г╨╝",
         modifier = Modifier
             .size(size)
             .graphicsLayer(compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen)

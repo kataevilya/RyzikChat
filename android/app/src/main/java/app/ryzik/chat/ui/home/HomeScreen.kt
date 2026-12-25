@@ -1,4 +1,4 @@
-package app.ryzik.chat.ui.home
+﻿package app.ryzik.chat.ui.home
 
 
 import app.ryzik.chat.ui.theme.liquidGlassDecoration
@@ -38,7 +38,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -78,19 +77,18 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import app.ryzik.chat.RyzikApp
 
 enum class HomeTab(val title: String, val icon: ImageVector, val iconOff: ImageVector) {
-    Chats("Чаты", Icons.AutoMirrored.Rounded.Chat, Icons.AutoMirrored.Outlined.Chat),
-    Feed("Лента", Icons.Rounded.Newspaper, Icons.Outlined.Newspaper),
-    Contacts("Контакты", Icons.Rounded.Contacts, Icons.Outlined.Contacts),
-    Profile("Профиль", Icons.Rounded.AccountCircle, Icons.Outlined.AccountCircle),
-    Settings("Настройки", Icons.Rounded.Settings, Icons.Outlined.Settings),
+    Chats("╨з╨░╤В╤Л", Icons.AutoMirrored.Rounded.Chat, Icons.AutoMirrored.Outlined.Chat),
+    Feed("╨Ы╨╡╨╜╤В╨░", Icons.Rounded.Newspaper, Icons.Outlined.Newspaper),
+    Contacts("╨Ъ╨╛╨╜╤В╨░╨║╤В╤Л", Icons.Rounded.Contacts, Icons.Outlined.Contacts),
+    Profile("╨Я╤А╨╛╤Д╨╕╨╗╤М", Icons.Rounded.AccountCircle, Icons.Outlined.AccountCircle),
+    Settings("╨Э╨░╤Б╤В╤А╨╛╨╣╨║╨╕", Icons.Rounded.Settings, Icons.Outlined.Settings),
     RyzikSell("RyzikSell", Icons.Rounded.Storefront, Icons.Rounded.Storefront),
 }
 
-/** Главный экран: вкладки и плавающая нижняя панель. */
+/** ╨У╨╗╨░╨▓╨╜╤Л╨╣ ╤Н╨║╤А╨░╨╜: ╨▓╨║╨╗╨░╨┤╨║╨╕ ╨╕ ╨┐╨╗╨░╨▓╨░╤О╤Й╨░╤П ╨╜╨╕╨╢╨╜╤П╤П ╨┐╨░╨╜╨╡╨╗╤М. */
 @Composable
 fun HomeScreen(tab: HomeTab, onTab: (HomeTab) -> Unit, content: @Composable (HomeTab) -> Unit) {
     val chats by RyzikApp.instance.repo.chats.collectAsState()
@@ -128,21 +126,8 @@ fun HomeScreen(tab: HomeTab, onTab: (HomeTab) -> Unit, content: @Composable (Hom
         val glassModifier = if (glassEnabled) liquidGlassDecoration(
             Modifier, backdrop, RoundedCornerShape(32.dp),
         ) else Modifier
-        // EXPR: мягкая тёмная подложка под плавающей панелью, чтобы строки не спорили с её краями.
-        Box(
-            Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-                .height(118.dp)
-                .background(
-                    androidx.compose.ui.graphics.Brush.verticalGradient(
-                        listOf(
-                            androidx.compose.ui.graphics.Color.Transparent,
-                            androidx.compose.ui.graphics.Color.Black,
-                        ),
-                    ),
-                ),
-        )
         NewYearGreetingHost()
-        Box(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 10.dp)
+        Box(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(8.dp)
             .offset { IntOffset(x.coerceIn(-maxX, maxX).roundToInt(), y.coerceIn(minY, 0f).roundToInt()) }
             .onSizeChanged { panelWidth = it.width.toFloat(); panelHeight = it.height.toFloat() }
             .pointerInput(maxX, minY) {
@@ -154,14 +139,14 @@ fun HomeScreen(tab: HomeTab, onTab: (HomeTab) -> Unit, content: @Composable (Hom
             }) {
             androidx.compose.material3.Surface(
                 modifier = glassModifier,
-                shape = RoundedCornerShape(30.dp),
-                color = if (glassEnabled) androidx.compose.ui.graphics.Color.Transparent else app.ryzik.chat.ui.theme.ExprColors.Card,
-                shadowElevation = 0.dp,
-                tonalElevation = 0.dp,
-                border = androidx.compose.foundation.BorderStroke(1.dp, if (glassEnabled) androidx.compose.ui.graphics.Color.White.copy(alpha = 0.18f) else app.ryzik.chat.ui.theme.ExprColors.Border),
+                shape = RoundedCornerShape(28.dp),
+                color = if (glassEnabled) androidx.compose.ui.graphics.Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.96f),
+                shadowElevation = if (glassEnabled) 0.dp else 10.dp,
+                tonalElevation = if (glassEnabled) 0.dp else 2.dp,
             ) {
-                Row(Modifier.padding(horizontal = 8.dp, vertical = 7.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    HomeTab.entries.forEach { t -> TabItem(t, t == tab, if (t == HomeTab.Chats) unread else 0) { onTab(t) } }
+                // ╤И╨╡╤Б╤В╤М ╨▓╨║╨╗╨░╨┤╨╛╨║: ╤Г╨┐╨╗╨╛╤В╨╜╤П╨╡╨╝ ╨╛╤В╤Б╤В╤Г╨┐╤Л, ╤З╤В╨╛╨▒╤Л ╨┐╨░╨╜╨╡╨╗╤М ╨▓╨╗╨╡╨╖╨░╨╗╨░ ╨╜╨░ ╤Г╨╖╨║╨╕╨╡ ╤Н╨║╤А╨░╨╜╤Л
+                Row(Modifier.padding(horizontal = 6.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    HomeTab.entries.forEach { t -> TabItem(t, t == tab, if (t == HomeTab.Chats) unread else 0, glassEnabled) { onTab(t) } }
                 }
             }
         }
@@ -169,46 +154,33 @@ fun HomeScreen(tab: HomeTab, onTab: (HomeTab) -> Unit, content: @Composable (Hom
 }
 
 @Composable
-private fun TabItem(tab: HomeTab, selected: Boolean, badge: Int, onClick: () -> Unit) {
-    val bg by animateColorAsState(
-        if (selected) app.ryzik.chat.ui.theme.ExprColors.Amber else androidx.compose.ui.graphics.Color.Transparent,
-        label = "tabBg",
-    )
-    val fg by animateColorAsState(
-        if (selected) app.ryzik.chat.ui.theme.ExprColors.AmberInk else app.ryzik.chat.ui.theme.ExprColors.Text2,
-        label = "tabFg",
-    )
-    val scale by animateFloatAsState(if (selected) 1f else 0.94f, spring(Spring.DampingRatioMediumBouncy), label = "tabScale")
-    Box(
+private fun TabItem(tab: HomeTab, selected: Boolean, badge: Int, glass: Boolean, onClick: () -> Unit) {
+    val bg by animateColorAsState(if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh, label = "tabBg")
+    val fg by animateColorAsState(if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant, label = "tabFg")
+    val scale by animateFloatAsState(if (selected) 1f else 0.92f, spring(Spring.DampingRatioMediumBouncy), label = "tabScale")
+    Row(
         Modifier
             .graphicsLayer { scaleX = scale; scaleY = scale }
-            .size(46.dp)
             .clip(CircleShape)
-            .background(bg)
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick),
-        contentAlignment = Alignment.Center,
+            .background(if (glass) bg.copy(alpha = if (selected) 0.35f else 0f) else bg)
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
+            .height(48.dp)
+            .padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        AnimatedContent(selected, label = "tabIcon", transitionSpec = { fadeIn() togetherWith fadeOut() }) { s ->
-            Icon(if (s) tab.icon else tab.iconOff, tab.title, Modifier.size(24.dp), tint = fg)
+        BadgedBox(badge = { if (badge > 0) Badge { Text(if (badge > 99) "99+" else badge.toString()) } }) {
+            AnimatedContent(selected, label = "tabIcon", transitionSpec = { fadeIn() togetherWith fadeOut() }) { s ->
+                Icon(if (s) tab.icon else tab.iconOff, tab.title, Modifier.size(24.dp), tint = fg)
+            }
         }
-        if (badge > 0) {
-            val badgeBg = if (selected) androidx.compose.ui.graphics.Color.Black else app.ryzik.chat.ui.theme.ExprColors.Amber
-            val badgeFg = if (selected) app.ryzik.chat.ui.theme.ExprColors.AmberHi else app.ryzik.chat.ui.theme.ExprColors.AmberInk
-            Box(
-                Modifier.align(Alignment.TopEnd).offset(x = 3.dp, y = (-2).dp)
-                    .defaultMinSize(minWidth = 18.dp, minHeight = 18.dp)
-                    .clip(CircleShape)
-                    .background(badgeBg)
-                    .padding(horizontal = 5.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    if (badge > 99) "99+" else badge.toString(),
-                    color = badgeFg,
-                    fontSize = 10.sp,
-                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                    lineHeight = 10.sp,
-                )
+        AnimatedVisibility(
+            selected,
+            enter = expandHorizontally(spring(Spring.DampingRatioLowBouncy, Spring.StiffnessMediumLow)) + fadeIn(),
+            exit = shrinkHorizontally() + fadeOut(),
+        ) {
+            Row {
+                Spacer(Modifier.width(8.dp))
+                Text(tab.title, color = fg, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Clip)
             }
         }
     }

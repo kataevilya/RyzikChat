@@ -190,7 +190,7 @@ import kotlinx.coroutines.launch
 import app.ryzik.chat.ui.flux.FluxIcon
 import app.ryzik.chat.ui.flux.formatFlux
 
-val QuickReactions = listOf("❤️", "👍", "😂", "🔥", "😮", "😢", "🎉", "👎", "🙏", "🤝")
+val QuickReactions = listOf("тЭдя╕П", "ЁЯСН", "ЁЯШВ", "ЁЯФе", "ЁЯШо", "ЁЯШв", "ЁЯОЙ", "ЁЯСО", "ЁЯЩП", "ЁЯдЭ")
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -236,7 +236,7 @@ fun ChatScreen(
     val openedAt = remember { System.currentTimeMillis() }
     var lastTypingSent by remember { mutableLongStateOf(0L) }
 
-    // Голосовые и квадратики
+    // ╨У╨╛╨╗╨╛╤Б╨╛╨▓╤Л╨╡ ╨╕ ╨║╨▓╨░╨┤╤А╨░╤В╨╕╨║╨╕
     val premium = (auth as? AuthState.LoggedIn)?.me?.isPremium == true
     val voiceLimit = if (premium) 30 * 60_000L else 10 * 60_000L
     val squareLimit = if (premium) 120_000L else 60_000L
@@ -280,14 +280,14 @@ fun ChatScreen(
     val recordPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {}
     fun hasPermission(p: String) = ContextCompat.checkSelfPermission(context, p) == PackageManager.PERMISSION_GRANTED
 
-    // Звонки
+    // ╨Ч╨▓╨╛╨╜╨║╨╕
     var pendingCallVideo by remember { mutableStateOf<Boolean?>(null) }
     val callPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { res ->
         val video = pendingCallVideo ?: return@rememberLauncherForActivityResult
         pendingCallVideo = null
         val peerId = chat?.let { repo.peerOf(it) }?.id ?: return@rememberLauncherForActivityResult
         if (res[Manifest.permission.RECORD_AUDIO] == true) app.calls.startCall(peerId, video && res[Manifest.permission.CAMERA] == true)
-        else error = "Для звонка нужен доступ к микрофону"
+        else error = "╨Ф╨╗╤П ╨╖╨▓╨╛╨╜╨║╨░ ╨╜╤Г╨╢╨╡╨╜ ╨┤╨╛╤Б╤В╤Г╨┐ ╨║ ╨╝╨╕╨║╤А╨╛╤Д╨╛╨╜╤Г"
     }
     fun startCall(video: Boolean) {
         val peerId = chat?.let { repo.peerOf(it) }?.id ?: return
@@ -307,7 +307,7 @@ fun ChatScreen(
     LaunchedEffect(chatId) {
         launch { repo.sendErrors.collect { (c, msg) -> if (c == chatId) error = msg } }
         val c = repo.chat(chatId) ?: runCatching { repo.loadChat(chatId) }.onFailure { error = it.userMessage() }.getOrNull()
-        // Сообщения группы зашифрованы для участников: до вступления их не показать.
+        // ╨б╨╛╨╛╨▒╤Й╨╡╨╜╨╕╤П ╨│╤А╤Г╨┐╨┐╤Л ╨╖╨░╤И╨╕╤Д╤А╨╛╨▓╨░╨╜╤Л ╨┤╨╗╤П ╤Г╤З╨░╤Б╤В╨╜╨╕╨║╨╛╨▓: ╨┤╨╛ ╨▓╤Б╤В╤Г╨┐╨╗╨╡╨╜╨╕╤П ╨╕╤Е ╨╜╨╡ ╨┐╨╛╨║╨░╨╖╨░╤В╤М.
         if (!(c?.type == "group" && c.myRole == null)) runCatching { repo.loadLatest(chatId) }.onFailure { error = it.userMessage() }
     }
     LaunchedEffect(messages.lastOrNull()?.id) { repo.markRead(chatId) }
@@ -315,14 +315,14 @@ fun ChatScreen(
     val listState = rememberLazyListState()
     val reversed = remember(messages) { messages.asReversed() }
 
-    // Подгрузка старых сообщений при прокрутке вверх
+    // ╨Я╨╛╨┤╨│╤А╤Г╨╖╨║╨░ ╤Б╤В╨░╤А╤Л╤Е ╤Б╨╛╨╛╨▒╤Й╨╡╨╜╨╕╨╣ ╨┐╤А╨╕ ╨┐╤А╨╛╨║╤А╤Г╤В╨║╨╡ ╨▓╨▓╨╡╤А╤Е
     LaunchedEffect(listState) {
         snapshotFlow { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 }
             .distinctUntilChanged()
             .filter { it >= reversed.size - 5 }
             .collect { runCatching { repo.loadOlder(chatId) }.onFailure { error = it.userMessage() } }
     }
-    // Новое своё сообщение — прыгаем вниз
+    // ╨Э╨╛╨▓╨╛╨╡ ╤Б╨▓╨╛╤С ╤Б╨╛╨╛╨▒╤Й╨╡╨╜╨╕╨╡ тАФ ╨┐╤А╤Л╨│╨░╨╡╨╝ ╨▓╨╜╨╕╨╖
     LaunchedEffect(messages.lastOrNull()?.id) {
         val last = messages.lastOrNull() ?: return@LaunchedEffect
         if (last.senderId == myId || listState.firstVisibleItemIndex <= 2) listState.animateScrollToItem(0)
@@ -365,7 +365,7 @@ fun ChatScreen(
         input = ""
     }
 
-    // Обои этого чата (как в Telegram) или общие из настроек.
+    // ╨Ю╨▒╨╛╨╕ ╤Н╤В╨╛╨│╨╛ ╤З╨░╤В╨░ (╨║╨░╨║ ╨▓ Telegram) ╨╕╨╗╨╕ ╨╛╨▒╤Й╨╕╨╡ ╨╕╨╖ ╨╜╨░╤Б╤В╤А╨╛╨╡╨║.
     val wallpaperIndex = chatWallpapers[chatId] ?: settings.wallpaper
     val localWallpaperUri = chatWallpaperUris[chatId]
     val wallpaper = wallpaperColors(wallpaperIndex)
@@ -428,34 +428,32 @@ fun ChatScreen(
         AiAssistantSheet(text = input, onApply = { input = it }, onDismiss = { showAi = false })
     }
 
-    val glassEnabled = settings.liquidGlass && android.os.Build.VERSION.SDK_INT >= 31
     val chatBackdrop = rememberLayerBackdrop()
     CompositionLocalProvider(
-        LocalChatBackdrop provides if (glassEnabled) chatBackdrop else null,
+        LocalChatBackdrop provides if (settings.liquidGlass && android.os.Build.VERSION.SDK_INT >= 31) chatBackdrop else null,
     ) {
         Box(Modifier.fillMaxSize()) {
-            Box(Modifier.fillMaxSize().then(if (glassEnabled) Modifier.layerBackdrop(chatBackdrop) else Modifier)) {
-                    WallpaperBackground(wallpaperIndex, Modifier.matchParentSize())
-                    // Локальные свои обои (только для меня) имеют приоритет.
-                    if (!localWallpaperUri.isNullOrBlank()) {
+            Box(Modifier.fillMaxSize().then(if (settings.liquidGlass) Modifier.layerBackdrop(chatBackdrop) else Modifier)) {
+                WallpaperBackground(wallpaperIndex, Modifier.matchParentSize())
+                if (!localWallpaperUri.isNullOrBlank()) {
+                    coil.compose.AsyncImage(
+                        model = localWallpaperUri,
+                        contentDescription = null,
+                        contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface.copy(alpha = 0.20f)))
+                } else {
+                    chat?.wallpaperFileId?.let { wp ->
                         coil.compose.AsyncImage(
-                            model = localWallpaperUri,
+                            model = repo.avatarUrl(wp),
                             contentDescription = null,
                             contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                             modifier = Modifier.fillMaxSize(),
                         )
-                        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface.copy(alpha = 0.20f)))
-                    } else {
-                        chat?.wallpaperFileId?.let { wp ->
-                            coil.compose.AsyncImage(
-                                model = repo.avatarUrl(wp),
-                                contentDescription = null,
-                                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                                modifier = Modifier.fillMaxSize(),
-                            )
-                            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface.copy(alpha = 0.28f)))
-                        }
+                        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface.copy(alpha = 0.28f)))
                     }
+                }
                     Box(Modifier.fillMaxSize()) {
                         LazyColumn(
                             state = listState,
@@ -473,7 +471,7 @@ fun ChatScreen(
                                 val mine = m.senderId == myId
                                 val firstInGroup = older == null || older.senderId != m.senderId || !isSameDay(older.createdAt, m.createdAt) || m.createdAt - older.createdAt > 5 * 60_000
                                 val lastInGroup = newer == null || newer.senderId != m.senderId || !isSameDay(newer.createdAt, m.createdAt) || newer.createdAt - m.createdAt > 5 * 60_000
-                                // Пост канала попал на экран — засчитываем просмотр.
+                                // ╨Я╨╛╤Б╤В ╨║╨░╨╜╨░╨╗╨░ ╨┐╨╛╨┐╨░╨╗ ╨╜╨░ ╤Н╨║╤А╨░╨╜ тАФ ╨╖╨░╤Б╤З╨╕╤В╤Л╨▓╨░╨╡╨╝ ╨┐╤А╨╛╤Б╨╝╨╛╤В╤А.
                                 if (chat?.type == "channel" && m.status == SendStatus.Sent && !m.deleted) LaunchedEffect(m.id) { repo.markViewed(chatId, m.id) }
                                 val avatarSlot: (@Composable () -> Unit)? =
                                     if (chat?.type == "group") { { SenderAvatar(users[m.senderId], m.senderId, onOpenProfile, onOpenChat) } } else null
@@ -494,7 +492,7 @@ fun ChatScreen(
                                         read = settings.showReadReceipts && m.status == SendStatus.Sent && (chat?.type == "saved" || othersRead >= m.seq),
                                         replied = replied,
                                         repliedSender = replied?.let { users[it.senderId]?.displayName },
-                                        forwardedName = m.forwardedFrom?.let { users[it]?.displayName ?: "пользователя" },
+                                        forwardedName = m.forwardedFrom?.let { users[it]?.displayName ?: "╨┐╨╛╨╗╤М╨╖╨╛╨▓╨░╤В╨╡╨╗╤П" },
                                         myId = myId,
                                         style = BubbleStyle(settings.textSize, settings.bubbleRadius, settings.bigEmoji, settings.swipeToReply, settings.animations),
                                         animateIn = m.createdAt > openedAt,
@@ -518,7 +516,7 @@ fun ChatScreen(
                             }
                         }
 
-                        // Кнопка «вниз»
+                        // ╨Ъ╨╜╨╛╨┐╨║╨░ ┬л╨▓╨╜╨╕╨╖┬╗
                         val showDown by remember { derivedStateOf { listState.firstVisibleItemIndex > 3 } }
                         val unread = chat?.unread ?: 0
                         androidx.compose.animation.AnimatedVisibility(
@@ -529,7 +527,7 @@ fun ChatScreen(
                         ) {
                             BadgedBox(badge = { if (unread > 0) Badge { Text(unread.toString()) } }) {
                                 SmallFloatingActionButton(onClick = { scope.launch { listState.animateScrollToItem(0) } }) {
-                                    Icon(Icons.Rounded.KeyboardArrowDown, "Вниз")
+                                    Icon(Icons.Rounded.KeyboardArrowDown, "╨Т╨╜╨╕╨╖")
                                 }
                             }
                         }
@@ -548,7 +546,7 @@ fun ChatScreen(
 
             } // End of sampled content; glass controls remain outside the captured layer.
 
-                // Верхняя панель: отдельные «плавающие» кнопка назад, плашка с названием и аватар.
+                // ╨Т╨╡╤А╤Е╨╜╤П╤П ╨┐╨░╨╜╨╡╨╗╤М: ╨╛╤В╨┤╨╡╨╗╤М╨╜╤Л╨╡ ┬л╨┐╨╗╨░╨▓╨░╤О╤Й╨╕╨╡┬╗ ╨║╨╜╨╛╨┐╨║╨░ ╨╜╨░╨╖╨░╨┤, ╨┐╨╗╨░╤И╨║╨░ ╤Б ╨╜╨░╨╖╨▓╨░╨╜╨╕╨╡╨╝ ╨╕ ╨░╨▓╨░╤В╨░╤А.
                 Column(
                     Modifier
                         .align(Alignment.TopCenter)
@@ -559,7 +557,7 @@ fun ChatScreen(
                         .padding(horizontal = 8.dp, vertical = 6.dp),
                 ) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        FloatingCircle(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Назад") }
+                        FloatingCircle(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "╨Э╨░╨╖╨░╨┤") }
                         Spacer(Modifier.width(8.dp))
                         Surface(
                             onClick = onOpenInfo,
@@ -586,17 +584,17 @@ fun ChatScreen(
                                 ) { s ->
                                     if (s == "typing") Row(verticalAlignment = Alignment.CenterVertically) {
                                         val who = if (chat?.type == "group") typingHere.firstOrNull()?.let { users[it]?.displayName }?.let { "$it " } ?: "" else ""
-                                        Text("${who}печатает", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                                        Text("${who}╨┐╨╡╤З╨░╤В╨░╨╡╤В", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                                         Spacer(Modifier.width(4.dp))
                                         TypingDots(MaterialTheme.colorScheme.primary, 4.dp)
                                     } else Text(
                                         when {
-                                            chat?.isService == true -> "официальный чат"
-                                            chat?.type == "direct" && peer?.isBot == true -> "бот"
+                                            chat?.isService == true -> "╨╛╤Д╨╕╤Ж╨╕╨░╨╗╤М╨╜╤Л╨╣ ╤З╨░╤В"
+                                            chat?.type == "direct" && peer?.isBot == true -> "╨▒╨╛╤В"
                                             else -> when (chat?.type) {
-                                            "saved" -> "только для вас"
-                                            "group" -> "участников: ${chat.members.size}"
-                                            "channel" -> subscribersText(chat.memberCount)
+                                            "saved" -> "╤В╨╛╨╗╤М╨║╨╛ ╨┤╨╗╤П ╨▓╨░╤Б"
+                                            "group" -> "╤Г╤З╨░╤Б╤В╨╜╨╕╨║╨╛╨▓: ${chat.members.size}"
+                                            "channel" -> subscribersText(chat.memberCount ?: 0)
                                             else -> peer?.let { formatLastSeen(it.online, it.lastSeen, it.activityStatus) } ?: ""
                                             }
                                         },
@@ -606,7 +604,7 @@ fun ChatScreen(
                                 }
                                 }
                                 if (chat?.type == "direct" && peer != null && !peer.isBot && !chat.peerBlocked && peer.callPrivacy != "nobody") {
-                                    IconButton(onClick = { startCall(false) }) { Icon(Icons.Rounded.Call, "Звонок", tint = MaterialTheme.colorScheme.primary) }
+                                    IconButton(onClick = { startCall(false) }) { Icon(Icons.Rounded.Call, "╨Ч╨▓╨╛╨╜╨╛╨║", tint = MaterialTheme.colorScheme.primary) }
                                 } else Spacer(Modifier.width(12.dp))
                             }
                         }
@@ -632,13 +630,13 @@ fun ChatScreen(
                             }
                             DropdownMenu(showMenu, onDismissRequest = { showMenu = false }) {
                                 DropdownMenuItem(
-                                    text = { Text(if (chat?.type == "direct") "Профиль" else "Информация") },
+                                    text = { Text(if (chat?.type == "direct") "╨Я╤А╨╛╤Д╨╕╨╗╤М" else "╨Ш╨╜╤Д╨╛╤А╨╝╨░╤Ж╨╕╤П") },
                                     leadingIcon = { Icon(Icons.Rounded.Info, null) },
                                     onClick = { showMenu = false; onOpenInfo() },
                                 )
                                 if (chat?.type == "direct" && peer != null && !peer.isBot && !chat.peerBlocked && peer.callPrivacy != "nobody") {
                                     DropdownMenuItem(
-                                        text = { Text("Видеозвонок") },
+                                        text = { Text("╨Т╨╕╨┤╨╡╨╛╨╖╨▓╨╛╨╜╨╛╨║") },
                                         leadingIcon = { Icon(Icons.Rounded.Videocam, null) },
                                         onClick = { showMenu = false; startCall(true) },
                                     )
@@ -647,7 +645,7 @@ fun ChatScreen(
                                     (chat.type == "direct" || chat.type == "saved" || chat.myRole == "owner" || chat.myRole == "admin")
                                 if (canWallpaper) {
                                     DropdownMenuItem(
-                                        text = { Text("Обои чата") },
+                                        text = { Text("╨Ю╨▒╨╛╨╕ ╤З╨░╤В╨░") },
                                         leadingIcon = { Icon(Icons.Rounded.Wallpaper, null) },
                                         onClick = {
                                             showMenu = false
@@ -655,7 +653,7 @@ fun ChatScreen(
                                         },
                                     )
                                     if (chat?.wallpaperFileId != null) DropdownMenuItem(
-                                        text = { Text("Убрать обои") },
+                                        text = { Text("╨г╨▒╤А╨░╤В╤М ╨╛╨▒╨╛╨╕") },
                                         leadingIcon = { Icon(Icons.Rounded.HideImage, null) },
                                         onClick = {
                                             showMenu = false
@@ -668,19 +666,19 @@ fun ChatScreen(
                                 }
                                 if (chat != null) {
                                     DropdownMenuItem(
-                                        text = { Text(if (chat.muted) "Включить звук" else "Без звука") },
+                                        text = { Text(if (chat.muted) "╨Т╨║╨╗╤О╤З╨╕╤В╤М ╨╖╨▓╤Г╨║" else "╨С╨╡╨╖ ╨╖╨▓╤Г╨║╨░") },
                                         leadingIcon = { Icon(if (chat.muted) Icons.Rounded.Notifications else Icons.Rounded.NotificationsOff, null) },
                                         onClick = { showMenu = false; scope.launch { runCatching { repo.setMuted(chatId, !chat.muted) }.onFailure { error = it.userMessage() } } },
                                     )
                                     DropdownMenuItem(
-                                        text = { Text(if (chat.pinned) "Открепить чат" else "Закрепить чат") },
+                                        text = { Text(if (chat.pinned) "╨Ю╤В╨║╤А╨╡╨┐╨╕╤В╤М ╤З╨░╤В" else "╨Ч╨░╨║╤А╨╡╨┐╨╕╤В╤М ╤З╨░╤В") },
                                         leadingIcon = { Icon(Icons.Rounded.PushPin, null) },
                                         onClick = { showMenu = false; scope.launch { runCatching { repo.setPinned(chatId, !chat.pinned) }.onFailure { error = it.userMessage() } } },
                                     )
                                 }
                                 if (chat?.type == "direct" && peer != null && !peer.isService) {
                                     DropdownMenuItem(
-                                        text = { Text(if (chat.peerBlocked) "Разблокировать" else "Заблокировать", color = if (chat.peerBlocked) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.error) },
+                                        text = { Text(if (chat.peerBlocked) "╨а╨░╨╖╨▒╨╗╨╛╨║╨╕╤А╨╛╨▓╨░╤В╤М" else "╨Ч╨░╨▒╨╗╨╛╨║╨╕╤А╨╛╨▓╨░╤В╤М", color = if (chat.peerBlocked) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.error) },
                                         leadingIcon = { Icon(Icons.Rounded.Block, null, tint = if (chat.peerBlocked) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.error) },
                                         onClick = {
                                             showMenu = false
@@ -690,7 +688,7 @@ fun ChatScreen(
                                 }
                                 if (chat?.type == "channel" && chat.myRole != null && chat.myRole != "owner" && !chat.isService) {
                                     DropdownMenuItem(
-                                        text = { Text("Отписаться") },
+                                        text = { Text("╨Ю╤В╨┐╨╕╤Б╨░╤В╤М╤Б╤П") },
                                         leadingIcon = { Icon(Icons.AutoMirrored.Rounded.ExitToApp, null) },
                                         onClick = {
                                             showMenu = false
@@ -701,7 +699,7 @@ fun ChatScreen(
                             }
                         }
                     }
-                    // Новый собеседник не в контактах: предлагаем добавить или заблокировать.
+                    // ╨Э╨╛╨▓╤Л╨╣ ╤Б╨╛╨▒╨╡╤Б╨╡╨┤╨╜╨╕╨║ ╨╜╨╡ ╨▓ ╨║╨╛╨╜╤В╨░╨║╤В╨░╤Е: ╨┐╤А╨╡╨┤╨╗╨░╨│╨░╨╡╨╝ ╨┤╨╛╨▒╨░╨▓╨╕╤В╤М ╨╕╨╗╨╕ ╨╖╨░╨▒╨╗╨╛╨║╨╕╤А╨╛╨▓╨░╤В╤М.
                     val showContactBar = chat?.type == "direct" && peer != null && !peer.isService && !peer.isBot &&
                         !chat.peerIsContact && !chat.peerBlocked && !contactBarHidden
                     AnimatedVisibility(showContactBar, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
@@ -718,7 +716,7 @@ fun ChatScreen(
                                 ) {
                                     Icon(Icons.Rounded.PersonAdd, null, Modifier.size(18.dp))
                                     Spacer(Modifier.width(6.dp))
-                                    Text("Добавить контакт", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text("╨Ф╨╛╨▒╨░╨▓╨╕╤В╤М ╨║╨╛╨╜╤В╨░╨║╤В", maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
                                 TextButton(
                                     onClick = { peer?.let { p -> scope.launch { runCatching { repo.setBlocked(p.id, true) }.onFailure { error = it.userMessage() } } } },
@@ -727,15 +725,15 @@ fun ChatScreen(
                                 ) {
                                     Icon(Icons.Rounded.Block, null, Modifier.size(18.dp))
                                     Spacer(Modifier.width(6.dp))
-                                    Text("Заблокировать", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text("╨Ч╨░╨▒╨╗╨╛╨║╨╕╤А╨╛╨▓╨░╤В╤М", maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
                                 IconButton(onClick = { contactBarHidden = true; barPrefs.edit().putBoolean(chatId, true).apply() }) {
-                                    Icon(Icons.Rounded.Close, "Скрыть", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Icon(Icons.Rounded.Close, "╨б╨║╤А╤Л╤В╤М", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                             }
                         }
                     }
-                    // Закреплённое сообщение: нажатие прокручивает к нему.
+                    // ╨Ч╨░╨║╤А╨╡╨┐╨╗╤С╨╜╨╜╨╛╨╡ ╤Б╨╛╨╛╨▒╤Й╨╡╨╜╨╕╨╡: ╨╜╨░╨╢╨░╤В╨╕╨╡ ╨┐╤А╨╛╨║╤А╤Г╤З╨╕╨▓╨░╨╡╤В ╨║ ╨╜╨╡╨╝╤Г.
                     val pinnedNow = chat?.pinnedMessage
                     var pinnedShown by remember { mutableStateOf(pinnedNow) }
                     if (pinnedNow != null) pinnedShown = pinnedNow
@@ -757,7 +755,7 @@ fun ChatScreen(
                                             idx = repo.messagesOf(chatId).value.asReversed().indexOfFirst { it.id == pm.id }
                                             tries++
                                         }
-                                        if (idx >= 0) listState.animateScrollToItem(idx) else if (!loadFailed) error = "Сообщение не найдено"
+                                        if (idx >= 0) listState.animateScrollToItem(idx) else if (!loadFailed) error = "╨б╨╛╨╛╨▒╤Й╨╡╨╜╨╕╨╡ ╨╜╨╡ ╨╜╨░╨╣╨┤╨╡╨╜╨╛"
                                     }
                                 },
                                 shape = RoundedCornerShape(26.dp),
@@ -769,12 +767,12 @@ fun ChatScreen(
                                     Box(Modifier.width(3.dp).height(32.dp).clip(RoundedCornerShape(2.dp)).background(MaterialTheme.colorScheme.primary))
                                     Spacer(Modifier.width(10.dp))
                                     Column(Modifier.weight(1f)) {
-                                        Text("Закреплённое сообщение", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                                        Text("╨Ч╨░╨║╤А╨╡╨┐╨╗╤С╨╜╨╜╨╛╨╡ ╤Б╨╛╨╛╨▒╤Й╨╡╨╜╨╕╨╡", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                                         Text(preview, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     }
                                     if (chat?.canPin == true) {
                                         IconButton(onClick = { scope.launch { runCatching { repo.pinMessage(chatId, null) }.onFailure { error = it.userMessage() } } }) {
-                                            Icon(Icons.Rounded.Close, "Открепить", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                            Icon(Icons.Rounded.Close, "╨Ю╤В╨║╤А╨╡╨┐╨╕╤В╤М", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                                         }
                                     } else {
                                         Icon(Icons.Rounded.PushPin, null, Modifier.padding(12.dp).size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -785,7 +783,7 @@ fun ChatScreen(
                     }
                 }
 
-                // Нижняя панель: отдельные кнопка вложений, поле ввода и кнопка отправки.
+                // ╨Э╨╕╨╢╨╜╤П╤П ╨┐╨░╨╜╨╡╨╗╤М: ╨╛╤В╨┤╨╡╨╗╤М╨╜╤Л╨╡ ╨║╨╜╨╛╨┐╨║╨░ ╨▓╨╗╨╛╨╢╨╡╨╜╨╕╨╣, ╨┐╨╛╨╗╨╡ ╨▓╨▓╨╛╨┤╨░ ╨╕ ╨║╨╜╨╛╨┐╨║╨░ ╨╛╤В╨┐╤А╨░╨▓╨║╨╕.
                 Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().onSizeChanged { bottomH = it.height }) {
                 val canPost = chat == null || (chat.type != "channel" && (chat.myRole != null || chat.type == "direct" || chat.type == "saved")) ||
                     chat.myRole == "owner" || chat.myRole == "admin"
@@ -795,34 +793,34 @@ fun ChatScreen(
                     })
                 } else if (chat?.banned == true) {
                     ModerationBar(
-                        "Чат заблокирован модерацией" + chat.banReason.takeIf { it.isNotBlank() }?.let { ". Причина: $it" }.orEmpty(),
+                        "╨з╨░╤В ╨╖╨░╨▒╨╗╨╛╨║╨╕╤А╨╛╨▓╨░╨╜ ╨╝╨╛╨┤╨╡╤А╨░╤Ж╨╕╨╡╨╣" + chat.banReason.takeIf { it.isNotBlank() }?.let { ". ╨Я╤А╨╕╤З╨╕╨╜╨░: $it" }.orEmpty(),
                     )
                 } else if (canPost && (auth as? AuthState.LoggedIn)?.me?.restrictedUntil != null) {
                     val meNow = (auth as AuthState.LoggedIn).me
                     ModerationBar(
-                        "Аккаунт ограничен: писать сообщения пока нельзя" + meNow.restrictReason.takeIf { it.isNotBlank() }?.let { ". Причина: $it" }.orEmpty(),
+                        "╨Р╨║╨║╨░╤Г╨╜╤В ╨╛╨│╤А╨░╨╜╨╕╤З╨╡╨╜: ╨┐╨╕╤Б╨░╤В╤М ╤Б╨╛╨╛╨▒╤Й╨╡╨╜╨╕╤П ╨┐╨╛╨║╨░ ╨╜╨╡╨╗╤М╨╖╤П" + meNow.restrictReason.takeIf { it.isNotBlank() }?.let { ". ╨Я╤А╨╕╤З╨╕╨╜╨░: $it" }.orEmpty(),
                     )
                 } else if (!canPost && chat != null) {
                     ChannelBar(
                         subscribed = chat.myRole != null,
-                        joinText = if (chat.type == "group") "Вступить в группу" else "Подписаться",
+                        joinText = if (chat.type == "group") "╨Т╤Б╤В╤Г╨┐╨╕╤В╤М ╨▓ ╨│╤А╤Г╨┐╨┐╤Г" else "╨Я╨╛╨┤╨┐╨╕╤Б╨░╤В╤М╤Б╤П",
                         muted = chat.muted,
                         onSubscribe = { scope.launch { runCatching { repo.subscribe(chatId); repo.loadLatest(chatId) }.onFailure { error = it.userMessage() } } },
                         onToggleMute = { scope.launch { runCatching { repo.setMuted(chatId, !chat.muted) }.onFailure { error = it.userMessage() } } },
                     )
                 } else
-                // Панель ответа/редактирования
+                // ╨Я╨░╨╜╨╡╨╗╤М ╨╛╤В╨▓╨╡╤В╨░/╤А╨╡╨┤╨░╨║╤В╨╕╤А╨╛╨▓╨░╨╜╨╕╤П
                 Box {
                     Column(Modifier.navigationBarsPadding().imePadding().padding(horizontal = 8.dp, vertical = 6.dp)) {
                         val meNow = (auth as? AuthState.LoggedIn)?.me
-                        // Бот: кнопка «Начать» в пустом чате и кнопки его команд над полем ввода.
+                        // ╨С╨╛╤В: ╨║╨╜╨╛╨┐╨║╨░ ┬л╨Э╨░╤З╨░╤В╤М┬╗ ╨▓ ╨┐╤Г╤Б╤В╨╛╨╝ ╤З╨░╤В╨╡ ╨╕ ╨║╨╜╨╛╨┐╨║╨╕ ╨╡╨│╨╛ ╨║╨╛╨╝╨░╨╜╨┤ ╨╜╨░╨┤ ╨┐╨╛╨╗╨╡╨╝ ╨▓╨▓╨╛╨┤╨░.
                         if (chat?.type == "direct" && peer?.isBot == true) {
                             if (messages.none { it.senderId == myId }) {
                                 Button(
                                     onClick = { repo.sendText(chatId, "/start") },
                                     shape = RoundedCornerShape(22.dp),
                                     modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
-                                ) { Text("Начать") }
+                                ) { Text("╨Э╨░╤З╨░╤В╤М") }
                             } else if (peer.botCommands.isNotEmpty()) {
                                 LazyRow(
                                     horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -857,7 +855,7 @@ fun ChatScreen(
                                     FluxIcon(18.dp)
                                     Spacer(Modifier.width(8.dp))
                                     Text(
-                                        "Сообщение стоит ${peer.messagePrice} FLUX, если вас нет в контактах у ${peer.displayName}. У вас ${formatFlux(meNow?.flux ?: 0)}",
+                                        "╨б╨╛╨╛╨▒╤Й╨╡╨╜╨╕╨╡ ╤Б╤В╨╛╨╕╤В ${peer.messagePrice} FLUX, ╨╡╤Б╨╗╨╕ ╨▓╨░╤Б ╨╜╨╡╤В ╨▓ ╨║╨╛╨╜╤В╨░╨║╤В╨░╤Е ╤Г ${peer.displayName}. ╨г ╨▓╨░╤Б ${formatFlux(meNow?.flux ?: 0)}",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
@@ -877,19 +875,19 @@ fun ChatScreen(
                                 Spacer(Modifier.width(12.dp))
                                 if (target != null) {
                                     ReplyQuote(
-                                        name = if (editing != null) "Редактирование" else users[target.senderId]?.displayName ?: "",
+                                        name = if (editing != null) "╨а╨╡╨┤╨░╨║╤В╨╕╤А╨╛╨▓╨░╨╜╨╕╨╡" else users[target.senderId]?.displayName ?: "",
                                         text = target.content?.let { previewOf(target.type, it.text, it.file) } ?: "",
                                         accent = MaterialTheme.colorScheme.primary,
                                         modifier = Modifier.weight(1f),
                                     )
                                 }
                                 IconButton(onClick = { if (editing != null) input = ""; replyTo = null; editing = null }) {
-                                    Icon(Icons.Rounded.Close, "Отмена")
+                                    Icon(Icons.Rounded.Close, "╨Ю╤В╨╝╨╡╨╜╨░")
                                 }
                             }
                             }
                         }
-                        // AI появляется, когда текста уже три строки (или он совсем длинный).
+                        // AI ╨┐╨╛╤П╨▓╨╗╤П╨╡╤В╤Б╤П, ╨║╨╛╨│╨┤╨░ ╤В╨╡╨║╤Б╤В╨░ ╤Г╨╢╨╡ ╤В╤А╨╕ ╤Б╤В╤А╨╛╨║╨╕ (╨╕╨╗╨╕ ╨╛╨╜ ╤Б╨╛╨▓╤Б╨╡╨╝ ╨┤╨╗╨╕╨╜╨╜╤Л╨╣).
                         val aiEligible = input.lines().size >= 3 || input.length >= 180
                         AnimatedVisibility(aiEligible && !recordingVoice, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
                             Row(Modifier.fillMaxWidth().padding(bottom = 6.dp)) {
@@ -899,19 +897,19 @@ fun ChatScreen(
                                     modifier = Modifier.clickable { showAi = true },
                                 ) {
                                     Row(Modifier.padding(horizontal = 14.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
-                                        Text("✨", fontSize = 17.sp)
+                                        Text("тЬи", fontSize = 17.sp)
                                         Spacer(Modifier.width(7.dp))
-                                        Text("AI-помощник", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                                        Text("AI-╨┐╨╛╨╝╨╛╤Й╨╜╨╕╨║", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
                                     }
                                 }
                             }
                         }
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
                             Box {
-                                FloatingCircle(onClick = { showAttach = true }) { Icon(Icons.Rounded.AttachFile, "Прикрепить") }
+                                FloatingCircle(onClick = { showAttach = true }) { Icon(Icons.Rounded.AttachFile, "╨Я╤А╨╕╨║╤А╨╡╨┐╨╕╤В╤М") }
                                 DropdownMenu(showAttach, onDismissRequest = { showAttach = false }) {
                                     DropdownMenuItem(
-                                        text = { Text("Фото или видео") },
+                                        text = { Text("╨д╨╛╤В╨╛ ╨╕╨╗╨╕ ╨▓╨╕╨┤╨╡╨╛") },
                                         leadingIcon = { Icon(Icons.Rounded.Photo, null) },
                                         onClick = {
                                             showAttach = false
@@ -919,12 +917,12 @@ fun ChatScreen(
                                         },
                                     )
                                     DropdownMenuItem(
-                                        text = { Text("Файл") },
+                                        text = { Text("╨д╨░╨╣╨╗") },
                                         leadingIcon = { Icon(Icons.AutoMirrored.Rounded.InsertDriveFile, null) },
                                         onClick = { showAttach = false; filePicker.launch(arrayOf("*/*")) },
                                     )
                                     DropdownMenuItem(
-                                        text = { Text("Стикеры") },
+                                        text = { Text("╨б╤В╨╕╨║╨╡╤А╤Л") },
                                         leadingIcon = { Icon(Icons.Rounded.EmojiEmotions, null) },
                                         onClick = { showAttach = false; showStickers = true },
                                     )
@@ -949,7 +947,7 @@ fun ChatScreen(
                                         repo.sendTyping(chatId)
                                     }
                                 },
-                                placeholder = { Text("Сообщение") },
+                                placeholder = { Text("╨б╨╛╨╛╨▒╤Й╨╡╨╜╨╕╨╡") },
                                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp, max = 160.dp),
                                 shape = RoundedCornerShape(26.dp),
                                 colors = TextFieldDefaults.colors(
@@ -974,7 +972,7 @@ fun ChatScreen(
                                 transitionSpec = { (scaleIn(spring(Spring.DampingRatioMediumBouncy)) + fadeIn()) togetherWith (scaleOut() + fadeOut()) },
                             ) { canSend ->
                                 if (canSend) FilledIconButton(onClick = { send() }, modifier = Modifier.size(52.dp)) {
-                                    Icon(if (editing != null) Icons.Rounded.Check else Icons.AutoMirrored.Rounded.Send, "Отправить")
+                                    Icon(if (editing != null) Icons.Rounded.Check else Icons.AutoMirrored.Rounded.Send, "╨Ю╤В╨┐╤А╨░╨▓╨╕╤В╤М")
                                 } else RecordButton(
                                     mode = recordMode,
                                     recording = recordingVoice || squareRecorder.active,
@@ -989,7 +987,7 @@ fun ChatScreen(
                                         } else if (recordMode == "voice") {
                                             InlinePlayer.stop()
                                             recordingVoice = voiceRecorder.start()
-                                            if (!recordingVoice) error = "Не удалось включить микрофон"
+                                            if (!recordingVoice) error = "╨Э╨╡ ╤Г╨┤╨░╨╗╨╛╤Б╤М ╨▓╨║╨╗╤О╤З╨╕╤В╤М ╨╝╨╕╨║╤А╨╛╤Д╨╛╨╜"
                                             recordingVoice
                                         } else {
                                             InlinePlayer.stop()
@@ -1002,7 +1000,7 @@ fun ChatScreen(
                                         dragX = 0f
                                         if (recordMode == "voice") finishVoice(!cancel)
                                         else {
-                                            if (!cancel && squareRecorder.elapsed() < 800) error = "Держите кнопку, пока идёт запись квадратика"
+                                            if (!cancel && squareRecorder.elapsed() < 800) error = "╨Ф╨╡╤А╨╢╨╕╤В╨╡ ╨║╨╜╨╛╨┐╨║╤Г, ╨┐╨╛╨║╨░ ╨╕╨┤╤С╤В ╨╖╨░╨┐╨╕╤Б╤М ╨║╨▓╨░╨┤╤А╨░╤В╨╕╨║╨░"
                                             squareRecorder.finish(send = !cancel)
                                         }
                                     },
@@ -1021,11 +1019,11 @@ fun ChatScreen(
         SquareRecordingOverlay(squareRecorder, squareLimit, (-dragX / cancelDistance).coerceIn(0f, 1f))
     }
 
-    // Меню сообщения
+    // ╨Ь╨╡╨╜╤О ╤Б╨╛╨╛╨▒╤Й╨╡╨╜╨╕╤П
     menuFor?.let { m ->
         val mine = m.senderId == myId
         ModalBottomSheet(onDismissRequest = { menuFor = null }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-            // Пунктов много: на низком экране список прокручивается, а не обрезается.
+            // ╨Я╤Г╨╜╨║╤В╨╛╨▓ ╨╝╨╜╨╛╨│╨╛: ╨╜╨░ ╨╜╨╕╨╖╨║╨╛╨╝ ╤Н╨║╤А╨░╨╜╨╡ ╤Б╨┐╨╕╤Б╨╛╨║ ╨┐╤А╨╛╨║╤А╤Г╤З╨╕╨▓╨░╨╡╤В╤Б╤П, ╨░ ╨╜╨╡ ╨╛╨▒╤А╨╡╨╖╨░╨╡╤В╤Б╤П.
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 if (!m.deleted && m.status == SendStatus.Sent) {
                     LazyRow(
@@ -1051,13 +1049,13 @@ fun ChatScreen(
                     HorizontalDivider()
                 }
                 if (m.status == SendStatus.Failed) {
-                    SheetItem("Отправить ещё раз", Icons.Rounded.Refresh) { menuFor = null; repo.retry(m) }
+                    SheetItem("╨Ю╤В╨┐╤А╨░╨▓╨╕╤В╤М ╨╡╤Й╤С ╤А╨░╨╖", Icons.Rounded.Refresh) { menuFor = null; repo.retry(m) }
                 }
-                // Кто поставил реакции.
+                // ╨Ъ╤В╨╛ ╨┐╨╛╤Б╤В╨░╨▓╨╕╨╗ ╤А╨╡╨░╨║╤Ж╨╕╨╕.
                 if (m.reactions.isNotEmpty()) {
                     var showReactors by remember(m.id) { mutableStateOf(false) }
                     SheetItem(
-                        "Реакции: ${m.reactions.size} · " + m.reactions.groupBy { it.emoji }.entries.joinToString(" ") { (e, l) -> if (l.size > 1) "$e ${l.size}" else e },
+                        "╨а╨╡╨░╨║╤Ж╨╕╨╕: ${m.reactions.size} ┬╖ " + m.reactions.groupBy { it.emoji }.entries.joinToString(" ") { (e, l) -> if (l.size > 1) "$e ${l.size}" else e },
                         Icons.Rounded.FavoriteBorder,
                     ) { showReactors = !showReactors }
                     if (showReactors) {
@@ -1072,7 +1070,7 @@ fun ChatScreen(
                                 Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Avatar(u?.displayName ?: "?", repo.avatarUrl(u?.avatarFileId), 32.dp)
                                     Spacer(Modifier.width(12.dp))
-                                    Text(if (r.userId == myId) "Вы" else u?.displayName ?: "…", Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(if (r.userId == myId) "╨Т╤Л" else u?.displayName ?: "тАж", Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     Text(r.emoji, fontSize = 20.sp)
                                 }
                             }
@@ -1080,7 +1078,7 @@ fun ChatScreen(
                     }
                     HorizontalDivider()
                 }
-                // Своё сообщение: кто его прочитал.
+                // ╨б╨▓╨╛╤С ╤Б╨╛╨╛╨▒╤Й╨╡╨╜╨╕╨╡: ╨║╤В╨╛ ╨╡╨│╨╛ ╨┐╤А╨╛╤З╨╕╤В╨░╨╗.
                 if (mine && !m.deleted && m.status == SendStatus.Sent && chat != null && chat.type != "saved") {
                     var readers by remember(m.id) { mutableStateOf<Readers?>(null) }
                     var readersFailed by remember(m.id) { mutableStateOf(false) }
@@ -1093,11 +1091,11 @@ fun ChatScreen(
                     val r = readers
                     SheetItem(
                         when {
-                            readersFailed && r == null -> "Не удалось загрузить"
-                            r == null -> "Загрузка..."
-                            r.count == 0 -> "Никто не прочитал"
-                            chat.type == "direct" -> "Прочитано"
-                            else -> "Прочитали: ${r.count}"
+                            readersFailed && r == null -> "╨Э╨╡ ╤Г╨┤╨░╨╗╨╛╤Б╤М ╨╖╨░╨│╤А╤Г╨╖╨╕╤В╤М"
+                            r == null -> "╨Ч╨░╨│╤А╤Г╨╖╨║╨░..."
+                            r.count == 0 -> "╨Э╨╕╨║╤В╨╛ ╨╜╨╡ ╨┐╤А╨╛╤З╨╕╤В╨░╨╗"
+                            chat.type == "direct" -> "╨Я╤А╨╛╤З╨╕╤В╨░╨╜╨╛"
+                            else -> "╨Я╤А╨╛╤З╨╕╤В╨░╨╗╨╕: ${r.count}"
                         },
                         Icons.Rounded.DoneAll,
                     ) { if (r != null && r.count > 0 && chat.type != "direct") showReaders = !showReaders }
@@ -1110,29 +1108,29 @@ fun ChatScreen(
                                     Text(u.displayName, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
                             }
-                            if (r.count > r.users.size) Text("и ещё ${r.count - r.users.size}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            if (r.count > r.users.size) Text("╨╕ ╨╡╤Й╤С ${r.count - r.users.size}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                     HorizontalDivider()
                 }
                 if (!m.deleted && m.status == SendStatus.Sent) {
-                    SheetItem("Ответить", Icons.AutoMirrored.Rounded.Reply) { menuFor = null; editing = null; replyTo = m }
+                    SheetItem("╨Ю╤В╨▓╨╡╤В╨╕╤В╤М", Icons.AutoMirrored.Rounded.Reply) { menuFor = null; editing = null; replyTo = m }
                 }
                 if (!m.deleted && m.status == SendStatus.Sent && m.commentOf == null && chat?.canPin == true) {
                     val isPinned = chat.pinnedMessage?.id == m.id
-                    SheetItem(if (isPinned) "Открепить" else "Закрепить", Icons.Rounded.PushPin) {
+                    SheetItem(if (isPinned) "╨Ю╤В╨║╤А╨╡╨┐╨╕╤В╤М" else "╨Ч╨░╨║╤А╨╡╨┐╨╕╤В╤М", Icons.Rounded.PushPin) {
                         menuFor = null
                         scope.launch { runCatching { repo.pinMessage(chatId, if (isPinned) null else m.id) }.onFailure { error = it.userMessage() } }
                     }
                 }
                 if (!m.content?.text.isNullOrEmpty()) {
-                    SheetItem("Копировать текст", Icons.Rounded.ContentCopy) {
+                    SheetItem("╨Ъ╨╛╨┐╨╕╤А╨╛╨▓╨░╤В╤М ╤В╨╡╨║╤Б╤В", Icons.Rounded.ContentCopy) {
                         menuFor = null
                         copy(context, m.content!!.text)
                     }
                 }
                 if (mine && !m.deleted && m.status == SendStatus.Sent && m.content != null) {
-                    SheetItem("Изменить", Icons.Rounded.Edit) {
+                    SheetItem("╨Ш╨╖╨╝╨╡╨╜╨╕╤В╤М", Icons.Rounded.Edit) {
                         menuFor = null
                         replyTo = null
                         editing = m
@@ -1141,15 +1139,15 @@ fun ChatScreen(
                 }
                 if (!m.deleted && m.content != null && m.status == SendStatus.Sent) {
                     if (chat?.type != "saved") {
-                        SheetItem("В Избранное", Icons.Rounded.Bookmark) { menuFor = null; repo.saveToFavorites(m) }
+                        SheetItem("╨Т ╨Ш╨╖╨▒╤А╨░╨╜╨╜╨╛╨╡", Icons.Rounded.Bookmark) { menuFor = null; repo.saveToFavorites(m) }
                     }
-                    SheetItem("Переслать", Icons.Rounded.Share) { menuFor = null; forwarding = m }
+                    SheetItem("╨Я╨╡╤А╨╡╤Б╨╗╨░╤В╤М", Icons.Rounded.Share) { menuFor = null; forwarding = m }
                 }
                 val me = (auth as? AuthState.LoggedIn)?.me
                 val canDelete = mine || me?.isAdmin == true || chat?.myRole == "owner" || (chat?.type == "channel" && chat.myRole == "admin") ||
                     chat?.members?.any { it.user.id == myId && it.role == "owner" } == true
                 if (!m.deleted && canDelete) {
-                    SheetItem("Удалить", Icons.Rounded.Delete, danger = true) {
+                    SheetItem("╨г╨┤╨░╨╗╨╕╤В╤М", Icons.Rounded.Delete, danger = true) {
                         menuFor = null
                         scope.launch { runCatching { repo.deleteMessage(m) }.onFailure { error = it.userMessage() } }
                     }
@@ -1161,7 +1159,7 @@ fun ChatScreen(
 
     forwarding?.let { m ->
         ModalBottomSheet(onDismissRequest = { forwarding = null }) {
-            Text("Переслать в…", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
+            Text("╨Я╨╡╤А╨╡╤Б╨╗╨░╤В╤М ╨▓тАж", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
             LazyColumn(Modifier.heightIn(max = 480.dp)) {
                 items(chats, key = { it.id }) { c ->
                     ListItem(
@@ -1200,7 +1198,7 @@ private fun DateChip(t: Long) {
     }
 }
 
-/** Плашка вместо поля ввода: чат заблокирован или аккаунт ограничен. */
+/** ╨Я╨╗╨░╤И╨║╨░ ╨▓╨╝╨╡╤Б╤В╨╛ ╨┐╨╛╨╗╤П ╨▓╨▓╨╛╨┤╨░: ╤З╨░╤В ╨╖╨░╨▒╨╗╨╛╨║╨╕╤А╨╛╨▓╨░╨╜ ╨╕╨╗╨╕ ╨░╨║╨║╨░╤Г╨╜╤В ╨╛╨│╤А╨░╨╜╨╕╤З╨╡╨╜. */
 @Composable
 private fun ModerationBar(text: String) {
     Surface(
@@ -1223,13 +1221,13 @@ private fun EmptyChat(saved: Boolean, channel: Boolean = false) {
             Column(Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 app.ryzik.chat.ui.components.EmptyIcon(if (saved) Icons.Rounded.Bookmark else if (channel) Icons.Rounded.Campaign else Icons.Rounded.WavingHand)
                 Spacer(Modifier.height(8.dp))
-                Text(if (saved) "Избранное" else if (channel) "В канале пока нет постов" else "Пока тихо", style = MaterialTheme.typography.titleMedium)
+                Text(if (saved) "╨Ш╨╖╨▒╤А╨░╨╜╨╜╨╛╨╡" else if (channel) "╨Т ╨║╨░╨╜╨░╨╗╨╡ ╨┐╨╛╨║╨░ ╨╜╨╡╤В ╨┐╨╛╤Б╤В╨╛╨▓" else "╨Я╨╛╨║╨░ ╤В╨╕╤Е╨╛", style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(4.dp))
                 Text(
                     when {
-                        saved -> "Пересылайте сюда сообщения, фото и файлы, чтобы не потерять."
-                        channel -> "Здесь появятся посты, голосовые и квадратики владельца канала."
-                        else -> "Напишите первым! Сообщения защищены сквозным шифрованием."
+                        saved -> "╨Я╨╡╤А╨╡╤Б╤Л╨╗╨░╨╣╤В╨╡ ╤Б╤О╨┤╨░ ╤Б╨╛╨╛╨▒╤Й╨╡╨╜╨╕╤П, ╤Д╨╛╤В╨╛ ╨╕ ╤Д╨░╨╣╨╗╤Л, ╤З╤В╨╛╨▒╤Л ╨╜╨╡ ╨┐╨╛╤В╨╡╤А╤П╤В╤М."
+                        channel -> "╨Ч╨┤╨╡╤Б╤М ╨┐╨╛╤П╨▓╤П╤В╤Б╤П ╨┐╨╛╤Б╤В╤Л, ╨│╨╛╨╗╨╛╤Б╨╛╨▓╤Л╨╡ ╨╕ ╨║╨▓╨░╨┤╤А╨░╤В╨╕╨║╨╕ ╨▓╨╗╨░╨┤╨╡╨╗╤М╤Ж╨░ ╨║╨░╨╜╨░╨╗╨░."
+                        else -> "╨Э╨░╨┐╨╕╤И╨╕╤В╨╡ ╨┐╨╡╤А╨▓╤Л╨╝! ╨б╨╛╨╛╨▒╤Й╨╡╨╜╨╕╤П ╨╖╨░╤Й╨╕╤Й╨╡╨╜╤Л ╤Б╨║╨▓╨╛╨╖╨╜╤Л╨╝ ╤И╨╕╤Д╤А╨╛╨▓╨░╨╜╨╕╨╡╨╝."
                     },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1244,7 +1242,7 @@ private fun copy(context: Context, text: String) {
     cm.setPrimaryClip(ClipData.newPlainText("message", text))
 }
 
-/** Круглая «плавающая» кнопка с тенью. */
+/** ╨Ъ╤А╤Г╨│╨╗╨░╤П ┬л╨┐╨╗╨░╨▓╨░╤О╤Й╨░╤П┬╗ ╨║╨╜╨╛╨┐╨║╨░ ╤Б ╤В╨╡╨╜╤М╤О. */
 @Composable
 private fun FloatingCircle(onClick: () -> Unit, content: @Composable () -> Unit) {
     Surface(
@@ -1256,7 +1254,7 @@ private fun FloatingCircle(onClick: () -> Unit, content: @Composable () -> Unit)
     ) { Box(contentAlignment = Alignment.Center) { content() } }
 }
 
-/** Вместо поля ввода, если собеседник заблокирован. */
+/** ╨Т╨╝╨╡╤Б╤В╨╛ ╨┐╨╛╨╗╤П ╨▓╨▓╨╛╨┤╨░, ╨╡╤Б╨╗╨╕ ╤Б╨╛╨▒╨╡╤Б╨╡╨┤╨╜╨╕╨║ ╨╖╨░╨▒╨╗╨╛╨║╨╕╤А╨╛╨▓╨░╨╜. */
 @Composable
 private fun BlockedBar(onUnblock: () -> Unit) {
     Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 8.dp, vertical = 6.dp)) {
@@ -1264,8 +1262,8 @@ private fun BlockedBar(onUnblock: () -> Unit) {
             Row(Modifier.padding(start = 20.dp, end = 4.dp, top = 2.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.Block, null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
-                Text("Пользователь заблокирован", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                TextButton(onClick = onUnblock) { Text("Разблокировать") }
+                Text("╨Я╨╛╨╗╤М╨╖╨╛╨▓╨░╤В╨╡╨╗╤М ╨╖╨░╨▒╨╗╨╛╨║╨╕╤А╨╛╨▓╨░╨╜", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                TextButton(onClick = onUnblock) { Text("╨а╨░╨╖╨▒╨╗╨╛╨║╨╕╤А╨╛╨▓╨░╤В╤М") }
             }
         }
     }
@@ -1286,7 +1284,7 @@ private fun ChannelBar(subscribed: Boolean, joinText: String, muted: Boolean, on
                     TextButton(onClick = onToggleMute, modifier = Modifier.fillMaxWidth().height(48.dp)) {
                         Icon(if (muted) Icons.Rounded.Notifications else Icons.Rounded.NotificationsOff, null)
                         Spacer(Modifier.width(8.dp))
-                        Text(if (muted) "Включить звук" else "Выключить звук")
+                        Text(if (muted) "╨Т╨║╨╗╤О╤З╨╕╤В╤М ╨╖╨▓╤Г╨║" else "╨Т╤Л╨║╨╗╤О╤З╨╕╤В╤М ╨╖╨▓╤Г╨║")
                     }
                 }
             }
@@ -1305,7 +1303,7 @@ private fun VoiceRecordingBar(elapsed: Long, dragX: Float, cancelDistance: Float
         Text(formatDuration(elapsed), style = MaterialTheme.typography.titleMedium)
         Spacer(Modifier.weight(1f))
         Text(
-            "‹ Влево — отмена",
+            "тА╣ ╨Т╨╗╨╡╨▓╨╛ тАФ ╨╛╤В╨╝╨╡╨╜╨░",
             color = if (cancelP > 0.6f) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.graphicsLayer {
                 translationX = dragX * 0.6f + nudge * density
@@ -1317,8 +1315,8 @@ private fun VoiceRecordingBar(elapsed: Long, dragX: Float, cancelDistance: Float
 }
 
 /**
- * Кнопка записи: нажатие переключает «голосовое» ↔ «квадратик»,
- * удержание записывает, отпускание отправляет, свайп влево отменяет.
+ * ╨Ъ╨╜╨╛╨┐╨║╨░ ╨╖╨░╨┐╨╕╤Б╨╕: ╨╜╨░╨╢╨░╤В╨╕╨╡ ╨┐╨╡╤А╨╡╨║╨╗╤О╤З╨░╨╡╤В ┬л╨│╨╛╨╗╨╛╤Б╨╛╨▓╨╛╨╡┬╗ тЖФ ┬л╨║╨▓╨░╨┤╤А╨░╤В╨╕╨║┬╗,
+ * ╤Г╨┤╨╡╤А╨╢╨░╨╜╨╕╨╡ ╨╖╨░╨┐╨╕╤Б╤Л╨▓╨░╨╡╤В, ╨╛╤В╨┐╤Г╤Б╨║╨░╨╜╨╕╨╡ ╨╛╤В╨┐╤А╨░╨▓╨╗╤П╨╡╤В, ╤Б╨▓╨░╨╣╨┐ ╨▓╨╗╨╡╨▓╨╛ ╨╛╤В╨╝╨╡╨╜╤П╨╡╤В.
  */
 @Composable
 private fun RecordButton(
@@ -1391,7 +1389,7 @@ private fun RecordButton(
             ) { m ->
                 Icon(
                     if (m == "voice") Icons.Rounded.Mic else Icons.Rounded.CropSquare,
-                    if (m == "voice") "Голосовое" else "Квадратик",
+                    if (m == "voice") "╨У╨╛╨╗╨╛╤Б╨╛╨▓╨╛╨╡" else "╨Ъ╨▓╨░╨┤╤А╨░╤В╨╕╨║",
                     tint = MaterialTheme.colorScheme.onPrimary,
                 )
             }

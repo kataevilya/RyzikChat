@@ -1,4 +1,4 @@
-package app.ryzik.chat.ui.theme
+﻿package app.ryzik.chat.ui.theme
 
 import android.app.Activity
 import android.os.Build
@@ -52,27 +52,27 @@ import app.ryzik.chat.data.ThemeMode
 import kotlin.math.sin
 import kotlin.random.Random
 
-/** Сезон, выбранный администратором (с учётом личного выключения). */
+/** ╨б╨╡╨╖╨╛╨╜, ╨▓╤Л╨▒╤А╨░╨╜╨╜╤Л╨╣ ╨░╨┤╨╝╨╕╨╜╨╕╤Б╤В╤А╨░╤В╨╛╤А╨╛╨╝ (╤Б ╤Г╤З╤С╤В╨╛╨╝ ╨╗╨╕╤З╨╜╨╛╨│╨╛ ╨▓╤Л╨║╨╗╤О╤З╨╡╨╜╨╕╤П). */
 val LocalSeason = compositionLocalOf { SeasonStyle.None }
 
-/** Цвета, из которых можно собрать тему, если Material You (цвета обоев) выключен. */
+/** ╨ж╨▓╨╡╤В╨░, ╨╕╨╖ ╨║╨╛╤В╨╛╤А╤Л╤Е ╨╝╨╛╨╢╨╜╨╛ ╤Б╨╛╨▒╤А╨░╤В╤М ╤В╨╡╨╝╤Г, ╨╡╤Б╨╗╨╕ Material You (╤Ж╨▓╨╡╤В╨░ ╨╛╨▒╨╛╨╡╨▓) ╨▓╤Л╨║╨╗╤О╤З╨╡╨╜. */
 val SeedColors = listOf(
-    Color(0xFFFF8A3D) to "Рыжик",
-    Color(0xFF6750A4) to "Лаванда",
-    Color(0xFF006A6A) to "Бирюза",
-    Color(0xFF2E6BE6) to "Небо",
-    Color(0xFF3A7D2C) to "Лес",
-    Color(0xFFD0346A) to "Малина",
-    Color(0xFF8B5E3C) to "Какао",
-    Color(0xFF5C5F66) to "Графит",
-    // Цвета ниже — только для Премиума
-    Color(0xFF9C4DFF) to "Аметист",
-    Color(0xFFFF4F8B) to "Неон",
-    Color(0xFFC9A227) to "Золото",
-    Color(0xFF00B8D4) to "Лёд",
+    Color(0xFFFF8A3D) to "╨а╤Л╨╢╨╕╨║",
+    Color(0xFF6750A4) to "╨Ы╨░╨▓╨░╨╜╨┤╨░",
+    Color(0xFF006A6A) to "╨С╨╕╤А╤О╨╖╨░",
+    Color(0xFF2E6BE6) to "╨Э╨╡╨▒╨╛",
+    Color(0xFF3A7D2C) to "╨Ы╨╡╤Б",
+    Color(0xFFD0346A) to "╨Ь╨░╨╗╨╕╨╜╨░",
+    Color(0xFF8B5E3C) to "╨Ъ╨░╨║╨░╨╛",
+    Color(0xFF5C5F66) to "╨У╤А╨░╤Д╨╕╤В",
+    // ╨ж╨▓╨╡╤В╨░ ╨╜╨╕╨╢╨╡ тАФ ╤В╨╛╨╗╤М╨║╨╛ ╨┤╨╗╤П ╨Я╤А╨╡╨╝╨╕╤Г╨╝╨░
+    Color(0xFF9C4DFF) to "╨Р╨╝╨╡╤В╨╕╤Б╤В",
+    Color(0xFFFF4F8B) to "╨Э╨╡╨╛╨╜",
+    Color(0xFFC9A227) to "╨Ч╨╛╨╗╨╛╤В╨╛",
+    Color(0xFF00B8D4) to "╨Ы╤С╨┤",
 )
 
-/** С этого индекса в [SeedColors] начинаются премиум-цвета. */
+/** ╨б ╤Н╤В╨╛╨│╨╛ ╨╕╨╜╨┤╨╡╨║╤Б╨░ ╨▓ [SeedColors] ╨╜╨░╤З╨╕╨╜╨░╤О╤В╤Б╤П ╨┐╤А╨╡╨╝╨╕╤Г╨╝-╤Ж╨▓╨╡╤В╨░. */
 const val PREMIUM_SEEDS_FROM = 8
 
 private fun tone(seed: Color, lightness: Float, satMul: Float = 1f): Color {
@@ -141,27 +141,7 @@ fun schemeFromSeed(seed: Color, dark: Boolean): ColorScheme {
     )
 }
 
-/** Палитра и типографика утверждённого EXPR-референса (UNIXGRAM · editorial bento). */
-object ExprColors {
-    val Amber = Color(0xFFFFA000)
-    val AmberHi = Color(0xFFFFB733)
-    val AmberSoft = Color(0xFFFFD98A)
-    val AmberInk = Color(0xFF1B1000)
-    val Ink = Color(0xFF2A1700)
-    val Text = Color(0xFFF5F5F7)
-    val Text2 = Color(0xFF8E8E96)
-    val Text3 = Color(0xFF62626A)
-    val Card = Color(0xFF101012)
-    val CardHigh = Color(0xFF131315)
-    val CardHigher = Color(0xFF1E1E22)
-    val Border = Color(0x16FFFFFF)
-    val BorderSoft = Color(0x0EFFFFFF)
-    val Divider = Color(0x0DFFFFFF)
-    val Green = Color(0xFF34D07C)
-    val Red = Color(0xFFE5484D)
-}
-
-/** Nunito — мягкий округлый шрифт (OFL). Один вариативный файл, толщины задаём осью wght. */
+/** Nunito тАФ ╨╝╤П╨│╨║╨╕╨╣ ╨╛╨║╤А╤Г╨│╨╗╤Л╨╣ ╤И╤А╨╕╤Д╤В (OFL). ╨Ю╨┤╨╕╨╜ ╨▓╨░╤А╨╕╨░╤В╨╕╨▓╨╜╤Л╨╣ ╤Д╨░╨╣╨╗, ╤В╨╛╨╗╤Й╨╕╨╜╤Л ╨╖╨░╨┤╨░╤С╨╝ ╨╛╤Б╤М╤О wght. */
 @OptIn(ExperimentalTextApi::class)
 private fun nunito(weight: Int) = Font(
     R.font.nunito,
@@ -169,30 +149,30 @@ private fun nunito(weight: Int) = Font(
     variationSettings = FontVariation.Settings(FontVariation.weight(weight)),
 )
 
-/** EXPR-типографика: чистый гротеск без засечек, крупные жирные заголовки. */
-val Rounded = FontFamily.SansSerif
+val Rounded = FontFamily(nunito(400), nunito(500), nunito(600), nunito(700), nunito(800))
 
 private fun TextStyle.rounded() = copy(fontFamily = Rounded)
 
 private val AppTypography = Typography().let { base ->
     val t = base.copy(
-        displayLarge = base.displayLarge.rounded().copy(fontWeight = FontWeight.ExtraBold, letterSpacing = (-1.6).sp),
-        displayMedium = base.displayMedium.rounded().copy(fontWeight = FontWeight.ExtraBold, letterSpacing = (-1.3).sp),
-        displaySmall = base.displaySmall.rounded().copy(fontWeight = FontWeight.ExtraBold, letterSpacing = (-1).sp),
-        headlineLarge = base.headlineLarge.rounded().copy(fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.8).sp),
-        headlineMedium = base.headlineMedium.rounded().copy(fontWeight = FontWeight.Bold, letterSpacing = (-0.6).sp),
-        headlineSmall = base.headlineSmall.rounded().copy(fontWeight = FontWeight.Bold, letterSpacing = (-0.4).sp),
-        titleLarge = base.titleLarge.rounded().copy(fontWeight = FontWeight.Bold, letterSpacing = (-0.3).sp),
-        titleMedium = base.titleMedium.rounded().copy(fontWeight = FontWeight.Bold, letterSpacing = (-0.15).sp),
-        titleSmall = base.titleSmall.rounded().copy(fontWeight = FontWeight.SemiBold),
-        bodyLarge = base.bodyLarge.rounded().copy(fontWeight = FontWeight.Medium),
-        bodyMedium = base.bodyMedium.rounded().copy(fontWeight = FontWeight.Normal),
-        bodySmall = base.bodySmall.rounded().copy(fontWeight = FontWeight.Normal),
-        labelLarge = base.labelLarge.rounded().copy(fontWeight = FontWeight.Bold, fontSize = 15.sp, letterSpacing = 0.1.sp),
-        labelMedium = base.labelMedium.rounded().copy(fontWeight = FontWeight.SemiBold),
-        labelSmall = base.labelSmall.rounded().copy(fontWeight = FontWeight.SemiBold),
+        displayLarge = base.displayLarge.rounded(), displayMedium = base.displayMedium.rounded(), displaySmall = base.displaySmall.rounded(),
+        headlineLarge = base.headlineLarge.rounded(), headlineMedium = base.headlineMedium.rounded(), headlineSmall = base.headlineSmall.rounded(),
+        titleLarge = base.titleLarge.rounded(), titleMedium = base.titleMedium.rounded(), titleSmall = base.titleSmall.rounded(),
+        bodyLarge = base.bodyLarge.rounded(), bodyMedium = base.bodyMedium.rounded(), bodySmall = base.bodySmall.rounded(),
+        labelLarge = base.labelLarge.rounded(), labelMedium = base.labelMedium.rounded(), labelSmall = base.labelSmall.rounded(),
     )
-    t
+    t.copy(
+        displaySmall = t.displaySmall.copy(fontWeight = FontWeight.ExtraBold),
+        headlineLarge = t.headlineLarge.copy(fontWeight = FontWeight.ExtraBold),
+        headlineMedium = t.headlineMedium.copy(fontWeight = FontWeight.Bold),
+        headlineSmall = t.headlineSmall.copy(fontWeight = FontWeight.Bold),
+        titleLarge = t.titleLarge.copy(fontWeight = FontWeight.Bold),
+        titleMedium = t.titleMedium.copy(fontWeight = FontWeight.Bold),
+        titleSmall = t.titleSmall.copy(fontWeight = FontWeight.Bold),
+        bodyLarge = t.bodyLarge.copy(fontWeight = FontWeight.Medium),
+        bodyMedium = t.bodyMedium.copy(fontWeight = FontWeight.Medium),
+        labelLarge = TextStyle(fontFamily = Rounded, fontWeight = FontWeight.Bold, fontSize = 15.sp, letterSpacing = 0.1.sp),
+    )
 }
 
 private val AppShapes = Shapes(
@@ -203,89 +183,55 @@ private val AppShapes = Shapes(
     extraLarge = RoundedCornerShape(36.dp),
 )
 
-/** Базой всегда служит EXPR-палитра: чистый чёрный, графитовые карточки, янтарный акцент. */
-private val ExprBaseScheme = darkColorScheme(
-    primary = ExprColors.Amber,
-    onPrimary = ExprColors.AmberInk,
-    primaryContainer = Color(0xFF33240A),
-    onPrimaryContainer = ExprColors.AmberSoft,
-    secondary = ExprColors.AmberHi,
-    onSecondary = ExprColors.AmberInk,
-    secondaryContainer = ExprColors.CardHigher,
-    onSecondaryContainer = ExprColors.Text,
-    tertiary = ExprColors.AmberHi,
-    onTertiary = ExprColors.AmberInk,
-    tertiaryContainer = Color(0xFF2A1C08),
-    onTertiaryContainer = ExprColors.AmberHi,
-    background = Color.Black,
-    onBackground = ExprColors.Text,
-    surface = Color.Black,
-    onSurface = ExprColors.Text,
-    surfaceVariant = ExprColors.CardHigh,
-    onSurfaceVariant = ExprColors.Text2,
-    surfaceContainerLowest = Color.Black,
-    surfaceContainerLow = Color(0xFF0A0A0C),
-    surfaceContainer = ExprColors.Card,
-    surfaceContainerHigh = ExprColors.CardHigh,
-    surfaceContainerHighest = ExprColors.CardHigher,
-    outline = Color(0xFF5E5E66),
-    outlineVariant = ExprColors.CardHigher,
-    error = Color(0xFFFF5A5F),
-    onError = Color(0xFF1B0000),
-    errorContainer = Color(0xFF3A1214),
-    onErrorContainer = Color(0xFFFF8A8E),
-    scrim = Color.Black,
-    inverseSurface = ExprColors.Text,
-    inverseOnSurface = ExprColors.Card,
-    inversePrimary = Color(0xFF8A5600),
-)
-
-/** EXPR-схема с акцентом (по умолчанию янтарь, можно переопределить в профиле). */
-fun exprScheme(accent: Color): ColorScheme {
-    val ink = if (accent.luminance() > 0.48f) ExprColors.AmberInk else Color.White
-    val hi = androidx.compose.ui.graphics.lerp(accent, Color.White, 0.18f)
-    return ExprBaseScheme.copy(
-        primary = accent,
-        onPrimary = ink,
-        primaryContainer = androidx.compose.ui.graphics.lerp(Color(0xFF17130D), accent, 0.24f),
-        onPrimaryContainer = androidx.compose.ui.graphics.lerp(Color.White, accent, 0.42f),
-        secondary = hi,
-        onSecondary = ink,
-        tertiary = hi,
-        onTertiary = ink,
-        tertiaryContainer = androidx.compose.ui.graphics.lerp(Color.Black, accent, 0.18f),
-        onTertiaryContainer = hi,
-    )
-}
-
 @Composable
 fun RyzikTheme(settings: AppSettings, season: SeasonStyle = SeasonStyle.None, content: @Composable () -> Unit) {
-    // Стиль EXPR — тёмный и монохромный; акцент из профиля меняет только янтарные элементы.
-    val accent = settings.accentColor?.let { Color(it) } ?: ExprColors.Amber
-    val scheme = exprScheme(accent)
+    val dark = when (settings.themeMode) {
+        ThemeMode.System -> isSystemInDarkTheme()
+        ThemeMode.Light -> false
+        ThemeMode.Dark -> true
+    }
+    val context = LocalContext.current
+    var scheme = when {
+        settings.accentColor != null -> schemeFromSeed(Color(settings.accentColor), dark)
+        settings.dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
+            if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+        else -> schemeFromSeed(SeedColors[settings.seedColor.coerceIn(SeedColors.indices)].first, dark)
+    }
+    // ╨б╨╡╨╖╨╛╨╜╨╜╤Л╨╡ ╨░╨║╤Ж╨╡╨╜╤В╤Л ╨▓╨╕╨┤╨╜╤Л ╨┤╨░╨╢╨╡ ╨┐╤А╨╕ ╨▓╨║╨╗╤О╤З╤С╨╜╨╜╨╛╨╝ Material You.
+    scheme = scheme.seasonal(season, dark)
+    if (dark && settings.amoled) {
+        scheme = scheme.copy(
+            background = Color.Black, surface = Color.Black,
+            surfaceContainerLowest = Color.Black, surfaceContainerLow = Color(0xFF0A0A0A),
+            surfaceContainer = Color(0xFF111111),
+        )
+    }
+    val animated = scheme.animated()
 
     val view = LocalView.current
     if (!view.isInEditMode) {
         SideEffect {
             val window = (view.context as Activity).window
             WindowCompat.getInsetsController(window, view).apply {
-                isAppearanceLightStatusBars = false
-                isAppearanceLightNavigationBars = false
+                isAppearanceLightStatusBars = !dark
+                isAppearanceLightNavigationBars = !dark
             }
         }
     }
 
-    MaterialTheme(colorScheme = scheme, typography = AppTypography, shapes = AppShapes) {
+    MaterialTheme(colorScheme = animated, typography = AppTypography, shapes = AppShapes) {
+        // ╨ж╨▓╨╡╤В ╤В╨╡╨║╤Б╤В╨░ ╨┐╨╛ ╤Г╨╝╨╛╨╗╤З╨░╨╜╨╕╤О ╨▒╨╡╤А╤С╨╝ ╨╕╨╖ ╤В╨╡╨╝╤Л: ╨╕╨╜╨░╤З╨╡ ╤В╨╡╨║╤Б╤В ╨▓╨╜╨╡ Surface/Scaffold
+        // (╤Н╨║╤А╨░╨╜ ╨▓╤Е╨╛╨┤╨░, ╨┐╤А╨╕╨▓╨╡╤В╤Б╤В╨▓╨╕╨╡) ╨╛╤Б╤В╨░╤С╤В╤Б╤П ╤З╤С╤А╨╜╤Л╨╝ ╨┤╨░╨╢╨╡ ╨▓ ╤В╤С╨╝╨╜╨╛╨╣ ╤В╨╡╨╝╨╡.
         androidx.compose.runtime.CompositionLocalProvider(
-            androidx.compose.material3.LocalContentColor provides scheme.onSurface,
+            androidx.compose.material3.LocalContentColor provides animated.onSurface,
             LocalSeason provides season,
-            LocalLiquidGlass provides false,
+            LocalLiquidGlass provides settings.liquidGlass,
             content = content,
         )
     }
 }
 
-/** Плавная смена цветов при переключении темы. */
+/** ╨Я╨╗╨░╨▓╨╜╨░╤П ╤Б╨╝╨╡╨╜╨░ ╤Ж╨▓╨╡╤В╨╛╨▓ ╨┐╤А╨╕ ╨┐╨╡╤А╨╡╨║╨╗╤О╤З╨╡╨╜╨╕╨╕ ╤В╨╡╨╝╤Л. */
 @Composable
 private fun ColorScheme.animated(): ColorScheme {
     val spec = tween<Color>(500)
@@ -305,7 +251,7 @@ private fun ColorScheme.animated(): ColorScheme {
     )
 }
 
-/** Сезонные акценты: заметно меняют тему, даже если включён Material You. */
+/** ╨б╨╡╨╖╨╛╨╜╨╜╤Л╨╡ ╨░╨║╤Ж╨╡╨╜╤В╤Л: ╨╖╨░╨╝╨╡╤В╨╜╨╛ ╨╝╨╡╨╜╤П╤О╤В ╤В╨╡╨╝╤Г, ╨┤╨░╨╢╨╡ ╨╡╤Б╨╗╨╕ ╨▓╨║╨╗╤О╤З╤С╨╜ Material You. */
 private fun ColorScheme.seasonal(season: SeasonStyle, dark: Boolean): ColorScheme {
     val seed = when (season) {
         SeasonStyle.Winter -> Color(0xFF5AA9E6)
@@ -324,7 +270,7 @@ private fun ColorScheme.seasonal(season: SeasonStyle, dark: Boolean): ColorSchem
     )
 }
 
-/** Обои чата: базовые цвета; узоры рисует WallpaperBackground. */
+/** ╨Ю╨▒╨╛╨╕ ╤З╨░╤В╨░: ╨▒╨░╨╖╨╛╨▓╤Л╨╡ ╤Ж╨▓╨╡╤В╨░; ╤Г╨╖╨╛╤А╤Л ╤А╨╕╤Б╤Г╨╡╤В WallpaperBackground. */
 @Composable
 fun wallpaperColors(index: Int): List<Color> {
     val c = MaterialTheme.colorScheme
@@ -363,9 +309,9 @@ fun wallpaperColors(index: Int): List<Color> {
 }
 
 val WallpaperNames = listOf(
-    "Как в сезоне", "Закат", "Туман", "Аврора", "Графит",
-    "Мороз", "Снежинки", "Северное сияние", "Лёд", "Зимняя ночь", "Ели", "Звёзды",
-    "Телефоны", "Мессенджеры", "Город", "Космос", "Волны", "Листья",    "Новогодняя ёлка",
+    "╨Ъ╨░╨║ ╨▓ ╤Б╨╡╨╖╨╛╨╜╨╡", "╨Ч╨░╨║╨░╤В", "╨в╤Г╨╝╨░╨╜", "╨Р╨▓╤А╨╛╤А╨░", "╨У╤А╨░╤Д╨╕╤В",
+    "╨Ь╨╛╤А╨╛╨╖", "╨б╨╜╨╡╨╢╨╕╨╜╨║╨╕", "╨б╨╡╨▓╨╡╤А╨╜╨╛╨╡ ╤Б╨╕╤П╨╜╨╕╨╡", "╨Ы╤С╨┤", "╨Ч╨╕╨╝╨╜╤П╤П ╨╜╨╛╤З╤М", "╨Х╨╗╨╕", "╨Ч╨▓╤С╨╖╨┤╤Л",
+    "╨в╨╡╨╗╨╡╤Д╨╛╨╜╤Л", "╨Ь╨╡╤Б╤Б╨╡╨╜╨┤╨╢╨╡╤А╤Л", "╨У╨╛╤А╨╛╨┤", "╨Ъ╨╛╤Б╨╝╨╛╤Б", "╨Т╨╛╨╗╨╜╤Л", "╨Ы╨╕╤Б╤В╤М╤П",    "╨Э╨╛╨▓╨╛╨│╨╛╨┤╨╜╤П╤П ╤С╨╗╨║╨░",
 )
 private class SeasonalParticle(
     val x: Float,
@@ -377,7 +323,7 @@ private class SeasonalParticle(
     val tint: Int,
 )
 
-/** Снег зимой, листья на Хэллоуин, снег с огоньками на Новый год. */
+/** ╨б╨╜╨╡╨│ ╨╖╨╕╨╝╨╛╨╣, ╨╗╨╕╤Б╤В╤М╤П ╨╜╨░ ╨е╤Н╨╗╨╗╨╛╤Г╨╕╨╜, ╤Б╨╜╨╡╨│ ╤Б ╨╛╨│╨╛╨╜╤М╨║╨░╨╝╨╕ ╨╜╨░ ╨Э╨╛╨▓╤Л╨╣ ╨│╨╛╨┤. */
 @Composable
 fun SeasonalOverlay(season: SeasonStyle, enabled: Boolean) {
     if (!enabled || season == SeasonStyle.None) return
