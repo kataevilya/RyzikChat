@@ -1,4 +1,4 @@
-﻿package app.ryzik.chat.ui.home
+package app.ryzik.chat.ui.home
 
 
 import app.ryzik.chat.ui.theme.liquidGlassDecoration
@@ -80,15 +80,15 @@ import androidx.compose.ui.unit.dp
 import app.ryzik.chat.RyzikApp
 
 enum class HomeTab(val title: String, val icon: ImageVector, val iconOff: ImageVector) {
-    Chats("╨з╨░╤В╤Л", Icons.AutoMirrored.Rounded.Chat, Icons.AutoMirrored.Outlined.Chat),
-    Feed("╨Ы╨╡╨╜╤В╨░", Icons.Rounded.Newspaper, Icons.Outlined.Newspaper),
-    Contacts("╨Ъ╨╛╨╜╤В╨░╨║╤В╤Л", Icons.Rounded.Contacts, Icons.Outlined.Contacts),
-    Profile("╨Я╤А╨╛╤Д╨╕╨╗╤М", Icons.Rounded.AccountCircle, Icons.Outlined.AccountCircle),
-    Settings("╨Э╨░╤Б╤В╤А╨╛╨╣╨║╨╕", Icons.Rounded.Settings, Icons.Outlined.Settings),
+    Chats("Чаты", Icons.AutoMirrored.Rounded.Chat, Icons.AutoMirrored.Outlined.Chat),
+    Feed("Лента", Icons.Rounded.Newspaper, Icons.Outlined.Newspaper),
+    Contacts("Контакты", Icons.Rounded.Contacts, Icons.Outlined.Contacts),
+    Profile("Профиль", Icons.Rounded.AccountCircle, Icons.Outlined.AccountCircle),
+    Settings("Настройки", Icons.Rounded.Settings, Icons.Outlined.Settings),
     RyzikSell("RyzikSell", Icons.Rounded.Storefront, Icons.Rounded.Storefront),
 }
 
-/** ╨У╨╗╨░╨▓╨╜╤Л╨╣ ╤Н╨║╤А╨░╨╜: ╨▓╨║╨╗╨░╨┤╨║╨╕ ╨╕ ╨┐╨╗╨░╨▓╨░╤О╤Й╨░╤П ╨╜╨╕╨╢╨╜╤П╤П ╨┐╨░╨╜╨╡╨╗╤М. */
+/** Главный экран: вкладки и плавающая нижняя панель. */
 @Composable
 fun HomeScreen(tab: HomeTab, onTab: (HomeTab) -> Unit, content: @Composable (HomeTab) -> Unit) {
     val chats by RyzikApp.instance.repo.chats.collectAsState()
@@ -144,7 +144,7 @@ fun HomeScreen(tab: HomeTab, onTab: (HomeTab) -> Unit, content: @Composable (Hom
                 shadowElevation = if (glassEnabled) 0.dp else 10.dp,
                 tonalElevation = if (glassEnabled) 0.dp else 2.dp,
             ) {
-                // ╤И╨╡╤Б╤В╤М ╨▓╨║╨╗╨░╨┤╨╛╨║: ╤Г╨┐╨╗╨╛╤В╨╜╤П╨╡╨╝ ╨╛╤В╤Б╤В╤Г╨┐╤Л, ╤З╤В╨╛╨▒╤Л ╨┐╨░╨╜╨╡╨╗╤М ╨▓╨╗╨╡╨╖╨░╨╗╨░ ╨╜╨░ ╤Г╨╖╨║╨╕╨╡ ╤Н╨║╤А╨░╨╜╤Л
+                // шесть вкладок: уплотняем отступы, чтобы панель влезала на узкие экраны
                 Row(Modifier.padding(horizontal = 6.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                     HomeTab.entries.forEach { t -> TabItem(t, t == tab, if (t == HomeTab.Chats) unread else 0, glassEnabled) { onTab(t) } }
                 }

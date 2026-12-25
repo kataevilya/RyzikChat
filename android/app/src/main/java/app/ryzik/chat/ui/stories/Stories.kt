@@ -1,4 +1,4 @@
-﻿package app.ryzik.chat.ui.stories
+package app.ryzik.chat.ui.stories
 
 import android.net.Uri
 import androidx.activity.compose.BackHandler
@@ -95,7 +95,7 @@ import app.ryzik.chat.ui.components.AvatarShape
 import coil.compose.AsyncImage
 import kotlinx.coroutines.launch
 
-/** ╨д╨╛╨╜╤Л ╨┤╨╗╤П ╤Б╤В╨░╤В╤Г╤Б╨╛╨▓. */
+/** Фоны для статусов. */
 val StoryColors = listOf("#6750A4", "#E8590C", "#2F9E44", "#1971C2", "#C2255C", "#212529", "#F08C00", "#0C8599")
 
 private val RingBrush = Brush.linearGradient(listOf(Color(0xFFFFB300), Color(0xFFFF5722), Color(0xFFE91E63), Color(0xFF9C27B0)))
@@ -103,7 +103,7 @@ private val RingBrush = Brush.linearGradient(listOf(Color(0xFFFFB300), Color(0xF
 fun parseColor(hex: String, fallback: Color = Color(0xFF6750A4)): Color =
     runCatching { Color(android.graphics.Color.parseColor(hex)) }.getOrDefault(fallback)
 
-/** ╨Р╨▓╨░╤В╨░╤А ╤Б ╨║╨╛╨╗╤М╤Ж╨╛╨╝: ╤Ж╨▓╨╡╤В╨╜╨╛╨╡ тАФ ╨╡╤Б╤В╤М ╨╜╨╡╨┐╤А╨╛╤Б╨╝╨╛╤В╤А╨╡╨╜╨╜╤Л╨╡ ╨╕╤Б╤В╨╛╤А╨╕╨╕, ╤Б╨╡╤А╨╛╨╡ тАФ ╨▓╤Б╤С ╨┐╤А╨╛╤Б╨╝╨╛╤В╤А╨╡╨╜╨╛. */
+/** Аватар с кольцом: цветное — есть непросмотренные истории, серое — всё просмотрено. */
 @Composable
 fun StoryAvatar(user: User, size: androidx.compose.ui.unit.Dp, hasStories: Boolean, unseen: Boolean, modifier: Modifier = Modifier) {
     val repo = RyzikApp.instance.repo
@@ -123,7 +123,7 @@ fun StoryAvatar(user: User, size: androidx.compose.ui.unit.Dp, hasStories: Boole
     }
 }
 
-/** ╨Я╨╛╨╗╨╛╤Б╨░ ╨╕╤Б╤В╨╛╤А╨╕╨╣ ╨╜╨░╨┤ ╤Б╨┐╨╕╤Б╨║╨╛╨╝ ╤З╨░╤В╨╛╨▓. */
+/** Полоса историй над списком чатов. */
 @Composable
 fun StoriesBar(me: User?, onOpen: (index: Int) -> Unit, onAdd: () -> Unit, modifier: Modifier = Modifier) {
     val repo = RyzikApp.instance.repo
@@ -138,7 +138,7 @@ fun StoriesBar(me: User?, onOpen: (index: Int) -> Unit, onAdd: () -> Unit, modif
         if (me != null) item(key = "me") {
             StoryChip(
                 user = me,
-                label = "╨Ь╨╛╤П ╨╕╤Б╤В╨╛╤А╨╕╤П",
+                label = "Моя история",
                 hasStories = mine != null,
                 unseen = false,
                 plus = true,
@@ -162,7 +162,7 @@ private fun StoryChip(user: User, label: String, hasStories: Boolean, unseen: Bo
                     .background(MaterialTheme.colorScheme.surface).padding(2.dp)
                     .clip(CircleShape).background(MaterialTheme.colorScheme.primary).clickable(onClick = onPlus),
                 contentAlignment = Alignment.Center,
-            ) { Icon(Icons.Rounded.Add, "╨Ф╨╛╨▒╨░╨▓╨╕╤В╤М ╨╕╤Б╤В╨╛╤А╨╕╤О", Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onPrimary) }
+            ) { Icon(Icons.Rounded.Add, "Добавить историю", Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onPrimary) }
         }
         Spacer(Modifier.height(4.dp))
         Text(label, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
@@ -171,7 +171,7 @@ private fun StoryChip(user: User, label: String, hasStories: Boolean, unseen: Bo
 
 private const val STORY_MS = 6000
 
-/** ╨Я╨╛╨╗╨╜╨╛╤Н╨║╤А╨░╨╜╨╜╤Л╨╣ ╨┐╤А╨╛╤Б╨╝╨╛╤В╤А ╨╕╤Б╤В╨╛╤А╨╕╨╣: ╤В╨░╨┐ ╤Б╨┐╤А╨░╨▓╨░ тАФ ╨┤╨░╨╗╤М╤И╨╡, ╤Б╨╗╨╡╨▓╨░ тАФ ╨╜╨░╨╖╨░╨┤, ╤Г╨┤╨╡╤А╨╢╨░╨╜╨╕╨╡ тАФ ╨┐╨░╤Г╨╖╨░. */
+/** Полноэкранный просмотр историй: тап справа — дальше, слева — назад, удержание — пауза. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StoryViewerDialog(groups: List<StoryGroup>, startGroup: Int, onDismiss: () -> Unit) {
@@ -183,7 +183,7 @@ fun StoryViewerDialog(groups: List<StoryGroup>, startGroup: Int, onDismiss: () -
     val scope = rememberCoroutineScope()
     var gi by remember { mutableIntStateOf(startGroup.coerceIn(0, groups.lastIndex)) }
     val group = groups.getOrNull(gi) ?: run { onDismiss(); return }
-    // ╨Э╨░╤З╨╕╨╜╨░╨╡╨╝ ╤Б ╨┐╨╡╤А╨▓╨╛╨╣ ╨╜╨╡╨┐╤А╨╛╤Б╨╝╨╛╤В╤А╨╡╨╜╨╜╨╛╨╣.
+    // Начинаем с первой непросмотренной.
     var si by remember(gi) { mutableIntStateOf(group.stories.indexOfFirst { !it.seen }.takeIf { it >= 0 } ?: 0) }
     val story = group.stories.getOrNull(si) ?: run { onDismiss(); return }
     val mine = story.userId == myId
@@ -236,10 +236,10 @@ fun StoryViewerDialog(groups: List<StoryGroup>, startGroup: Int, onDismiss: () -
                     Avatar(group.user.displayName, repo.avatarUrl(group.user.avatarFileId), 38.dp)
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(if (mine) "╨Ь╨╛╤П ╨╕╤Б╤В╨╛╤А╨╕╤П" else group.user.displayName, color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(if (mine) "Моя история" else group.user.displayName, color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(storyAge(story.createdAt), color = Color.White.copy(alpha = 0.75f), style = MaterialTheme.typography.labelMedium)
-                            if (story.privacy == "contacts") Icon(Icons.Rounded.Lock, "╨в╨╛╨╗╤М╨║╨╛ ╨║╨╛╨╜╤В╨░╨║╤В╤Л", Modifier.padding(start = 4.dp).size(12.dp), tint = Color.White.copy(alpha = 0.75f))
+                            if (story.privacy == "contacts") Icon(Icons.Rounded.Lock, "Только контакты", Modifier.padding(start = 4.dp).size(12.dp), tint = Color.White.copy(alpha = 0.75f))
                         }
                     }
                     if (mine) IconButton(onClick = {
@@ -247,8 +247,8 @@ fun StoryViewerDialog(groups: List<StoryGroup>, startGroup: Int, onDismiss: () -
                             runCatching { repo.deleteStory(story.id) }.onFailure { error = it.userMessage() }
                             if (group.stories.size <= 1) onDismiss() else if (si >= group.stories.lastIndex) si = (si - 1).coerceAtLeast(0)
                         }
-                    }) { Icon(Icons.Rounded.Delete, "╨г╨┤╨░╨╗╨╕╤В╤М", tint = Color.White) }
-                    IconButton(onClick = onDismiss) { Icon(Icons.Rounded.Close, "╨Ч╨░╨║╤А╤Л╤В╤М", tint = Color.White) }
+                    }) { Icon(Icons.Rounded.Delete, "Удалить", tint = Color.White) }
+                    IconButton(onClick = onDismiss) { Icon(Icons.Rounded.Close, "Закрыть", tint = Color.White) }
                 }
             }
             Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(16.dp)) {
@@ -264,7 +264,7 @@ fun StoryViewerDialog(groups: List<StoryGroup>, startGroup: Int, onDismiss: () -
                     }
                 } else {
                     Row(Modifier.align(Alignment.Center), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf("тЭдя╕П", "ЁЯФе", "ЁЯШВ", "ЁЯШо", "ЁЯШв", "ЁЯСН").forEach { e ->
+                        listOf("❤️", "🔥", "😂", "😮", "😢", "👍").forEach { e ->
                             val chosen = story.myReaction == e
                             Text(
                                 e, fontSize = 26.sp,
@@ -348,19 +348,19 @@ private fun ViewersSheet(storyId: String, onDismiss: () -> Unit) {
             .onFailure { loadError = it.userMessage() }
     }
     ModalBottomSheet(onDismissRequest = onDismiss) {
-        Text("╨Я╤А╨╛╤Б╨╝╨╛╤В╤А╤Л", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
+        Text("Просмотры", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
         val list = viewers
         when {
             loadError != null -> Column(
                 Modifier.fillMaxWidth().padding(20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text(loadError ?: "╨Э╨╡ ╤Г╨┤╨░╨╗╨╛╤Б╤М ╨╖╨░╨│╤А╤Г╨╖╨╕╤В╤М ╨┐╤А╨╛╤Б╨╝╨╛╤В╤А╤Л", color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
+                Text(loadError ?: "Не удалось загрузить просмотры", color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(12.dp))
-                TextButton(onClick = { refresh++ }) { Text("╨Я╨╛╨▓╤В╨╛╤А╨╕╤В╤М") }
+                TextButton(onClick = { refresh++ }) { Text("Повторить") }
             }
             list == null -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-            list.isEmpty() -> Text("╨Я╨╛╨║╨░ ╨╜╨╕╨║╤В╨╛ ╨╜╨╡ ╨┐╨╛╤Б╨╝╨╛╤В╤А╨╡╨╗", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(20.dp))
+            list.isEmpty() -> Text("Пока никто не посмотрел", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(20.dp))
             else -> LazyColumn(Modifier.fillMaxWidth().height(420.dp)) {
                 items(list, key = { it.user.id }) { v ->
                     ListItem(
@@ -379,13 +379,13 @@ private fun ViewersSheet(storyId: String, onDismiss: () -> Unit) {
 fun storyAge(t: Long): String {
     val m = ((System.currentTimeMillis() - t) / 60_000).coerceAtLeast(0)
     return when {
-        m < 1 -> "╤В╨╛╨╗╤М╨║╨╛ ╤З╤В╨╛"
-        m < 60 -> "$m ╨╝╨╕╨╜ ╨╜╨░╨╖╨░╨┤"
-        else -> "${m / 60} ╤З ╨╜╨░╨╖╨░╨┤"
+        m < 1 -> "только что"
+        m < 60 -> "$m мин назад"
+        else -> "${m / 60} ч назад"
     }
 }
 
-/** ╨Э╨╛╨▓╨░╤П ╨╕╤Б╤В╨╛╤А╨╕╤П: ╤Б╤В╨░╤В╤Г╤Б ╤В╨╡╨║╤Б╤В╨╛╨╝ ╨╜╨░ ╤Ж╨▓╨╡╤В╨╜╨╛╨╝ ╤Д╨╛╨╜╨╡ ╨╕╨╗╨╕ ╤Д╨╛╤В╨╛/╨▓╨╕╨┤╨╡╨╛ ╤Б ╨┐╨╛╨┤╨┐╨╕╤Б╤М╤О. */
+/** Новая история: статус текстом на цветном фоне или фото/видео с подписью. */
 @Composable
 fun StoryComposerDialog(onDismiss: () -> Unit) {
     val repo = RyzikApp.instance.repo
@@ -415,10 +415,10 @@ fun StoryComposerDialog(onDismiss: () -> Unit) {
                 Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(16.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = onDismiss) { Icon(Icons.Rounded.Close, "╨Ч╨░╨║╤А╤Л╤В╤М", tint = Color.White) }
-                    Text(if (media == null) "╨б╤В╨░╤В╤Г╤Б" else "╨Ш╤Б╤В╨╛╤А╨╕╤П", color = Color.White, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                    IconButton(onClick = onDismiss) { Icon(Icons.Rounded.Close, "Закрыть", tint = Color.White) }
+                    Text(if (media == null) "Статус" else "История", color = Color.White, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
                     IconButton(onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)) }) {
-                        Icon(Icons.Rounded.Image, "╨д╨╛╤В╨╛ ╨╕╨╗╨╕ ╨▓╨╕╨┤╨╡╨╛", tint = Color.White)
+                        Icon(Icons.Rounded.Image, "Фото или видео", tint = Color.White)
                     }
                 }
                 Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -432,7 +432,7 @@ fun StoryComposerDialog(onDismiss: () -> Unit) {
                             modifier = Modifier.fillMaxWidth(),
                             decorationBox = { inner ->
                                 Box(contentAlignment = Alignment.Center) {
-                                    if (text.isEmpty()) Text("╨з╤В╨╛ ╤Г ╤В╨╡╨▒╤П ╨╜╨╛╨▓╨╛╨│╨╛?", color = Color.White.copy(alpha = 0.6f), fontSize = 28.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                                    if (text.isEmpty()) Text("Что у тебя нового?", color = Color.White.copy(alpha = 0.6f), fontSize = 28.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                                     inner()
                                 }
                             },
@@ -445,12 +445,12 @@ fun StoryComposerDialog(onDismiss: () -> Unit) {
                         textStyle = TextStyle(color = Color.White, fontSize = 16.sp),
                         cursorBrush = SolidColor(Color.White),
                         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Color.Black.copy(alpha = 0.5f)).padding(14.dp),
-                        decorationBox = { inner -> Box { if (text.isEmpty()) Text("╨Я╨╛╨┤╨┐╨╕╤Б╤М", color = Color.White.copy(alpha = 0.6f)); inner() } },
+                        decorationBox = { inner -> Box { if (text.isEmpty()) Text("Подпись", color = Color.White.copy(alpha = 0.6f)); inner() } },
                     )
                     Spacer(Modifier.height(10.dp))
                 } else {
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        items(listOf("ЁЯШК", "ЁЯШО", "ЁЯФе", "ЁЯУЪ", "ЁЯОо", "ЁЯТд", "ЁЯНХ", "ЁЯОз", "тЭдя╕П", "ЁЯПГ", "ЁЯдТ", "тЬИя╕П")) { e ->
+                        items(listOf("😊", "😎", "🔥", "📚", "🎮", "💤", "🍕", "🎧", "❤️", "🏃", "🤒", "✈️")) { e ->
                             Text(e, fontSize = 24.sp, modifier = Modifier.clip(CircleShape).background(Color.White.copy(alpha = if (emoji == e) 0.35f else 0.12f)).clickable { emoji = if (emoji == e) "" else e }.padding(6.dp))
                         }
                     }
@@ -470,7 +470,7 @@ fun StoryComposerDialog(onDismiss: () -> Unit) {
                     TextButton(onClick = { contactsOnly = !contactsOnly }) {
                         Icon(if (contactsOnly) Icons.Rounded.Lock else Icons.Rounded.Public, null, tint = Color.White, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text(if (contactsOnly) "╨в╨╛╨╗╤М╨║╨╛ ╨║╨╛╨╜╤В╨░╨║╤В╤Л" else "╨Т╤Б╨╡ ╤Б╨╛╨▒╨╡╤Б╨╡╨┤╨╜╨╕╨║╨╕", color = Color.White)
+                        Text(if (contactsOnly) "Только контакты" else "Все собеседники", color = Color.White)
                     }
                     Spacer(Modifier.weight(1f))
                     Button(
@@ -490,7 +490,7 @@ fun StoryComposerDialog(onDismiss: () -> Unit) {
                         },
                     ) {
                         if (busy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
-                        else Text("╨Ю╨┐╤Г╨▒╨╗╨╕╨║╨╛╨▓╨░╤В╤М")
+                        else Text("Опубликовать")
                     }
                 }
             }

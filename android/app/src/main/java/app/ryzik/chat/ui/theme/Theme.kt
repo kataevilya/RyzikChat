@@ -1,4 +1,4 @@
-﻿package app.ryzik.chat.ui.theme
+package app.ryzik.chat.ui.theme
 
 import android.app.Activity
 import android.os.Build
@@ -52,27 +52,27 @@ import app.ryzik.chat.data.ThemeMode
 import kotlin.math.sin
 import kotlin.random.Random
 
-/** ╨б╨╡╨╖╨╛╨╜, ╨▓╤Л╨▒╤А╨░╨╜╨╜╤Л╨╣ ╨░╨┤╨╝╨╕╨╜╨╕╤Б╤В╤А╨░╤В╨╛╤А╨╛╨╝ (╤Б ╤Г╤З╤С╤В╨╛╨╝ ╨╗╨╕╤З╨╜╨╛╨│╨╛ ╨▓╤Л╨║╨╗╤О╤З╨╡╨╜╨╕╤П). */
+/** Сезон, выбранный администратором (с учётом личного выключения). */
 val LocalSeason = compositionLocalOf { SeasonStyle.None }
 
-/** ╨ж╨▓╨╡╤В╨░, ╨╕╨╖ ╨║╨╛╤В╨╛╤А╤Л╤Е ╨╝╨╛╨╢╨╜╨╛ ╤Б╨╛╨▒╤А╨░╤В╤М ╤В╨╡╨╝╤Г, ╨╡╤Б╨╗╨╕ Material You (╤Ж╨▓╨╡╤В╨░ ╨╛╨▒╨╛╨╡╨▓) ╨▓╤Л╨║╨╗╤О╤З╨╡╨╜. */
+/** Цвета, из которых можно собрать тему, если Material You (цвета обоев) выключен. */
 val SeedColors = listOf(
-    Color(0xFFFF8A3D) to "╨а╤Л╨╢╨╕╨║",
-    Color(0xFF6750A4) to "╨Ы╨░╨▓╨░╨╜╨┤╨░",
-    Color(0xFF006A6A) to "╨С╨╕╤А╤О╨╖╨░",
-    Color(0xFF2E6BE6) to "╨Э╨╡╨▒╨╛",
-    Color(0xFF3A7D2C) to "╨Ы╨╡╤Б",
-    Color(0xFFD0346A) to "╨Ь╨░╨╗╨╕╨╜╨░",
-    Color(0xFF8B5E3C) to "╨Ъ╨░╨║╨░╨╛",
-    Color(0xFF5C5F66) to "╨У╤А╨░╤Д╨╕╤В",
-    // ╨ж╨▓╨╡╤В╨░ ╨╜╨╕╨╢╨╡ тАФ ╤В╨╛╨╗╤М╨║╨╛ ╨┤╨╗╤П ╨Я╤А╨╡╨╝╨╕╤Г╨╝╨░
-    Color(0xFF9C4DFF) to "╨Р╨╝╨╡╤В╨╕╤Б╤В",
-    Color(0xFFFF4F8B) to "╨Э╨╡╨╛╨╜",
-    Color(0xFFC9A227) to "╨Ч╨╛╨╗╨╛╤В╨╛",
-    Color(0xFF00B8D4) to "╨Ы╤С╨┤",
+    Color(0xFFFF8A3D) to "Рыжик",
+    Color(0xFF6750A4) to "Лаванда",
+    Color(0xFF006A6A) to "Бирюза",
+    Color(0xFF2E6BE6) to "Небо",
+    Color(0xFF3A7D2C) to "Лес",
+    Color(0xFFD0346A) to "Малина",
+    Color(0xFF8B5E3C) to "Какао",
+    Color(0xFF5C5F66) to "Графит",
+    // Цвета ниже — только для Премиума
+    Color(0xFF9C4DFF) to "Аметист",
+    Color(0xFFFF4F8B) to "Неон",
+    Color(0xFFC9A227) to "Золото",
+    Color(0xFF00B8D4) to "Лёд",
 )
 
-/** ╨б ╤Н╤В╨╛╨│╨╛ ╨╕╨╜╨┤╨╡╨║╤Б╨░ ╨▓ [SeedColors] ╨╜╨░╤З╨╕╨╜╨░╤О╤В╤Б╤П ╨┐╤А╨╡╨╝╨╕╤Г╨╝-╤Ж╨▓╨╡╤В╨░. */
+/** С этого индекса в [SeedColors] начинаются премиум-цвета. */
 const val PREMIUM_SEEDS_FROM = 8
 
 private fun tone(seed: Color, lightness: Float, satMul: Float = 1f): Color {
@@ -141,7 +141,7 @@ fun schemeFromSeed(seed: Color, dark: Boolean): ColorScheme {
     )
 }
 
-/** Nunito тАФ ╨╝╤П╨│╨║╨╕╨╣ ╨╛╨║╤А╤Г╨│╨╗╤Л╨╣ ╤И╤А╨╕╤Д╤В (OFL). ╨Ю╨┤╨╕╨╜ ╨▓╨░╤А╨╕╨░╤В╨╕╨▓╨╜╤Л╨╣ ╤Д╨░╨╣╨╗, ╤В╨╛╨╗╤Й╨╕╨╜╤Л ╨╖╨░╨┤╨░╤С╨╝ ╨╛╤Б╤М╤О wght. */
+/** Nunito — мягкий округлый шрифт (OFL). Один вариативный файл, толщины задаём осью wght. */
 @OptIn(ExperimentalTextApi::class)
 private fun nunito(weight: Int) = Font(
     R.font.nunito,
@@ -197,7 +197,7 @@ fun RyzikTheme(settings: AppSettings, season: SeasonStyle = SeasonStyle.None, co
             if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         else -> schemeFromSeed(SeedColors[settings.seedColor.coerceIn(SeedColors.indices)].first, dark)
     }
-    // ╨б╨╡╨╖╨╛╨╜╨╜╤Л╨╡ ╨░╨║╤Ж╨╡╨╜╤В╤Л ╨▓╨╕╨┤╨╜╤Л ╨┤╨░╨╢╨╡ ╨┐╤А╨╕ ╨▓╨║╨╗╤О╤З╤С╨╜╨╜╨╛╨╝ Material You.
+    // Сезонные акценты видны даже при включённом Material You.
     scheme = scheme.seasonal(season, dark)
     if (dark && settings.amoled) {
         scheme = scheme.copy(
@@ -220,8 +220,8 @@ fun RyzikTheme(settings: AppSettings, season: SeasonStyle = SeasonStyle.None, co
     }
 
     MaterialTheme(colorScheme = animated, typography = AppTypography, shapes = AppShapes) {
-        // ╨ж╨▓╨╡╤В ╤В╨╡╨║╤Б╤В╨░ ╨┐╨╛ ╤Г╨╝╨╛╨╗╤З╨░╨╜╨╕╤О ╨▒╨╡╤А╤С╨╝ ╨╕╨╖ ╤В╨╡╨╝╤Л: ╨╕╨╜╨░╤З╨╡ ╤В╨╡╨║╤Б╤В ╨▓╨╜╨╡ Surface/Scaffold
-        // (╤Н╨║╤А╨░╨╜ ╨▓╤Е╨╛╨┤╨░, ╨┐╤А╨╕╨▓╨╡╤В╤Б╤В╨▓╨╕╨╡) ╨╛╤Б╤В╨░╤С╤В╤Б╤П ╤З╤С╤А╨╜╤Л╨╝ ╨┤╨░╨╢╨╡ ╨▓ ╤В╤С╨╝╨╜╨╛╨╣ ╤В╨╡╨╝╨╡.
+        // Цвет текста по умолчанию берём из темы: иначе текст вне Surface/Scaffold
+        // (экран входа, приветствие) остаётся чёрным даже в тёмной теме.
         androidx.compose.runtime.CompositionLocalProvider(
             androidx.compose.material3.LocalContentColor provides animated.onSurface,
             LocalSeason provides season,
@@ -231,7 +231,7 @@ fun RyzikTheme(settings: AppSettings, season: SeasonStyle = SeasonStyle.None, co
     }
 }
 
-/** ╨Я╨╗╨░╨▓╨╜╨░╤П ╤Б╨╝╨╡╨╜╨░ ╤Ж╨▓╨╡╤В╨╛╨▓ ╨┐╤А╨╕ ╨┐╨╡╤А╨╡╨║╨╗╤О╤З╨╡╨╜╨╕╨╕ ╤В╨╡╨╝╤Л. */
+/** Плавная смена цветов при переключении темы. */
 @Composable
 private fun ColorScheme.animated(): ColorScheme {
     val spec = tween<Color>(500)
@@ -251,7 +251,7 @@ private fun ColorScheme.animated(): ColorScheme {
     )
 }
 
-/** ╨б╨╡╨╖╨╛╨╜╨╜╤Л╨╡ ╨░╨║╤Ж╨╡╨╜╤В╤Л: ╨╖╨░╨╝╨╡╤В╨╜╨╛ ╨╝╨╡╨╜╤П╤О╤В ╤В╨╡╨╝╤Г, ╨┤╨░╨╢╨╡ ╨╡╤Б╨╗╨╕ ╨▓╨║╨╗╤О╤З╤С╨╜ Material You. */
+/** Сезонные акценты: заметно меняют тему, даже если включён Material You. */
 private fun ColorScheme.seasonal(season: SeasonStyle, dark: Boolean): ColorScheme {
     val seed = when (season) {
         SeasonStyle.Winter -> Color(0xFF5AA9E6)
@@ -270,7 +270,7 @@ private fun ColorScheme.seasonal(season: SeasonStyle, dark: Boolean): ColorSchem
     )
 }
 
-/** ╨Ю╨▒╨╛╨╕ ╤З╨░╤В╨░: ╨▒╨░╨╖╨╛╨▓╤Л╨╡ ╤Ж╨▓╨╡╤В╨░; ╤Г╨╖╨╛╤А╤Л ╤А╨╕╤Б╤Г╨╡╤В WallpaperBackground. */
+/** Обои чата: базовые цвета; узоры рисует WallpaperBackground. */
 @Composable
 fun wallpaperColors(index: Int): List<Color> {
     val c = MaterialTheme.colorScheme
@@ -309,9 +309,9 @@ fun wallpaperColors(index: Int): List<Color> {
 }
 
 val WallpaperNames = listOf(
-    "╨Ъ╨░╨║ ╨▓ ╤Б╨╡╨╖╨╛╨╜╨╡", "╨Ч╨░╨║╨░╤В", "╨в╤Г╨╝╨░╨╜", "╨Р╨▓╤А╨╛╤А╨░", "╨У╤А╨░╤Д╨╕╤В",
-    "╨Ь╨╛╤А╨╛╨╖", "╨б╨╜╨╡╨╢╨╕╨╜╨║╨╕", "╨б╨╡╨▓╨╡╤А╨╜╨╛╨╡ ╤Б╨╕╤П╨╜╨╕╨╡", "╨Ы╤С╨┤", "╨Ч╨╕╨╝╨╜╤П╤П ╨╜╨╛╤З╤М", "╨Х╨╗╨╕", "╨Ч╨▓╤С╨╖╨┤╤Л",
-    "╨в╨╡╨╗╨╡╤Д╨╛╨╜╤Л", "╨Ь╨╡╤Б╤Б╨╡╨╜╨┤╨╢╨╡╤А╤Л", "╨У╨╛╤А╨╛╨┤", "╨Ъ╨╛╤Б╨╝╨╛╤Б", "╨Т╨╛╨╗╨╜╤Л", "╨Ы╨╕╤Б╤В╤М╤П",    "╨Э╨╛╨▓╨╛╨│╨╛╨┤╨╜╤П╤П ╤С╨╗╨║╨░",
+    "Как в сезоне", "Закат", "Туман", "Аврора", "Графит",
+    "Мороз", "Снежинки", "Северное сияние", "Лёд", "Зимняя ночь", "Ели", "Звёзды",
+    "Телефоны", "Мессенджеры", "Город", "Космос", "Волны", "Листья",    "Новогодняя ёлка",
 )
 private class SeasonalParticle(
     val x: Float,
@@ -323,7 +323,7 @@ private class SeasonalParticle(
     val tint: Int,
 )
 
-/** ╨б╨╜╨╡╨│ ╨╖╨╕╨╝╨╛╨╣, ╨╗╨╕╤Б╤В╤М╤П ╨╜╨░ ╨е╤Н╨╗╨╗╨╛╤Г╨╕╨╜, ╤Б╨╜╨╡╨│ ╤Б ╨╛╨│╨╛╨╜╤М╨║╨░╨╝╨╕ ╨╜╨░ ╨Э╨╛╨▓╤Л╨╣ ╨│╨╛╨┤. */
+/** Снег зимой, листья на Хэллоуин, снег с огоньками на Новый год. */
 @Composable
 fun SeasonalOverlay(season: SeasonStyle, enabled: Boolean) {
     if (!enabled || season == SeasonStyle.None) return

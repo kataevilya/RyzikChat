@@ -1,4 +1,4 @@
-﻿package app.ryzik.chat.ui.chats
+package app.ryzik.chat.ui.chats
 
 import app.ryzik.chat.ui.theme.progressiveEdgeBlur
 
@@ -129,7 +129,7 @@ import app.ryzik.chat.ui.stories.StreakBadge
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** ╨б╨▓╨░╨╣╨┐ ╤З╨░╤В╨░ ╨▓╨╗╨╡╨▓╨╛ тАФ ╨▓ ╨░╤А╤Е╨╕╨▓ (╨╕╨╗╨╕ ╨╛╨▒╤А╨░╤В╨╜╨╛ ╨╕╨╖ ╨░╤А╤Е╨╕╨▓╨░). */
+/** Свайп чата влево — в архив (или обратно из архива). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ArchiveSwipe(enabled: Boolean, archived: Boolean, onSwiped: () -> Unit, modifier: Modifier, content: @Composable () -> Unit) {
@@ -138,7 +138,7 @@ private fun ArchiveSwipe(enabled: Boolean, archived: Boolean, onSwiped: () -> Un
     val state = rememberSwipeToDismissBoxState(
         confirmValueChange = {
             if (it == SwipeToDismissBoxValue.EndToStart) currentOnSwiped()
-            false // ╤Б╤В╤А╨╛╨║╨░ ╨▓╨╛╨╖╨▓╤А╨░╤Й╨░╨╡╤В╤Б╤П ╨╜╨░ ╨╝╨╡╤Б╤В╨╛, ╨░ ╤З╨░╤В ╤Г╨╡╨╖╨╢╨░╨╡╤В ╨▓ ╨░╤А╤Е╨╕╨▓ ╤Б╨░╨╝
+            false // строка возвращается на место, а чат уезжает в архив сам
         },
         positionalThreshold = { it * 0.35f },
     )
@@ -160,14 +160,14 @@ private fun ArchiveSwipe(enabled: Boolean, archived: Boolean, onSwiped: () -> Un
                 val tint = if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSecondaryContainer
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(if (archived) Icons.Rounded.Unarchive else Icons.Rounded.Archive, null, Modifier.graphicsLayer { scaleX = iconScale; scaleY = iconScale }, tint = tint)
-                    Text(if (archived) "╨Т╨╡╤А╨╜╤Г╤В╤М" else "╨Т ╨░╤А╤Е╨╕╨▓", style = MaterialTheme.typography.labelSmall, color = tint)
+                    Text(if (archived) "Вернуть" else "В архив", style = MaterialTheme.typography.labelSmall, color = tint)
                 }
             }
         },
     ) { content() }
 }
 
-private enum class Filter(val title: String) { All("╨Т╤Б╨╡"), Unread("╨Э╨╡╨┐╤А╨╛╤З╨╕╤В╨░╨╜╨╜╤Л╨╡"), Personal("╨Ы╨╕╤З╨╜╤Л╨╡"), Groups("╨У╤А╤Г╨┐╨┐╤Л"), Channels("╨Ъ╨░╨╜╨░╨╗╤Л") }
+private enum class Filter(val title: String) { All("Все"), Unread("Непрочитанные"), Personal("Личные"), Groups("Группы"), Channels("Каналы") }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
@@ -224,7 +224,7 @@ fun ChatListScreen(
     val visible = chats.filter { c ->
         val title = repo.chatTitle(c)
         !((c.type == "channel" || c.type == "group") && c.myRole == null) &&
-        // ╨Ы╨╕╤З╨╜╤Л╨╣ ╤З╨░╤В ╨┐╨╛╤П╨▓╨╗╤П╨╡╤В╤Б╤П ╨▓ ╤Б╨┐╨╕╤Б╨║╨╡ ╤В╨╛╨╗╤М╨║╨╛ ╨┐╨╛╤Б╨╗╨╡ ╨┐╨╡╤А╨▓╨╛╨│╨╛ ╤Б╨╛╨╛╨▒╤Й╨╡╨╜╨╕╤П.
+        // Личный чат появляется в списке только после первого сообщения.
         !(c.type == "direct" && c.lastMessage == null) &&
         (if (showArchive) c.archived else !c.archived) &&
             (query.isBlank() || title.contains(query, ignoreCase = true)) &&
@@ -239,8 +239,6 @@ fun ChatListScreen(
 
     val homeBackdrop = rememberLayerBackdrop()
     val glassEnabled = settings?.liquidGlass == true && android.os.Build.VERSION.SDK_INT >= 31
-    val customHomeBg = !settings?.wallpaperUri.isNullOrBlank()
-    val screenBg = if (customHomeBg) androidx.compose.ui.graphics.Color.Transparent else MaterialTheme.colorScheme.background
     // Use the original theme palette for the canvas, cards, text and controls.
     val homeColors = MaterialTheme.colorScheme
     Box(Modifier.fillMaxSize()) {
@@ -255,13 +253,13 @@ fun ChatListScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     AnimatedContent(searching || showArchive, label = "lead") { back ->
-                        if (back) RoundButton(Icons.AutoMirrored.Rounded.ArrowBack, "╨Э╨░╨╖╨░╨┤") { searching = false; query = ""; showArchive = false }
+                        if (back) RoundButton(Icons.AutoMirrored.Rounded.ArrowBack, "Назад") { searching = false; query = ""; showArchive = false }
                         else Box {
-                            RoundButton(Icons.Rounded.Add, "╨б╨╛╨╖╨┤╨░╤В╤М", primary = true) { fabOpen = true }
+                            RoundButton(Icons.Rounded.Add, "Создать", primary = true) { fabOpen = true }
                             DropdownMenu(fabOpen, onDismissRequest = { fabOpen = false }, shape = RoundedCornerShape(20.dp)) {
-                                DropdownMenuItem(text = { Text("╨Э╨╛╨▓╤Л╨╣ ╤З╨░╤В") }, leadingIcon = { Icon(Icons.Rounded.Person, null) }, onClick = { fabOpen = false; onNewChat() })
-                                DropdownMenuItem(text = { Text("╨Э╨╛╨▓╨░╤П ╨│╤А╤Г╨┐╨┐╨░") }, leadingIcon = { Icon(Icons.Rounded.Group, null) }, onClick = { fabOpen = false; onNewGroup() })
-                                DropdownMenuItem(text = { Text("╨Э╨╛╨▓╤Л╨╣ ╨║╨░╨╜╨░╨╗") }, leadingIcon = { Icon(Icons.Rounded.Campaign, null) }, onClick = { fabOpen = false; onNewChannel() })
+                                DropdownMenuItem(text = { Text("Новый чат") }, leadingIcon = { Icon(Icons.Rounded.Person, null) }, onClick = { fabOpen = false; onNewChat() })
+                                DropdownMenuItem(text = { Text("Новая группа") }, leadingIcon = { Icon(Icons.Rounded.Group, null) }, onClick = { fabOpen = false; onNewGroup() })
+                                DropdownMenuItem(text = { Text("Новый канал") }, leadingIcon = { Icon(Icons.Rounded.Campaign, null) }, onClick = { fabOpen = false; onNewChannel() })
                             }
                         }
                     }
@@ -269,7 +267,7 @@ fun ChatListScreen(
                     SearchPill(
                         query = query,
                         onQuery = { query = it; if (it.isNotEmpty()) searching = true },
-                        placeholder = if (showArchive) "╨Я╨╛╨╕╤Б╨║ ╨▓ ╨░╤А╤Е╨╕╨▓╨╡" else "╨Я╨╛╨╕╤Б╨║",
+                        placeholder = if (showArchive) "Поиск в архиве" else "Поиск",
                         onFocus = { if (it) searching = true },
                         modifier = Modifier.weight(1f),
                     )
@@ -281,7 +279,7 @@ fun ChatListScreen(
                 AnimatedVisibility(!connected || showArchive) {
                     Row(Modifier.padding(start = 20.dp, top = 4.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            if (showArchive) "╨Р╤А╤Е╨╕╨▓" else "╨б╨╛╨╡╨┤╨╕╨╜╨╡╨╜╨╕╨╡",
+                            if (showArchive) "Архив" else "Соединение",
                             style = if (showArchive) MaterialTheme.typography.titleLarge else MaterialTheme.typography.labelMedium,
                             color = if (showArchive) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -307,7 +305,7 @@ fun ChatListScreen(
                             modifier = Modifier.weight(1f),
                         )
                         Spacer(Modifier.width(8.dp))
-                        Text("╨Я╨╛╨▓╤В╨╛╤А╨╕╤В╤М", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onErrorContainer)
+                        Text("Повторить", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onErrorContainer)
                     }
                 }
                 AnimatedVisibility(!searching && !showArchive) {
@@ -365,7 +363,7 @@ fun ChatListScreen(
                                 Icon(Icons.Rounded.Archive, null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
                             }
                             Spacer(Modifier.width(12.dp))
-                            Text("╨Р╤А╤Е╨╕╨▓", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                            Text("Архив", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                             Text(
                                 archivedCount.toString(),
                                 style = MaterialTheme.typography.labelMedium,
@@ -400,7 +398,7 @@ fun ChatListScreen(
                 if (searching && foundUsers.isNotEmpty()) {
                     item(key = "people") {
                         Text(
-                            "╨Ы╤О╨┤╨╕",
+                            "Люди",
                             style = MaterialTheme.typography.titleSmall,
                             color = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 4.dp),
@@ -431,8 +429,8 @@ fun ChatListScreen(
                 if (inviteCode != null) {
                     item(key = "invite") {
                         ListItem(
-                            headlineContent = { Text("╨Ю╤В╨║╤А╤Л╤В╤М ╨┐╤А╨╕╨│╨╗╨░╤И╨╡╨╜╨╕╨╡") },
-                            supportingContent = { Text("╨Т╤Б╤В╤Г╨┐╨╕╤В╤М ╨▓ ╨│╤А╤Г╨┐╨┐╤Г ╨╕╨╗╨╕ ╨║╨░╨╜╨░╨╗ ╨┐╨╛ ╤Б╤Б╤Л╨╗╨║╨╡") },
+                            headlineContent = { Text("Открыть приглашение") },
+                            supportingContent = { Text("Вступить в группу или канал по ссылке") },
                             leadingContent = { Icon(Icons.Rounded.Link, null, tint = MaterialTheme.colorScheme.primary) },
                             modifier = Modifier.clickable { openInvite = inviteCode },
                         )
@@ -441,7 +439,7 @@ fun ChatListScreen(
                 if (searching && foundChannels.isNotEmpty()) {
                     item(key = "channels") {
                         Text(
-                            "╨Ъ╨░╨╜╨░╨╗╤Л ╨╕ ╨│╤А╤Г╨┐╨┐╤Л",
+                            "Каналы и группы",
                             style = MaterialTheme.typography.titleSmall,
                             color = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 4.dp),
@@ -450,7 +448,7 @@ fun ChatListScreen(
                     items(foundChannels, key = { "c_" + it.id }) { c ->
                         ListItem(
                             headlineContent = { Text(c.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                            supportingContent = { Text((c.username?.let { "@$it ┬╖ " } ?: "") + (if (c.type == "group") membersText(c.memberCount) else subscribersText(c.memberCount)) + c.description.takeIf { it.isNotBlank() }?.let { " ┬╖ $it" }.orEmpty(), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                            supportingContent = { Text((c.username?.let { "@$it · " } ?: "") + (if (c.type == "group") membersText(c.memberCount) else subscribersText(c.memberCount)) + c.description.takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty(), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                             leadingContent = { Avatar(c.title, repo.avatarUrl(c.avatarFileId), 48.dp) },
                             modifier = Modifier.animateItem().combinedClickable(onClick = { onOpenChat(c.id) }),
                         )
@@ -479,32 +477,32 @@ fun ChatListScreen(
                 scope.launch { runCatching { block() } }
             }
             ListItem(
-                headlineContent = { Text(if (chat.pinned) "╨Ю╤В╨║╤А╨╡╨┐╨╕╤В╤М" else "╨Ч╨░╨║╤А╨╡╨┐╨╕╤В╤М") },
+                headlineContent = { Text(if (chat.pinned) "Открепить" else "Закрепить") },
                 leadingContent = { Icon(Icons.Rounded.PushPin, null) },
                 modifier = Modifier.combinedClickable(onClick = { act { repo.setPinned(chat.id, !chat.pinned) } }),
             )
             ListItem(
-                headlineContent = { Text(if (chat.muted) "╨Т╨║╨╗╤О╤З╨╕╤В╤М ╤Г╨▓╨╡╨┤╨╛╨╝╨╗╨╡╨╜╨╕╤П" else "╨С╨╡╨╖ ╨╖╨▓╤Г╨║╨░") },
+                headlineContent = { Text(if (chat.muted) "Включить уведомления" else "Без звука") },
                 leadingContent = { Icon(if (chat.muted) Icons.Rounded.Notifications else Icons.Rounded.NotificationsOff, null) },
                 modifier = Modifier.combinedClickable(onClick = { act { repo.setMuted(chat.id, !chat.muted) } }),
             )
             if (chat.type != "saved" && !chat.isService) {
                 ListItem(
-                    headlineContent = { Text(if (chat.archived) "╨Т╨╡╤А╨╜╤Г╤В╤М ╨╕╨╖ ╨░╤А╤Е╨╕╨▓╨░" else "╨Т ╨░╤А╤Е╨╕╨▓") },
+                    headlineContent = { Text(if (chat.archived) "Вернуть из архива" else "В архив") },
                     leadingContent = { Icon(if (chat.archived) Icons.Rounded.Unarchive else Icons.Rounded.Archive, null) },
                     modifier = Modifier.combinedClickable(onClick = { act { repo.setArchived(chat.id, !chat.archived) } }),
                 )
             }
             if (chat.type == "channel" && chat.myRole != "owner" && !chat.isService) {
                 ListItem(
-                    headlineContent = { Text("╨Ю╤В╨┐╨╕╤Б╨░╤В╤М╤Б╤П", color = MaterialTheme.colorScheme.error) },
+                    headlineContent = { Text("Отписаться", color = MaterialTheme.colorScheme.error) },
                     leadingContent = { Icon(Icons.AutoMirrored.Rounded.ExitToApp, null, tint = MaterialTheme.colorScheme.error) },
                     modifier = Modifier.combinedClickable(onClick = { act { repo.leave(chat.id) } }),
                 )
             }
             if (chat.type == "group") {
                 ListItem(
-                    headlineContent = { Text("╨Я╨╛╨║╨╕╨╜╤Г╤В╤М ╨│╤А╤Г╨┐╨┐╤Г", color = MaterialTheme.colorScheme.error) },
+                    headlineContent = { Text("Покинуть группу", color = MaterialTheme.colorScheme.error) },
                     leadingContent = { Icon(Icons.AutoMirrored.Rounded.ExitToApp, null, tint = MaterialTheme.colorScheme.error) },
                     modifier = Modifier.combinedClickable(onClick = { act { repo.removeMember(chat.id, me!!.id) } }),
                 )
@@ -524,24 +522,24 @@ fun ChatListScreen(
     }
 }
 
-/** ╨з╤В╨╛ ╨╝╨╛╨╢╨╜╨╛ ╤Г╨┤╨░╨╗╨╕╤В╤М: ╨╗╨╕╤З╨╜╤Л╨╣ ╤З╨░╤В тАФ ╨╗╤О╨▒╨╛╨╣ ╤Г╤З╨░╤Б╤В╨╜╨╕╨║, ╨│╤А╤Г╨┐╨┐╤Г ╨╕ ╨║╨░╨╜╨░╨╗ тАФ ╨▓╨╗╨░╨┤╨╡╨╗╨╡╤Ж. */
+/** Что можно удалить: личный чат — любой участник, группу и канал — владелец. */
 fun canDelete(chat: Chat): Boolean = !chat.isService && chat.type != "saved" &&
     (chat.type == "direct" || (chat.type in listOf("group", "channel") && chat.myRole == "owner"))
 
 fun deleteTitle(chat: Chat): String = when (chat.type) {
-    "group" -> "╨г╨┤╨░╨╗╨╕╤В╤М ╨│╤А╤Г╨┐╨┐╤Г"
-    "channel" -> "╨г╨┤╨░╨╗╨╕╤В╤М ╨║╨░╨╜╨░╨╗"
-    else -> "╨г╨┤╨░╨╗╨╕╤В╤М ╤З╨░╤В"
+    "group" -> "Удалить группу"
+    "channel" -> "Удалить канал"
+    else -> "Удалить чат"
 }
 
-/** ╨Я╨╛╨┤╤В╨▓╨╡╤А╨╢╨┤╨╡╨╜╨╕╨╡ ╤Г╨┤╨░╨╗╨╡╨╜╨╕╤П ╤З╨░╤В╨░. */
+/** Подтверждение удаления чата. */
 @Composable
 fun DeleteChatDialog(chat: Chat, onDismiss: () -> Unit, onDeleted: () -> Unit) {
     val repo = RyzikApp.instance.repo
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     var err by remember { mutableStateOf<String?>(null) }
-    // ╨Ы╨╕╤З╨╜╤Л╨╣ ╤З╨░╤В: ╨┐╨╛ ╤Г╨╝╨╛╨╗╤З╨░╨╜╨╕╤О ╤Г╨┤╨░╨╗╤П╨╡╤В╤Б╤П ╤В╨╛╨╗╤М╨║╨╛ ╤Г ╤Б╨╡╨▒╤П, ╨│╨░╨╗╨╛╤З╨║╨╛╨╣ тАФ ╨╕ ╤Г ╤Б╨╛╨▒╨╡╤Б╨╡╨┤╨╜╨╕╨║╨░.
+    // Личный чат: по умолчанию удаляется только у себя, галочкой — и у собеседника.
     var forAll by remember { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -551,10 +549,10 @@ fun DeleteChatDialog(chat: Chat, onDismiss: () -> Unit, onDeleted: () -> Unit) {
             Column {
                 Text(
                     when (chat.type) {
-                        "direct" -> if (forAll) "╨Я╨╡╤А╨╡╨┐╨╕╤Б╨║╨░ ╤Б ┬л${repo.chatTitle(chat)}┬╗ ╤Г╨┤╨░╨╗╨╕╤В╤Б╤П ╤Г ╨▓╨░╤Б ╨╛╨▒╨╛╨╕╤Е. ╨н╤В╨╛ ╨╜╨╡╨╗╤М╨╖╤П ╨╛╤В╨╝╨╡╨╜╨╕╤В╤М."
-                            else "╨Я╨╡╤А╨╡╨┐╨╕╤Б╨║╨░ ╤Г╨┤╨░╨╗╨╕╤В╤Б╤П ╤В╨╛╨╗╤М╨║╨╛ ╤Г ╨▓╨░╤Б, ╤Г ┬л${repo.chatTitle(chat)}┬╗ ╨╛╨╜╨░ ╨╛╤Б╤В╨░╨╜╨╡╤В╤Б╤П."
-                        "group" -> "╨У╤А╤Г╨┐╨┐╨░ ╨╕ ╨▓╤Б╨╡ ╤Б╨╛╨╛╨▒╤Й╨╡╨╜╨╕╤П ╤Г╨┤╨░╨╗╤П╤В╤Б╤П ╤Г ╨▓╤Б╨╡╤Е ╤Г╤З╨░╤Б╤В╨╜╨╕╨║╨╛╨▓. ╨н╤В╨╛ ╨╜╨╡╨╗╤М╨╖╤П ╨╛╤В╨╝╨╡╨╜╨╕╤В╤М."
-                        else -> "╨Ъ╨░╨╜╨░╨╗ ╨╕ ╨▓╤Б╨╡ ╨┐╨╛╤Б╤В╤Л ╤Г╨┤╨░╨╗╤П╤В╤Б╤П ╤Г ╨▓╤Б╨╡╤Е ╨┐╨╛╨┤╨┐╨╕╤Б╤З╨╕╨║╨╛╨▓. ╨н╤В╨╛ ╨╜╨╡╨╗╤М╨╖╤П ╨╛╤В╨╝╨╡╨╜╨╕╤В╤М."
+                        "direct" -> if (forAll) "Переписка с «${repo.chatTitle(chat)}» удалится у вас обоих. Это нельзя отменить."
+                            else "Переписка удалится только у вас, у «${repo.chatTitle(chat)}» она останется."
+                        "group" -> "Группа и все сообщения удалятся у всех участников. Это нельзя отменить."
+                        else -> "Канал и все посты удалятся у всех подписчиков. Это нельзя отменить."
                     }
                 )
                 if (chat.type == "direct") {
@@ -563,7 +561,7 @@ fun DeleteChatDialog(chat: Chat, onDismiss: () -> Unit, onDeleted: () -> Unit) {
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         androidx.compose.material3.Checkbox(checked = forAll, onCheckedChange = { forAll = it })
-                        Text("╨г╨┤╨░╨╗╨╕╤В╤М ╤В╨░╨║╨╢╨╡ ╤Г ┬л${repo.chatTitle(chat)}┬╗")
+                        Text("Удалить также у «${repo.chatTitle(chat)}»")
                     }
                 }
                 err?.let { Text(it, color = MaterialTheme.colorScheme.error) }
@@ -576,9 +574,9 @@ fun DeleteChatDialog(chat: Chat, onDismiss: () -> Unit, onDeleted: () -> Unit) {
                     runCatching { repo.deleteChat(chat.id, forAll = chat.type != "direct" || forAll) }.onSuccess { onDeleted() }.onFailure { err = it.userMessage() }
                     busy = false
                 }
-            }) { Text("╨г╨┤╨░╨╗╨╕╤В╤М", color = MaterialTheme.colorScheme.error) }
+            }) { Text("Удалить", color = MaterialTheme.colorScheme.error) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("╨Ю╤В╨╝╨╡╨╜╨░") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Отмена") } },
     )
 }
 
@@ -616,10 +614,10 @@ private fun ChatRow(
                 }
                 val last = chat.lastMessage
                 if (last != null && last.senderId == myId && chat.type != "saved" && chat.type != "channel") {
-                    // ╨Ю╨┤╨╜╨░ ╨│╨░╨╗╨╛╤З╨║╨░ тАФ ╨┤╨╛╤Б╤В╨░╨▓╨╗╨╡╨╜╨╛, ╨┤╨▓╨╡ тАФ ╤Б╨╛╨▒╨╡╤Б╨╡╨┤╨╜╨╕╨║ ╨┐╤А╨╛╤З╨╕╤В╨░╨╗.
+                    // Одна галочка — доставлено, две — собеседник прочитал.
                     val read = (RyzikApp.instance.repo.readStates.collectAsState().value[chat.id].orEmpty().filterKeys { it != myId }.values.maxOrNull() ?: 0L)
                         .coerceAtLeast(chat.othersReadSeq) >= last.seq
-                    Icon(if (read) Icons.Rounded.DoneAll else Icons.Rounded.Done, if (read) "╨Я╤А╨╛╤З╨╕╤В╨░╨╜╨╛" else "╨Ф╨╛╤Б╤В╨░╨▓╨╗╨╡╨╜╨╛", Modifier.size(16.dp), tint = if (read) Color(0xFF4DA3FF) else MaterialTheme.colorScheme.onSurfaceVariant)
+                    Icon(if (read) Icons.Rounded.DoneAll else Icons.Rounded.Done, if (read) "Прочитано" else "Доставлено", Modifier.size(16.dp), tint = if (read) androidx.compose.ui.graphics.Color(0xFF4DA3FF) else scheme.outline)
                     Spacer(Modifier.width(4.dp))
                 }
                 Text(
@@ -638,7 +636,7 @@ private fun ChatRow(
                     AnimatedContent(typingNames.isNotEmpty(), label = "typing", transitionSpec = { fadeIn() togetherWith fadeOut() }) { isTyping ->
                         if (isTyping) Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                typingNames.firstOrNull()?.takeIf { chat.type == "group" }?.let { "$it ╨┐╨╡╤З╨░╤В╨░╨╡╤В" } ?: "╨┐╨╡╤З╨░╤В╨░╨╡╤В",
+                                typingNames.firstOrNull()?.takeIf { chat.type == "group" }?.let { "$it печатает" } ?: "печатает",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = scheme.primary,
                             )
@@ -652,9 +650,9 @@ private fun ChatRow(
                             Text(
                                 preview.ifEmpty {
                                     when {
-                                        chat.type == "saved" -> "╨б╨╛╤Е╤А╨░╨╜╤П╨╣╤В╨╡ ╤Б╤О╨┤╨░ ╨▓╨░╨╢╨╜╨╛╨╡"
-                                        chat.isService -> "╨Ъ╨╛╨┤╤Л ╨▓╤Е╨╛╨┤╨░ ╨╕ ╨▓╨░╨╢╨╜╤Л╨╡ ╨╜╨╛╨▓╨╛╤Б╤В╨╕"
-                                        else -> "╨Э╨╡╤В ╤Б╨╛╨╛╨▒╤Й╨╡╨╜╨╕╨╣"
+                                        chat.type == "saved" -> "Сохраняйте сюда важное"
+                                        chat.isService -> "Коды входа и важные новости"
+                                        else -> "Нет сообщений"
                                     }
                                 },
                                 style = MaterialTheme.typography.bodyMedium,
@@ -701,7 +699,7 @@ private fun EmptyState(searching: Boolean, modifier: Modifier) {
         EmptyIcon(if (searching) Icons.Rounded.SearchOff else Icons.Rounded.ChatBubble)
         Spacer(Modifier.height(12.dp))
         Text(
-            if (searching) "╨Э╨╕╤З╨╡╨│╨╛ ╨╜╨╡ ╨╜╨░╤И╨╗╨╛╤Б╤М" else "╨Ч╨┤╨╡╤Б╤М ╨┐╨╛╨║╨░ ╨┐╤Г╤Б╤В╨╛. ╨Э╨░╨╢╨╝╨╕╤В╨╡ ╨╜╨░ ╨║╨░╤А╨░╨╜╨┤╨░╤И ╨▓ ╤Г╨│╨╗╤Г, ╤З╤В╨╛╨▒╤Л ╨╜╨░╨┐╨╕╤Б╨░╤В╤М ╨┤╤А╤Г╨│╤Г, ╤Б╨╛╨╖╨┤╨░╤В╤М ╨│╤А╤Г╨┐╨┐╤Г ╨╕╨╗╨╕ ╨║╨░╨╜╨░╨╗.",
+            if (searching) "Ничего не нашлось" else "Здесь пока пусто. Нажмите на карандаш в углу, чтобы написать другу, создать группу или канал.",
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -712,16 +710,16 @@ fun subscribersText(n: Int): String {
     val mod10 = n % 10
     val mod100 = n % 100
     val word = when {
-        mod10 == 1 && mod100 != 11 -> "╨┐╨╛╨┤╨┐╨╕╤Б╤З╨╕╨║"
-        mod10 in 2..4 && mod100 !in 12..14 -> "╨┐╨╛╨┤╨┐╨╕╤Б╤З╨╕╨║╨░"
-        else -> "╨┐╨╛╨┤╨┐╨╕╤Б╤З╨╕╨║╨╛╨▓"
+        mod10 == 1 && mod100 != 11 -> "подписчик"
+        mod10 in 2..4 && mod100 !in 12..14 -> "подписчика"
+        else -> "подписчиков"
     }
     return "$n $word"
 }
 
 private class DialItem(val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector, val onClick: () -> Unit)
 
-/** ╨Ъ╨╜╨╛╨┐╨║╨░ ╨▓ ╤Г╨│╨╗╤Г: ╤А╨░╤Б╨║╤А╤Л╨▓╨░╨╡╤В╤Б╤П ╨▓ ┬л╨Э╨╛╨▓╤Л╨╣ ╤З╨░╤В / ╨│╤А╤Г╨┐╨┐╨░ / ╨║╨░╨╜╨░╨╗┬╗ ╤Б ╨┐╤А╤Г╨╢╨╕╨╜╨║╨╛╨╣. */
+/** Кнопка в углу: раскрывается в «Новый чат / группа / канал» с пружинкой. */
 @Composable
 private fun SpeedDial(open: Boolean, expanded: Boolean, onToggle: () -> Unit, items: List<DialItem>) {
     val rotation by animateFloatAsState(if (open) 135f else 0f, spring(Spring.DampingRatioMediumBouncy), label = "rot")
@@ -751,13 +749,13 @@ private fun SpeedDial(open: Boolean, expanded: Boolean, onToggle: () -> Unit, it
             onClick = onToggle,
             expanded = expanded && !open,
             icon = { Icon(Icons.Rounded.Add, null, Modifier.graphicsLayer { rotationZ = rotation }) },
-            text = { Text("╨б╨╛╨╖╨┤╨░╤В╤М") },
+            text = { Text("Создать") },
         )
     }
 }
 
 
-/** ╨Ъ╤А╤Г╨│╨╗╨░╤П ╨║╨╜╨╛╨┐╨║╨░ ╤Б ╨╕╨║╨╛╨╜╨║╨╛╨╣ ╨┤╨╗╤П ╨▓╨╡╤А╤Е╨╜╨╡╨╣ ╤Б╤В╤А╨╛╨║╨╕. */
+/** Круглая кнопка с иконкой для верхней строки. */
 @Composable
 fun RoundButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, primary: Boolean = false, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
@@ -771,7 +769,7 @@ fun RoundButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: St
     ) { Icon(icon, label, tint = if (primary && !glass) scheme.onPrimary else scheme.onSurface) }
 }
 
-/** ╨Я╨╛╨╗╨╡ ╨┐╨╛╨╕╤Б╨║╨░ ╨▓ ╨▓╨╕╨┤╨╡ ┬л╨┐╨╕╨╗╤О╨╗╨╕┬╗. */
+/** Поле поиска в виде «пилюли». */
 @Composable
 fun SearchPill(
     query: String,
@@ -799,7 +797,7 @@ fun SearchPill(
             )
         }
         AnimatedVisibility(query.isNotEmpty()) {
-            Icon(Icons.Rounded.Close, "╨Ю╤З╨╕╤Б╤В╨╕╤В╤М", Modifier.size(20.dp).clip(CircleShape).clickable { onQuery("") }, tint = scheme.onSurfaceVariant)
+            Icon(Icons.Rounded.Close, "Очистить", Modifier.size(20.dp).clip(CircleShape).clickable { onQuery("") }, tint = scheme.onSurfaceVariant)
         }
     }
 }

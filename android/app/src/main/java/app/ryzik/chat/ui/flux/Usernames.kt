@@ -1,4 +1,4 @@
-﻿package app.ryzik.chat.ui.flux
+package app.ryzik.chat.ui.flux
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -69,9 +69,9 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.launch
 
-private val PriceLabels = listOf("3 ╤Б╨╕╨╝╨▓╨╛╨╗╨░", "4 ╤Б╨╕╨╝╨▓╨╛╨╗╨░", "5 ╤Б╨╕╨╝╨▓╨╛╨╗╨╛╨▓", "6-7 ╤Б╨╕╨╝╨▓╨╛╨╗╨╛╨▓", "8 ╨╕ ╨▒╨╛╨╗╤М╤И╨╡")
+private val PriceLabels = listOf("3 символа", "4 символа", "5 символов", "6-7 символов", "8 и больше")
 
-/** ╨Ъ╨░╤А╤В╨╛╤З╨║╨░ ┬л╨о╨╖╨╡╤А╨╜╨╡╨╣╨╝╤Л┬╗ ╨╜╨░ ╤Н╨║╤А╨░╨╜╨╡ FLUX ╨╕ ╨▓ ╨╜╨░╤Б╤В╤А╨╛╨╣╨║╨░╤Е. */
+/** Карточка «Юзернеймы» на экране FLUX и в настройках. */
 @Composable
 fun UsernamesCard(modifier: Modifier = Modifier) {
     val repo = RyzikApp.instance.repo
@@ -88,14 +88,14 @@ fun UsernamesCard(modifier: Modifier = Modifier) {
                 Text("RyzikSell", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Text(
                     me?.extraUsernames?.takeIf { it.isNotEmpty() }?.joinToString(", ") { "@$it" }
-                        ?: "╨Ь╨░╤А╨║╨╡╤В╨┐╨╗╨╡╨╣╤Б ╨╜╨╕╨║╨╜╨╡╨╣╨╝╨╛╨▓ ╨╖╨░ FLUX",
+                        ?: "Маркетплейс никнеймов за FLUX",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
                 )
             }
             Column(horizontalAlignment = Alignment.End) {
-                Text("╨╛╤В", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("от", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 FluxAmount(500, iconSize = 15.dp)
             }
         }
@@ -103,7 +103,7 @@ fun UsernamesCard(modifier: Modifier = Modifier) {
     if (open) UsernamesSheet(onDismiss = { open = false })
 }
 
-/** ╨и╤В╨╛╤А╨║╨░: ╤Б╨▓╨╛╨╕ ╨┤╨╛╨┐╨╛╨╗╨╜╨╕╤В╨╡╨╗╤М╨╜╤Л╨╡ ╤О╨╖╨╡╤А╨╜╨╡╨╣╨╝╤Л ╨╕ ╨┐╨╛╨║╤Г╨┐╨║╨░ ╨╜╨╛╨▓╨╛╨│╨╛ ╨╖╨░ FLUX. */
+/** Шторка: свои дополнительные юзернеймы и покупка нового за FLUX. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun UsernamesSheet(onDismiss: () -> Unit) {
@@ -112,7 +112,7 @@ fun UsernamesSheet(onDismiss: () -> Unit) {
     }
 }
 
-/** ╨Ю╤В╨┤╨╡╨╗╤М╨╜╨░╤П ╨▓╨║╨╗╨░╨┤╨║╨░ RyzikSell: ╨┐╨╗╨╛╤Й╨░╨┤╨║╨░ ╨╜╨╕╨║╨╛╨▓ тАФ ╤Б╨▓╨╛╨╕ ╨╜╨╕╨║╨╕, ╨╝╨░╤А╨║╨╡╤В ╨╕ ╨┐╨╛╨║╤Г╨┐╨║╨░ ╨╖╨░ FLUX. */
+/** Отдельная вкладка RyzikSell: площадка ников — свои ники, маркет и покупка за FLUX. */
 @Composable
 fun RyzikSellScreen(modifier: Modifier = Modifier) {
     val auth by RyzikApp.instance.repo.auth.collectAsState()
@@ -164,14 +164,14 @@ private fun RyzikSellHero(balance: Long, myCount: Int, modifier: Modifier = Modi
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text("RyzikSell", style = MaterialTheme.typography.headlineSmall, color = Color.White, fontWeight = FontWeight.ExtraBold)
-                    Text("╨┐╨╛╨║╤Г╨┐╨░╨╣ ╨╕ ╨┐╤А╨╛╨┤╨░╨▓╨░╨╣ ╨╜╨╕╨║╨╕ ╨╖╨░ FLUX", style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.86f))
+                    Text("покупай и продавай ники за FLUX", style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.86f))
                 }
             }
             Spacer(Modifier.height(18.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                HeroStat("╨▒╨░╨╗╨░╨╜╤Б", balanceLabel(balance), Modifier.weight(1f))
-                HeroStat("╤В╨▓╨╛╨╕ ╨╜╨╕╨║╨╕", myCount.toString(), Modifier.weight(1f))
-                HeroStat("╨▓╨░╨╗╤О╤В╨░", "FLUX", Modifier.weight(1f))
+                HeroStat("баланс", balanceLabel(balance), Modifier.weight(1f))
+                HeroStat("твои ники", myCount.toString(), Modifier.weight(1f))
+                HeroStat("валюта", "FLUX", Modifier.weight(1f))
             }
         }
     }
@@ -216,7 +216,7 @@ private fun SectionCard(title: String, subtitle: String? = null, icon: androidx.
     }
 }
 
-/** ╨Ю╨▒╤Й╨╡╨╡ ╤Б╨╛╨┤╨╡╤А╨╢╨╕╨╝╨╛╨╡ ╨┐╨╗╨╛╤Й╨░╨┤╨║╨╕: ╤Б╨┐╨╕╤Б╨╛╨║ ╨╜╨╕╨║╨╛╨▓, ╨╝╨░╤А╨║╨╡╤В, ╨┐╨╛╨║╤Г╨┐╨║╨░/╨┐╤А╨╛╨┤╨░╨╢╨░ ╨╖╨░ FLUX. */
+/** Общее содержимое площадки: список ников, маркет, покупка/продажа за FLUX. */
 @Composable
 private fun UsernamesContent(contentPadding: Modifier = Modifier, showHeader: Boolean = true, topContent: (@Composable () -> Unit)? = null) {
     val repo = RyzikApp.instance.repo
@@ -256,7 +256,7 @@ private fun UsernamesContent(contentPadding: Modifier = Modifier, showHeader: Bo
         } catch (e: Exception) {
             market = emptyList()
             val msg = e.userMessage()
-            marketError = if (msg.contains("404") || msg.contains("Not Found", true)) "╨Ь╨░╤А╨║╨╡╤В ╨╜╨╕╨║╨╜╨╡╨╣╨╝╨╛╨▓ ╨┐╨╛╤П╨▓╨╕╤В╤Б╤П ╨┐╨╛╤Б╨╗╨╡ ╨╛╨▒╨╜╨╛╨▓╨╗╨╡╨╜╨╕╤П ╤Б╨╡╤А╨▓╨╡╤А╨░" else msg
+            marketError = if (msg.contains("404") || msg.contains("Not Found", true)) "Маркет никнеймов появится после обновления сервера" else msg
         } finally {
             if (kotlinx.coroutines.currentCoroutineContext().isActive) marketLoading = false
         }
@@ -282,23 +282,23 @@ private fun UsernamesContent(contentPadding: Modifier = Modifier, showHeader: Bo
         topContent?.invoke()
         if (showHeader) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("╨о╨╖╨╡╤А╨╜╨╡╨╣╨╝╤Л", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Text("Юзернеймы", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                 FluxAmount(me.flux)
             }
             Text(
-                "╨Я╨╛╨║╤Г╨┐╨░╨╣╤В╨╡ ╤Б╨▓╨╛╨▒╨╛╨┤╨╜╤Л╨╡ ╨╜╨╕╨║╨╕ ╨╕╨╗╨╕ ╨╜╨╕╨║╨╕ ╨┤╤А╤Г╨│╨╕╤Е ╨┐╨╛╨╗╤М╨╖╨╛╨▓╨░╤В╨╡╨╗╨╡╨╣ ╨╖╨░ FLUX. ╨б╨▓╨╛╨╕ ╨┤╨╛╨┐. ╨╜╨╕╨║╨╕ ╨╝╨╛╨╢╨╜╨╛ ╨▓╤Л╤Б╤В╨░╨▓╨╕╤В╤М ╨╜╨░ ╨┐╤А╨╛╨┤╨░╨╢╤Г.",
+                "Покупайте свободные ники или ники других пользователей за FLUX. Свои доп. ники можно выставить на продажу.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
 
-        SectionCard("╨Т╨░╤И╨╕ ╨╜╨╕╨║╨╕", "╨Ю╤Б╨╜╨╛╨▓╨╜╨╛╨╣ ╨╕ ╨┤╨╛╨┐╨╛╨╗╨╜╨╕╤В╨╡╨╗╤М╨╜╤Л╨╡ ╨╜╨╕╨║╨╜╨╡╨╣╨╝╤Л", Icons.Rounded.AlternateEmail) {
-            UsernameRow("@${me.username}", "╨Ю╤Б╨╜╨╛╨▓╨╜╨╛╨╣ ╤О╨╖╨╡╤А╨╜╨╡╨╣╨╝", main = true)
+        SectionCard("Ваши ники", "Основной и дополнительные никнеймы", Icons.Rounded.AlternateEmail) {
+            UsernameRow("@${me.username}", "Основной юзернейм", main = true)
             me.extraUsernames.forEach { name ->
                 val listed = market.find { it.username.equals(name, true) && it.resolvedSellerId == me.id }
                 UsernameRow(
                     name = "@$name",
-                    subtitle = if (listed != null) "╨Э╨░ ╨┐╤А╨╛╨┤╨░╨╢╨╡ ╨╖╨░ ${listed.price} FLUX" else "╨Ф╨╛╨┐╨╛╨╗╨╜╨╕╤В╨╡╨╗╤М╨╜╤Л╨╣ ╤О╨╖╨╡╤А╨╜╨╡╨╣╨╝",
+                    subtitle = if (listed != null) "На продаже за ${listed.price} FLUX" else "Дополнительный юзернейм",
                     main = false,
                     onMakeMain = { makeMainTarget = name },
                     onRelease = { releaseTarget = name },
@@ -307,18 +307,18 @@ private fun UsernamesContent(contentPadding: Modifier = Modifier, showHeader: Bo
                 )
             }
             if (me.extraUsernames.isEmpty()) {
-                Text("╨Ф╨╛╨┐╨╛╨╗╨╜╨╕╤В╨╡╨╗╤М╨╜╤Л╤Е ╨╜╨╕╨║╨╛╨▓ ╨┐╨╛╨║╨░ ╨╜╨╡╤В.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                Text("Дополнительных ников пока нет.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             }
             if (me.extraUsernames.size >= prices.max) {
-                Text("╨Ш╤Б╨┐╨╛╨╗╤М╨╖╨╛╨▓╨░╨╜╤Л ╨▓╤Б╨╡ ${prices.max} ╤Б╨╗╨╛╤В╨╛╨▓.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp))
+                Text("Использованы все ${prices.max} слотов.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp))
             }
         }
 
-        SectionCard("╨Ъ╤Г╨┐╨╕╤В╤М ╤Б╨▓╨╛╨▒╨╛╨┤╨╜╤Л╨╣ ╨╜╨╕╨║", "╨Я╤А╨╛╨▓╨╡╤А╤М╤В╨╡ ╨╕╨╝╤П ╨╕ ╨║╤Г╨┐╨╕╤В╨╡ ╨╡╨│╨╛ ╨╖╨░ FLUX", Icons.Rounded.Search) {
+        SectionCard("Купить свободный ник", "Проверьте имя и купите его за FLUX", Icons.Rounded.Search) {
             OutlinedTextField(
                 value = query, onValueChange = { query = it.filter { c -> c.isLetterOrDigit() || c == '_' }.take(32) },
                 modifier = Modifier.fillMaxWidth(), singleLine = true,
-                label = { Text("╨Э╨╛╨▓╤Л╨╣ ╤О╨╖╨╡╤А╨╜╨╡╨╣╨╝") }, prefix = { Text("@") },
+                label = { Text("Новый юзернейм") }, prefix = { Text("@") },
                 trailingIcon = { if (checking) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) },
                 shape = RoundedCornerShape(16.dp),
             )
@@ -335,25 +335,25 @@ private fun UsernamesContent(contentPadding: Modifier = Modifier, showHeader: Bo
                         Column(Modifier.weight(1f)) {
                             Text(
                                 when {
-                                    c.available -> "@${c.username} ╤Б╨▓╨╛╨▒╨╛╨┤╨╡╨╜"
-                                    c.reason == "for_sale" -> "@${c.username} ╨┐╤А╨╛╨┤╨░╤С╤В╤Б╤П ╨╜╨░ ╨╝╨░╤А╨║╨╡╤В╨╡"
-                                    else -> "@${c.username} ╨╖╨░╨╜╤П╤В"
+                                    c.available -> "@${c.username} свободен"
+                                    c.reason == "for_sale" -> "@${c.username} продаётся на маркете"
+                                    else -> "@${c.username} занят"
                                 },
                                 fontWeight = FontWeight.SemiBold,
                             )
-                            Text(if (c.available) "╨Ь╨╛╨╢╨╜╨╛ ╨║╤Г╨┐╨╕╤В╤М ╨╖╨░ ${c.price} FLUX" else (c.reason ?: ""), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(if (c.available) "Можно купить за ${c.price} FLUX" else (c.reason ?: ""), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        if (c.available) Button(onClick = { buyTarget = c }) { Text("╨Ъ╤Г╨┐╨╕╤В╤М") }
+                        if (c.available) Button(onClick = { buyTarget = c }) { Text("Купить") }
                     }
                 }
             }
         }
 
-        SectionCard("╨Ь╨░╤А╨║╨╡╤В ╨╜╨╕╨║╨╛╨▓", "╨Э╨╕╨║╨╕, ╨║╨╛╤В╨╛╤А╤Л╨╡ ╨┐╤А╨╛╨┤╨░╤О╤В ╨┤╤А╤Г╨│╨╕╨╡ ╨┐╨╛╨╗╤М╨╖╨╛╨▓╨░╤В╨╡╨╗╨╕", Icons.Rounded.Storefront) {
+        SectionCard("Маркет ников", "Ники, которые продают другие пользователи", Icons.Rounded.Storefront) {
             OutlinedTextField(
                 value = marketQuery, onValueChange = { marketQuery = it.filter { c -> c.isLetterOrDigit() || c == '_' }.take(32) },
                 modifier = Modifier.fillMaxWidth(), singleLine = true,
-                label = { Text("╨Я╨╛╨╕╤Б╨║ ╨┐╨╛ ╨╝╨░╤А╨║╨╡╤В╤Г") }, prefix = { Text("@") },
+                label = { Text("Поиск по маркету") }, prefix = { Text("@") },
                 shape = RoundedCornerShape(16.dp),
             )
             Spacer(Modifier.height(10.dp))
@@ -361,21 +361,21 @@ private fun UsernamesContent(contentPadding: Modifier = Modifier, showHeader: Bo
             when {
                 marketLoading -> Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.Center) { CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp) }
                 marketError != null -> {
-                    Text(marketError ?: "╨Ю╤И╨╕╨▒╨║╨░", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-                    TextButton(onClick = { refreshMarket() }) { Text("╨Я╨╛╨▓╤В╨╛╤А╨╕╤В╤М") }
+                    Text(marketError ?: "Ошибка", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                    TextButton(onClick = { refreshMarket() }) { Text("Повторить") }
                 }
                 marketForOthers.isEmpty() -> {
                     Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.45f)).padding(16.dp), contentAlignment = Alignment.Center) {
-                        Text("╨┐╨╛╨║╨░ ╨╜╨╡╤В ╨╛╨▒╤К╤П╨▓╨╗╨╡╨╜╨╕╨╣ тАФ ╨╝╨╛╨╢╨╜╨╛ ╨▓╤Л╤Б╤В╨░╨▓╨╕╤В╤М ╤Б╨▓╨╛╨╣ ╨╜╨╕╨║ ╨┐╨╡╤А╨▓╤Л╨╝", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                        Text("пока нет объявлений — можно выставить свой ник первым", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                     }
                 }
                 else -> marketForOthers.forEach { item -> MarketRow(item, onBuy = { buyMarket = item }) }
             }
         }
 
-        SectionCard("╨ж╨╡╨╜╤Л ╨╖╨░ ╤Б╨▓╨╛╨▒╨╛╨┤╨╜╤Л╨╡ ╨╜╨╕╨║╨╕", "╨з╨╡╨╝ ╨║╨╛╤А╨╛╤З╨╡ ╨╜╨╕╨║ тАФ ╤В╨╡╨╝ ╨┤╨╛╤А╨╛╨╢╨╡", Icons.Rounded.Sell) {
+        SectionCard("Цены за свободные ники", "Чем короче ник — тем дороже", Icons.Rounded.Sell) {
             prices.prices.forEachIndexed { i, price ->
-                val label = PriceLabels.getOrNull(i) ?: "${i + 3} ╤Б╨╕╨╝╨▓╨╛╨╗╨╛╨▓"
+                val label = PriceLabels.getOrNull(i) ?: "${i + 3} символов"
                 Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(label, modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     FluxAmount(price, iconSize = 16.dp, bold = false)
@@ -400,17 +400,17 @@ private fun UsernamesContent(contentPadding: Modifier = Modifier, showHeader: Bo
                     busy = true; error = null
                     scope.launch {
                         runCatching { repo.buyUsername(c.username) }
-                            .onSuccess { ok = true; info = "╨в╨╡╨┐╨╡╤А╤М ╨▓╨░╤И ╨╜╨╕╨║: @${c.username}"; query = ""; check = null }
+                            .onSuccess { ok = true; info = "Теперь ваш ник: @${c.username}"; query = ""; check = null }
                             .onFailure { error = it.userMessage() }
                         busy = false
                     }
-                }) { Text(if (busy) "╨Я╨╛╨║╤Г╨┐╨║╨░..." else "╨Ъ╤Г╨┐╨╕╤В╤М ╨╖╨░ ${c.price}") }
+                }) { Text(if (busy) "Покупка..." else "Купить за ${c.price}") }
             },
-            dismissButton = { TextButton(onClick = { buyTarget = null }, enabled = !busy) { Text(if (ok) "╨У╨╛╤В╨╛╨▓╨╛" else "╨Ю╤В╨╝╨╡╨╜╨░") } },
-            title = { Text(if (ok) "╨Э╨╕╨║ ╨║╤Г╨┐╨╗╨╡╨╜" else "╨Ъ╤Г╨┐╨╕╤В╤М @${c.username}") },
+            dismissButton = { TextButton(onClick = { buyTarget = null }, enabled = !busy) { Text(if (ok) "Готово" else "Отмена") } },
+            title = { Text(if (ok) "Ник куплен" else "Купить @${c.username}") },
             text = {
                 Column {
-                    Text(if (ok) "╨о╨╖╨╡╤А╨╜╨╡╨╣╨╝ @${c.username} ╨┤╨╛╨▒╨░╨▓╨╗╨╡╨╜ ╨▓ ╨▓╨░╤И ╨┐╤А╨╛╤Д╨╕╨╗╤М." else "╨Э╨╕╨║ @${c.username} ╨▒╤Г╨┤╨╡╤В ╨┤╨╛╨▒╨░╨▓╨╗╨╡╨╜ ╨║ ╨▓╨░╤И╨╡╨╝╤Г ╨┐╤А╨╛╤Д╨╕╨╗╤О. ╨Х╨│╨╛ ╨╝╨╛╨╢╨╜╨╛ ╨▒╤Г╨┤╨╡╤В ╤Б╨┤╨╡╨╗╨░╤В╤М ╨╛╤Б╨╜╨╛╨▓╨╜╤Л╨╝ ╨┐╨╛╨╖╨╢╨╡.")
+                    Text(if (ok) "Юзернейм @${c.username} добавлен в ваш профиль." else "Ник @${c.username} будет добавлен к вашему профилю. Его можно будет сделать основным позже.")
                     error?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 8.dp)) }
                 }
             }
@@ -428,17 +428,17 @@ private fun UsernamesContent(contentPadding: Modifier = Modifier, showHeader: Bo
                     busy = true; error = null
                     scope.launch {
                         runCatching { repo.buyUsernameFromMarket(item.username, item.price) }
-                            .onSuccess { ok = true; info = "╨Т╤Л ╨║╤Г╨┐╨╕╨╗╨╕ @${item.username}"; refreshMarket() }
+                            .onSuccess { ok = true; info = "Вы купили @${item.username}"; refreshMarket() }
                             .onFailure { error = it.userMessage() }
                         busy = false
                     }
-                }) { Text(if (busy) "╨Я╨╛╨║╤Г╨┐╨║╨░..." else "╨Ъ╤Г╨┐╨╕╤В╤М ╨╖╨░ ${item.price}") }
+                }) { Text(if (busy) "Покупка..." else "Купить за ${item.price}") }
             },
-            dismissButton = { TextButton(onClick = { buyMarket = null }, enabled = !busy) { Text(if (ok) "╨У╨╛╤В╨╛╨▓╨╛" else "╨Ю╤В╨╝╨╡╨╜╨░") } },
-            title = { Text(if (ok) "╨Э╨╕╨║ ╨║╤Г╨┐╨╗╨╡╨╜" else "╨Ъ╤Г╨┐╨╕╤В╤М @${item.username}") },
+            dismissButton = { TextButton(onClick = { buyMarket = null }, enabled = !busy) { Text(if (ok) "Готово" else "Отмена") } },
+            title = { Text(if (ok) "Ник куплен" else "Купить @${item.username}") },
             text = {
                 Column {
-                    Text(if (ok) "╨о╨╖╨╡╤А╨╜╨╡╨╣╨╝ @${item.username} ╤В╨╡╨┐╨╡╤А╤М ╨▓╨░╤И." else "╨Т╤Л ╨┐╨╛╨║╤Г╨┐╨░╨╡╤В╨╡ @${item.username} ╤Г ${item.resolvedSellerDisplayName.ifBlank { item.resolvedSellerUsername }} ╨╖╨░ ${item.price} FLUX.")
+                    Text(if (ok) "Юзернейм @${item.username} теперь ваш." else "Вы покупаете @${item.username} у ${item.resolvedSellerDisplayName.ifBlank { item.resolvedSellerUsername }} за ${item.price} FLUX.")
                     error?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 8.dp)) }
                 }
             }
@@ -454,23 +454,23 @@ private fun UsernamesContent(contentPadding: Modifier = Modifier, showHeader: Bo
             confirmButton = {
                 Button(enabled = !busy, onClick = {
                     val p = priceText.toLongOrNull() ?: 0L
-                    if (p <= 0) { error = "╨г╨║╨░╨╢╨╕╤В╨╡ ╤Ж╨╡╨╜╤Г ╨▓ FLUX"; return@Button }
+                    if (p <= 0) { error = "Укажите цену в FLUX"; return@Button }
                     busy = true; error = null
                     scope.launch {
                         runCatching { repo.listUsernameForSale(name, p) }
-                            .onSuccess { sellTarget = null; info = "@$name ╨▓╤Л╤Б╤В╨░╨▓╨╗╨╡╨╜ ╨╜╨░ ╨┐╤А╨╛╨┤╨░╨╢╤Г ╨╖╨░ $p FLUX"; refreshMarket() }
+                            .onSuccess { sellTarget = null; info = "@$name выставлен на продажу за $p FLUX"; refreshMarket() }
                             .onFailure { error = it.userMessage() }
                         busy = false
                     }
-                }) { Text(if (busy) "╨б╨╛╤Е╤А╨░╨╜╤П╨╡╨╝..." else "╨Т╤Л╤Б╤В╨░╨▓╨╕╤В╤М") }
+                }) { Text(if (busy) "Сохраняем..." else "Выставить") }
             },
-            dismissButton = { TextButton(onClick = { sellTarget = null }, enabled = !busy) { Text("╨Ю╤В╨╝╨╡╨╜╨░") } },
-            title = { Text("╨Я╤А╨╛╨┤╨░╤В╤М @$name") },
+            dismissButton = { TextButton(onClick = { sellTarget = null }, enabled = !busy) { Text("Отмена") } },
+            title = { Text("Продать @$name") },
             text = {
                 Column {
-                    Text("╨Ф╤А╤Г╨│╨╕╨╡ ╨┐╨╛╨╗╤М╨╖╨╛╨▓╨░╤В╨╡╨╗╨╕ ╤Б╨╝╨╛╨│╤Г╤В ╨║╤Г╨┐╨╕╤В╤М ╤Н╤В╨╛╤В ╨╜╨╕╨║ ╨╖╨░ FLUX.")
+                    Text("Другие пользователи смогут купить этот ник за FLUX.")
                     Spacer(Modifier.height(8.dp))
-                    OutlinedTextField(value = priceText, onValueChange = { priceText = it.filter(Char::isDigit).take(9) }, label = { Text("╨ж╨╡╨╜╨░ ╨▓ FLUX") }, singleLine = true)
+                    OutlinedTextField(value = priceText, onValueChange = { priceText = it.filter(Char::isDigit).take(9) }, label = { Text("Цена в FLUX") }, singleLine = true)
                     error?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 8.dp)) }
                 }
             }
@@ -487,17 +487,17 @@ private fun UsernamesContent(contentPadding: Modifier = Modifier, showHeader: Bo
                     busy = true; error = null
                     scope.launch {
                         runCatching { repo.cancelUsernameListing(name) }
-                            .onSuccess { cancelTarget = null; info = "@$name ╤Б╨╜╤П╤В ╤Б ╨┐╤А╨╛╨┤╨░╨╢╨╕"; refreshMarket() }
+                            .onSuccess { cancelTarget = null; info = "@$name снят с продажи"; refreshMarket() }
                             .onFailure { error = it.userMessage() }
                         busy = false
                     }
-                }) { Text(if (busy) "╨б╨╜╨╕╨╝╨░╨╡╨╝..." else "╨б╨╜╤П╤В╤М ╤Б ╨┐╤А╨╛╨┤╨░╨╢╨╕") }
+                }) { Text(if (busy) "Снимаем..." else "Снять с продажи") }
             },
-            dismissButton = { TextButton(onClick = { cancelTarget = null }, enabled = !busy) { Text("╨Ю╤В╨╝╨╡╨╜╨░") } },
-            title = { Text("╨б╨╜╤П╤В╤М @$name ╤Б ╨┐╤А╨╛╨┤╨░╨╢╨╕") },
+            dismissButton = { TextButton(onClick = { cancelTarget = null }, enabled = !busy) { Text("Отмена") } },
+            title = { Text("Снять @$name с продажи") },
             text = {
                 Column {
-                    Text("╨Ю╨▒╤К╤П╨▓╨╗╨╡╨╜╨╕╨╡ ╨▒╤Г╨┤╨╡╤В ╤Г╨▒╤А╨░╨╜╨╛ ╤Б ╨╝╨░╤А╨║╨╡╤В╨░.")
+                    Text("Объявление будет убрано с маркета.")
                     error?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 8.dp)) }
                 }
             }
@@ -515,19 +515,19 @@ private fun UsernamesContent(contentPadding: Modifier = Modifier, showHeader: Bo
                     busy = true; error = null
                     scope.launch {
                         runCatching { repo.changeUsername(name, password) }
-                            .onSuccess { makeMainTarget = null; info = "╨Ю╤Б╨╜╨╛╨▓╨╜╨╛╨╣ ╨╜╨╕╨║ ╤В╨╡╨┐╨╡╤А╤М @$name" }
+                            .onSuccess { makeMainTarget = null; info = "Основной ник теперь @$name" }
                             .onFailure { error = it.userMessage() }
                         busy = false
                     }
-                }) { Text(if (busy) "╨б╨╝╨╡╨╜╨░..." else "╨б╨┤╨╡╨╗╨░╤В╤М ╨╛╤Б╨╜╨╛╨▓╨╜╤Л╨╝") }
+                }) { Text(if (busy) "Смена..." else "Сделать основным") }
             },
-            dismissButton = { TextButton(onClick = { makeMainTarget = null }, enabled = !busy) { Text("╨Ю╤В╨╝╨╡╨╜╨░") } },
-            title = { Text("╨б╨┤╨╡╨╗╨░╤В╤М @$name ╨╛╤Б╨╜╨╛╨▓╨╜╤Л╨╝") },
+            dismissButton = { TextButton(onClick = { makeMainTarget = null }, enabled = !busy) { Text("Отмена") } },
+            title = { Text("Сделать @$name основным") },
             text = {
                 Column {
-                    Text("╨Ф╨╗╤П ╤Б╨╝╨╡╨╜╤Л ╨╛╤Б╨╜╨╛╨▓╨╜╨╛╨│╨╛ ╨╜╨╕╨║╨░ ╨╜╤Г╨╢╨╡╨╜ ╤В╨╡╨║╤Г╤Й╨╕╨╣ ╨┐╨░╤А╨╛╨╗╤М.")
+                    Text("Для смены основного ника нужен текущий пароль.")
                     Spacer(Modifier.height(8.dp))
-                    OutlinedTextField(value = password, onValueChange = { password = it }, label = { Text("╨в╨╡╨║╤Г╤Й╨╕╨╣ ╨┐╨░╤А╨╛╨╗╤М") }, singleLine = true)
+                    OutlinedTextField(value = password, onValueChange = { password = it }, label = { Text("Текущий пароль") }, singleLine = true)
                     error?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 8.dp)) }
                 }
             }
@@ -544,17 +544,17 @@ private fun UsernamesContent(contentPadding: Modifier = Modifier, showHeader: Bo
                     busy = true; error = null
                     scope.launch {
                         runCatching { repo.releaseUsername(name) }
-                            .onSuccess { releaseTarget = null; info = "@$name ╨╛╤Б╨▓╨╛╨▒╨╛╨╢╨┤╤С╨╜" }
+                            .onSuccess { releaseTarget = null; info = "@$name освобождён" }
                             .onFailure { error = it.userMessage() }
                         busy = false
                     }
-                }) { Text(if (busy) "╨Ю╤Б╨▓╨╛╨▒╨╛╨╢╨┤╨░╨╡╨╝..." else "╨Ю╤Б╨▓╨╛╨▒╨╛╨┤╨╕╤В╤М") }
+                }) { Text(if (busy) "Освобождаем..." else "Освободить") }
             },
-            dismissButton = { TextButton(onClick = { releaseTarget = null }, enabled = !busy) { Text("╨Ю╤В╨╝╨╡╨╜╨░") } },
-            title = { Text("╨Ю╤Б╨▓╨╛╨▒╨╛╨┤╨╕╤В╤М @$name") },
+            dismissButton = { TextButton(onClick = { releaseTarget = null }, enabled = !busy) { Text("Отмена") } },
+            title = { Text("Освободить @$name") },
             text = {
                 Column {
-                    Text("╨о╨╖╨╡╤А╨╜╨╡╨╣╨╝ ╤Б╤В╨░╨╜╨╡╤В ╤Б╨▓╨╛╨▒╨╛╨┤╨╜╤Л╨╝. FLUX ╨╖╨░ ╨┐╨╛╨║╤Г╨┐╨║╤Г ╨╜╨╡ ╨▓╨╛╨╖╨▓╤А╨░╤Й╨░╨╡╤В╤Б╤П. ╨Х╤Б╨╗╨╕ ╨╜╨╕╨║ ╨▓╤Л╤Б╤В╨░╨▓╨╗╨╡╨╜ ╨╜╨░ ╨┐╤А╨╛╨┤╨░╨╢╤Г тАФ ╤Б╨╜╨░╤З╨░╨╗╨░ ╤Б╨╜╨╕╨╝╨╕╤В╨╡ ╨╡╨│╨╛ ╤Б ╨┐╤А╨╛╨┤╨░╨╢╨╕.")
+                    Text("Юзернейм станет свободным. FLUX за покупку не возвращается. Если ник выставлен на продажу — сначала снимите его с продажи.")
                     error?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 8.dp)) }
                 }
             }
@@ -590,12 +590,12 @@ private fun UsernameRow(
                 if (main) {
                     Spacer(Modifier.width(8.dp))
                     Box(Modifier.clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer).padding(horizontal = 8.dp, vertical = 3.dp)) {
-                        Text("╨╛╤Б╨╜╨╛╨▓╨╜╨╛╨╣", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                        Text("основной", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
                     }
                 } else if (onCancelSale != null) {
                     Spacer(Modifier.width(8.dp))
                     Box(Modifier.clip(CircleShape).background(Color(0xFFFFA726).copy(alpha = 0.18f)).padding(horizontal = 8.dp, vertical = 3.dp)) {
-                        Text("╨╜╨░ ╨┐╤А╨╛╨┤╨░╨╢╨╡", style = MaterialTheme.typography.labelSmall, color = Color(0xFFEF6C00))
+                        Text("на продаже", style = MaterialTheme.typography.labelSmall, color = Color(0xFFEF6C00))
                     }
                 }
             }
@@ -603,15 +603,15 @@ private fun UsernameRow(
         }
         if (!main) {
             Box {
-                IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, "╨Ф╨╡╨╣╤Б╤В╨▓╨╕╤П") }
+                IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, "Действия") }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                    DropdownMenuItem(text = { Text("╨б╨┤╨╡╨╗╨░╤В╤М ╨╛╤Б╨╜╨╛╨▓╨╜╤Л╨╝") }, onClick = { menu = false; onMakeMain() })
+                    DropdownMenuItem(text = { Text("Сделать основным") }, onClick = { menu = false; onMakeMain() })
                     if (onCancelSale != null) {
-                        DropdownMenuItem(text = { Text("╨б╨╜╤П╤В╤М ╤Б ╨┐╤А╨╛╨┤╨░╨╢╨╕") }, onClick = { menu = false; onCancelSale() })
+                        DropdownMenuItem(text = { Text("Снять с продажи") }, onClick = { menu = false; onCancelSale() })
                     } else {
-                        DropdownMenuItem(text = { Text("╨Я╤А╨╛╨┤╨░╤В╤М ╨╖╨░ FLUX") }, onClick = { menu = false; onSell() })
+                        DropdownMenuItem(text = { Text("Продать за FLUX") }, onClick = { menu = false; onSell() })
                     }
-                    DropdownMenuItem(text = { Text("╨Ю╤Б╨▓╨╛╨▒╨╛╨┤╨╕╤В╤М") }, onClick = { menu = false; onRelease() })
+                    DropdownMenuItem(text = { Text("Освободить") }, onClick = { menu = false; onRelease() })
                 }
             }
         }
@@ -632,8 +632,8 @@ private fun MarketRow(item: UsernameListing, onBuy: () -> Unit) {
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Text("@${item.username}", fontWeight = FontWeight.Bold)
-                val seller = item.resolvedSellerDisplayName.ifBlank { item.resolvedSellerUsername }.ifBlank { "╨Я╨╛╨╗╤М╨╖╨╛╨▓╨░╤В╨╡╨╗╤М" }
-                Text("╨Я╤А╨╛╨┤╨░╨▓╨╡╤Ж: $seller", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                val seller = item.resolvedSellerDisplayName.ifBlank { item.resolvedSellerUsername }.ifBlank { "Пользователь" }
+                Text("Продавец: $seller", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
             }
             Spacer(Modifier.width(8.dp))
             Column(horizontalAlignment = Alignment.End) {
@@ -641,7 +641,7 @@ private fun MarketRow(item: UsernameListing, onBuy: () -> Unit) {
                     FluxAmount(item.price, iconSize = 14.dp)
                 }
                 Spacer(Modifier.height(8.dp))
-                Button(onClick = onBuy, shape = RoundedCornerShape(12.dp)) { Text("╨Ъ╤Г╨┐╨╕╤В╤М") }
+                Button(onClick = onBuy, shape = RoundedCornerShape(12.dp)) { Text("Купить") }
             }
         }
     }

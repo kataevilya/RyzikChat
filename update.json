@@ -1,7 +1,7 @@
 {
-  "versionCode": 101,
-  "versionName": "0.8.88",
-  "notes": "Версия 0.8.88: возвращён старый дизайн, новые функции сохранены",
+  "versionCode": 102,
+  "versionName": "0.8.89",
+  "notes": "Версия 0.8.89: фикс кодировки после возврата старого дизайна",
   "serverUrl": "https://ryzik3489-ryzikchat.hf.space",
   "desktop": {
     "exe": "https://github.com/kataevilya/RyzikChat/releases/download/ryzikchat-latest/RyzikChat-Setup.exe",
