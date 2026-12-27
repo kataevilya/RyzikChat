@@ -113,7 +113,7 @@ jobs:
               notes = (os.environ.get('NOTES') or '').strip()
           json.dump({
               'versionCode': code, 'versionName': name, 'notes': notes[:2000],
-              'apk': 'https://github.com/' + os.environ['REPO'] + '/releases/download/ryzikchat-latest/RyzikChat.apk',
+              'apk': 'https://github.com/' + os.environ['REPO'] + '/releases/download/ryzikchat-test/RyzikChat.apk',
           }, open('update.json', 'w', encoding='utf-8'), ensure_ascii=False)
           PY
           cat update.json
@@ -168,7 +168,7 @@ jobs:
         if: github.ref == 'refs/heads/ryzikchat' || github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ryzikchat-latest
+          tag_name: ryzikchat-test
           name: ${{ steps.release_meta.outputs.name }}
           body_path: android/release_body.md
           prerelease: true

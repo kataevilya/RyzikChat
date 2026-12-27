@@ -149,7 +149,7 @@ jobs:
           REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          if ! gh release view ryzikchat-latest --repo "$REPO" >/dev/null 2>&1; then
-            gh release create ryzikchat-latest --repo "$REPO" --prerelease --title "RyzikChat (свежая сборка)" --notes "Свежая сборка RyzikChat."
+          if ! gh release view ryzikchat-test --repo "$REPO" >/dev/null 2>&1; then
+            gh release create ryzikchat-test --repo "$REPO" --prerelease --title "RyzikChat (свежая сборка)" --notes "Свежая сборка RyzikChat."
           fi
-          gh release upload ryzikchat-latest release/* --repo "$REPO" --clobber
+          gh release upload ryzikchat-test release/* --repo "$REPO" --clobber
