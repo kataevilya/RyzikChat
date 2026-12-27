@@ -177,6 +177,7 @@ class ApiClient(
     suspend fun login(username: String, password: String, device: String) =
         call("POST", "/api/auth/login", buildJsonObject {
             put("login", username)
+            put("username", username) // compat со старым сервером
             put("password", password)
             put("device", device)
         }, LoginResponse.serializer())
