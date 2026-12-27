@@ -28,6 +28,7 @@ data class AppSettings(
     val seedColor: Int = 0,
     val amoled: Boolean = false,
     val liquidGlass: Boolean = false,
+    val localServer: Boolean = false,
     val textSize: Float = 16f,
     val bubbleRadius: Float = 18f,
     val wallpaper: Int = 0,
@@ -101,6 +102,7 @@ class Prefs(private val context: Context) {
         val seed = intPreferencesKey("seed_color")
         val amoled = booleanPreferencesKey("amoled")
         val liquidGlass = booleanPreferencesKey("liquid_glass")
+        val localServer = booleanPreferencesKey("local_server")
         val textSize = floatPreferencesKey("text_size")
         val radius = floatPreferencesKey("bubble_radius")
         val wallpaper = intPreferencesKey("wallpaper")
@@ -154,6 +156,7 @@ class Prefs(private val context: Context) {
             seedColor = p[K.seed] ?: d.seedColor,
             amoled = p[K.amoled] ?: d.amoled,
             liquidGlass = p[K.liquidGlass] ?: d.liquidGlass,
+            localServer = p[K.localServer] ?: d.localServer,
             textSize = p[K.textSize] ?: d.textSize,
             bubbleRadius = p[K.radius] ?: d.bubbleRadius,
             wallpaper = p[K.wallpaper] ?: d.wallpaper,
@@ -197,6 +200,7 @@ class Prefs(private val context: Context) {
             p[K.seed] = s.seedColor
             p[K.amoled] = s.amoled
             p[K.liquidGlass] = s.liquidGlass
+            p[K.localServer] = s.localServer
             p[K.textSize] = s.textSize
             p[K.radius] = s.bubbleRadius
             p[K.wallpaper] = s.wallpaper

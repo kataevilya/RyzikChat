@@ -1158,9 +1158,23 @@ private fun DataSettings(s: AppSettings, update: ((AppSettings) -> AppSettings) 
 @Composable
 private fun ServerSettings() {
     val repo = RyzikApp.instance.repo
+    val prefs = RyzikApp.instance.prefs
+    val settings by prefs.settings.collectAsState(initial = app.ryzik.chat.data.AppSettings())
     val scope = rememberCoroutineScope()
     var status by remember { mutableStateOf<String?>(null) }
     Column(Modifier.padding(16.dp)) {
+        Header("Локальный сервер (тест)")
+        SwitchRow(
+            "Локальный сервер",
+            "Встроенный сервер на 127.0.0.1:8080. Вход/регистрация/чаты локально, без внешнего сервера.",
+            settings.localServer,
+        ) { v -> scope.launch { prefs.update { it.copy(localServer = v) } } }
+        if (settings.localServer) {
+            Text("Режим: локальный (http://127.0.0.1:8080)", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+        } else {
+            Text("Режим: удалённый сервер", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Spacer(Modifier.height(12.dp))
         Text(
             "Все работают на основном сервере RyzikChat. Адрес встроен в приложение и не меняется.",
             style = MaterialTheme.typography.bodyMedium,

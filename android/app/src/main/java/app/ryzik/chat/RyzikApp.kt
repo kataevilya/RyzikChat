@@ -85,6 +85,17 @@ class RyzikApp : Application() {
 
         // Эмодзи в стиле iOS (выключение вступает в силу после перезапуска).
         scope.launch {
+            prefs.settings.map { it.localServer }.distinctUntilChanged().collect { enabled ->
+                if (enabled) {
+                    val p = app.ryzik.chat.data.LocalServer.start(this@RyzikApp, 8080)
+                    repo.api.baseUrl = "http://127.0.0.1:$p"
+                } else {
+                    app.ryzik.chat.data.LocalServer.stop()
+                    repo.api.baseUrl = prefs.session.first().serverUrl
+                }
+            }
+        }
+        scope.launch {
             prefs.settings.map { it.iosEmoji }.distinctUntilChanged().filter { it }.collect { IosEmoji.install(this@RyzikApp) }
         }
 

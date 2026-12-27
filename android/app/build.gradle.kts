@@ -13,8 +13,8 @@ android {
         applicationId = "app.ryzik.chat"
         minSdk = 26
         targetSdk = 35
-        versionCode = 103
-        versionName = "0.8.90"
+        versionCode = 104
+        versionName = "0.8.91"
         // Адрес сервера по умолчанию: 10.0.2.2 — это компьютер, на котором запущен эмулятор.
         buildConfigField("String", "DEFAULT_SERVER", "\"https://ryzik3489-ryzikchat.hf.space\"")
     }
@@ -95,6 +95,14 @@ dependencies {
     // Эмодзи в стиле iOS: свой шрифт через EmojiCompat
     implementation("androidx.emoji2:emoji2:1.4.0")
     implementation("com.google.flatbuffers:flatbuffers-java:24.3.25")
+
+    // Local embedded server (t5)
+    implementation("io.ktor:ktor-server-core-jvm:3.1.3")
+    implementation("io.ktor:ktor-server-cio-jvm:3.1.3")
+    implementation("io.ktor:ktor-server-content-negotiation-jvm:3.1.3")
+    implementation("io.ktor:ktor-serialization-kotlinx-json-jvm:3.1.3")
+    implementation("io.ktor:ktor-server-websockets-jvm:3.1.3")
+    implementation("io.ktor:ktor-server-status-pages-jvm:3.1.3")
     debugImplementation(libs.compose.ui.tooling)
     testImplementation("junit:junit:4.13.2")
 }
