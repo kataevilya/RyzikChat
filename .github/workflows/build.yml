@@ -165,7 +165,7 @@ jobs:
               f.write(f"version={version}\n")
           PY
       - name: Свежая сборка ветки ryzikchat
-        if: github.ref == 'refs/heads/ryzikchat' || github.ref == 'refs/heads/main'
+        if: false # disabled: test builds, no public release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ryzikchat-test
