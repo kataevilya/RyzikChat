@@ -15,6 +15,7 @@ import androidx.compose.material.icons.rounded.SwitchAccount
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.BatteryChargingFull
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PersonAdd
 import app.ryzik.chat.ui.theme.PREMIUM_SEEDS_FROM
 import androidx.compose.material.icons.rounded.Lock
@@ -131,16 +132,17 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 enum class SettingsSection(val title: String, val subtitle: String, val icon: ImageVector, val color: Color) {
-    Appearance("Оформление", "Тема, цвета, обои, размер текста", Icons.Rounded.Palette, SettingsColors.Purple),
-    Chats("Чаты", "Отправка, свайпы, реакции, эмодзи", Icons.AutoMirrored.Rounded.Chat, SettingsColors.Blue),
-    Notifications("Уведомления", "Сообщения, звонки, работа в фоне", Icons.Rounded.Notifications, SettingsColors.Red),
-    Privacy("Конфиденциальность", "Шифрование, сеансы, пароль", Icons.Rounded.Security, SettingsColors.Green),
-    Data("Данные и память", "Автозагрузка, кэш", Icons.Rounded.Storage, SettingsColors.Teal),
-    Server("Сервер", "Основной сервер RyzikChat", Icons.Rounded.Dns, SettingsColors.Orange),
-    Ai("AI-помощник", "Ключ, модель, стиль и сокращение текста", Icons.Rounded.AutoAwesome, SettingsColors.Pink),
-    Api("Открытый API", "Для своих приложений и других устройств", Icons.Rounded.Code, SettingsColors.Slate),
-    Updates("Обновления", "Новые версии приходят прямо в приложение", Icons.Rounded.SystemUpdate, SettingsColors.Cyan),
-    About("О приложении", "Версия, правила", Icons.Rounded.Info, SettingsColors.Gray),
+    Profile("Профиль", "Имя, ник, фото, о себе, аккаунты", Icons.Rounded.Person, SettingsColors.Purple),
+    Appearance("Оформление", "Тема, цвета, обои, шрифт", Icons.Rounded.Palette, SettingsColors.Indigo),
+    Chats("Чаты", "Фон чата, анимации, компактность", Icons.AutoMirrored.Rounded.Chat, SettingsColors.Blue),
+    Notifications("Уведомления", "Сообщения, звуки, вибрация", Icons.Rounded.Notifications, SettingsColors.Red),
+    Privacy("Конфиденциальность", "Последний заход, блокировки, пароль", Icons.Rounded.Security, SettingsColors.Green),
+    Data("Данные и память", "Кэш, медиа", Icons.Rounded.Storage, SettingsColors.Teal),
+    Server("Сервер", "Адрес сервера RyzikChat", Icons.Rounded.Dns, SettingsColors.Orange),
+    Ai("AI-помощник", "Модель, ключ, стиль и помощь в чате", Icons.Rounded.AutoAwesome, SettingsColors.Pink),
+    Api("Открытый API", "Для ботов: ключи и документация", Icons.Rounded.Code, SettingsColors.Slate),
+    Updates("Обновления", "Новая версия прямо в приложении", Icons.Rounded.SystemUpdate, SettingsColors.Cyan),
+    About("О приложении", "Версия, ссылки", Icons.Rounded.Info, SettingsColors.Gray),
 }
 
 /** Пункт главного экрана настроек: для сетки, списка и поиска. */
@@ -561,6 +563,7 @@ fun SettingsSectionScreen(section: SettingsSection, onBack: () -> Unit, onOpenTe
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())) {
             when (section) {
+                SettingsSection.Profile -> {}
                 SettingsSection.Appearance -> AppearanceSettings(settings, ::update, onOpenPremium)
                 SettingsSection.Chats -> ChatSettings(settings, ::update)
                 SettingsSection.Notifications -> NotificationSettings(settings, ::update)
@@ -1175,16 +1178,13 @@ private fun ServerSettings() {
             Text("Режим: удалённый сервер", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Spacer(Modifier.height(12.dp))
-        Text(
-            "Все работают на основном сервере RyzikChat. Адрес встроен в приложение и не меняется.",
-            style = MaterialTheme.typography.bodyMedium,
-        )
-        Spacer(Modifier.height(12.dp))
+        Text("Удалённый сервер:", style = MaterialTheme.typography.titleSmall)
+        Spacer(Modifier.height(4.dp))
         Text(app.ryzik.chat.BuildConfig.DEFAULT_SERVER, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(8.dp))
         TextButton(onClick = {
             scope.launch { status = if (repo.checkServer()) "Сервер отвечает" else "Сервер не отвечает" }
-        }) { Text("Проверить связь") }
+        }) { Text("Проверить сервер") }
         status?.let { Text(it) }
     }
 }
