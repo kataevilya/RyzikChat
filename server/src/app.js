@@ -2118,7 +2118,7 @@ export function createApp({ db, dataDir, hub, adminUsernames = [], updateSource 
     tx(db, () => {
       if (usernameTaken(username)) throw new HttpError(409, 'username_taken', 'Этот юзернейм уже занят');
       if (extraUsernamesOf.all(req.userId).length >= MAX_EXTRA_USERNAMES) {
-        throw new HttpError(400, 'too_many_usernames', `Можно купить не больше ${MAX_EXTRA_USERNAMES} юзернеймов`);
+        throw new HttpError(400, 'too_many_usernames', `Можно иметь не больше ${MAX_EXTRA_USERNAMES} никнеймов`);
       }
       const price = usernamePrice(username);
       moveFlux(req.userId, -price, 'username', `Юзернейм @${username}`);

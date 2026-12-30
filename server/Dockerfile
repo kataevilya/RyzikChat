@@ -7,4 +7,4 @@ COPY openapi.json ./
 ENV PORT=8080 DATA_DIR=/data
 VOLUME /data
 EXPOSE 8080
-CMD ["node", "src/index.js"]
+CMD ["npm", "start"]
