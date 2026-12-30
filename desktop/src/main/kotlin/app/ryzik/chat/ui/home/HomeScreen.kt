@@ -52,6 +52,7 @@ import androidx.compose.material.icons.outlined.Chat
 import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.Contacts
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Storefront
 import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.Contacts
 import androidx.compose.material.icons.outlined.Settings
@@ -81,6 +82,7 @@ enum class HomeTab(val title: String, val icon: ImageVector, val iconOff: ImageV
     Contacts("Контакты", Icons.Rounded.Contacts, Icons.Outlined.Contacts),
     Profile("Профиль", Icons.Rounded.AccountCircle, Icons.Outlined.AccountCircle),
     Settings("Настройки", Icons.Rounded.Settings, Icons.Outlined.Settings),
+    RyzikSell("RyzikSell", Icons.Rounded.Storefront, Icons.Rounded.Storefront),
 }
 
 /** Главный экран: вкладки и плавающая нижняя панель. */

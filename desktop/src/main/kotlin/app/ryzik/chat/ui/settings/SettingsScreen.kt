@@ -19,6 +19,7 @@ import androidx.compose.material.icons.rounded.PersonAdd
 import app.ryzik.chat.ui.theme.PREMIUM_SEEDS_FROM
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.Storefront
 import androidx.compose.material.icons.rounded.Code
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -152,6 +153,7 @@ fun SettingsScreen(
     onOpenProfileLook: () -> Unit = {},
     onOpenProfile: () -> Unit = {},
     onOpenFlux: () -> Unit = {},
+    onOpenRyzikSell: () -> Unit = {},
 ) {
     val repo = RyzikApp.instance.repo
     val auth by repo.auth.collectAsState()
@@ -195,6 +197,7 @@ fun SettingsScreen(
     }
     val premiumEntry = SettingsEntry("premium", Icons.Rounded.Star, SettingsColors.Purple, "RyzikChat Премиум", if (me.isPremium) "Активен" else "Звезда у имени, файлы до 2 ГБ и не только", onOpenPremium)
     val fluxEntry = SettingsEntry("flux", Icons.Rounded.Bolt, SettingsColors.Orange, "FLUX", "Баланс: ${app.ryzik.chat.ui.flux.formatFlux(me.flux)}. Подарки и Премиум", onOpenFlux)
+    val sellEntry = SettingsEntry("ryziks", Icons.Rounded.Storefront, SettingsColors.Teal, "RyzikSell", "Покупка и продажа ников за FLUX", onOpenRyzikSell)
     val found = if (query.isBlank()) emptyList() else (tiles + premiumEntry + fluxEntry + rows).filter {
         it.title.contains(query.trim(), ignoreCase = true) || it.subtitle.contains(query.trim(), ignoreCase = true)
     }
@@ -342,6 +345,11 @@ fun SettingsScreen(
                 SettingsCard(fluxEntry.icon, fluxEntry.color, "FLUX", "Подарки, NFT и Премиум за FLUX", onOpenFlux) {
                     app.ryzik.chat.ui.flux.FluxAmount(me.flux)
                     Spacer(Modifier.width(4.dp))
+                    Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            item(key = "ryziks") {
+                SettingsCard(sellEntry.icon, sellEntry.color, "RyzikSell", "Покупка и продажа ников за FLUX", onOpenRyzikSell) {
                     Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }

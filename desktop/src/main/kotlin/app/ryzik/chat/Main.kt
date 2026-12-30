@@ -82,6 +82,7 @@ import app.ryzik.chat.ui.chats.ChatListScreen
 import app.ryzik.chat.ui.contacts.ContactsScreen
 import app.ryzik.chat.ui.flux.ConfettiOverlay
 import app.ryzik.chat.ui.flux.FluxScreen
+import app.ryzik.chat.ui.flux.RyzikSellScreen
 import app.ryzik.chat.ui.feed.FeedScreen
 import app.ryzik.chat.ui.home.HomeScreen
 import app.ryzik.chat.ui.home.HomeTab
@@ -276,12 +277,14 @@ private fun MainNav() {
                         onOpenSaved = { repo.savedChat()?.let { openChat(it.id) } },
                         onOpenProfile = { tab = HomeTab.Profile },
                         onOpenFlux = { openSide("flux") },
+                        onOpenRyzikSell = { tab = HomeTab.RyzikSell },
                     )
                     HomeTab.Feed -> FeedScreen(
                         onBack = { tab = HomeTab.Chats },
                         onOpenProfile = { openSide("profile/$it") },
                         onOpenComments = { nav.go("comments/$it") },
                     )
+                    HomeTab.RyzikSell -> RyzikSellScreen()
                 }
             }
         }

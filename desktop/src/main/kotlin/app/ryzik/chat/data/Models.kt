@@ -70,6 +70,24 @@ data class User(
 @Serializable
 data class UsernameOffer(val username: String = "", val available: Boolean = false, val price: Long = 0, val reason: String = "")
 
+/** Объявление доп. юзернейма на пользовательском маркете. */
+@Serializable
+data class UsernameListing(
+    val username: String = "",
+    val price: Long = 0,
+    val listedAt: Long = 0,
+    val sellerId: String = "",
+    val sellerUsername: String = "",
+    val sellerDisplayName: String = "",
+    val sellerAvatarFileId: String? = null,
+    val seller: User? = null,
+) {
+    val resolvedSellerId: String get() = seller?.id?.takeIf { it.isNotBlank() } ?: sellerId
+    val resolvedSellerUsername: String get() = seller?.username?.takeIf { it.isNotBlank() } ?: sellerUsername
+    val resolvedSellerDisplayName: String get() = seller?.displayName?.takeIf { it.isNotBlank() } ?: sellerDisplayName
+    val resolvedSellerAvatarFileId: String? get() = seller?.avatarFileId ?: sellerAvatarFileId
+}
+
 /** Цены дополнительных юзернеймов: 3, 4, 5, 6–7 и от 8 символов; max — сколько можно купить. */
 @Serializable
 data class UsernamePrices(val prices: List<Long> = listOf(10_000, 5_000, 2_500, 1_000, 500), val max: Int = 10, val owned: Int = 0)
