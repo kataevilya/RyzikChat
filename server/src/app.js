@@ -2180,7 +2180,7 @@ export function createApp({ db, dataDir, hub, adminUsernames = [], updateSource 
     db.prepare('UPDATE user_usernames SET sale_price = ?, listed_at = ? WHERE username = ? AND user_id = ?')
       .run(price, now(), name, req.userId);
     hub.broadcastUser(req.userId, { type: 'user.updated', user: getUser(req.userId) });
-    res.json({ ok: true, username: name, price, listedAt: now() });
+    res.json(meView(req.userId));
   });
 
   // ????? ???? ???. ???????? ? ???????.
@@ -2192,7 +2192,7 @@ export function createApp({ db, dataDir, hub, adminUsernames = [], updateSource 
     db.prepare('UPDATE user_usernames SET sale_price = NULL, listed_at = NULL WHERE username = ? AND user_id = ?')
       .run(name, req.userId);
     hub.broadcastUser(req.userId, { type: 'user.updated', user: getUser(req.userId) });
-    res.json({ ok: true, username: name });
+    res.json(meView(req.userId));
   });
 
   // ?????? ???????? ? ????????????.
@@ -2241,7 +2241,7 @@ export function createApp({ db, dataDir, hub, adminUsernames = [], updateSource 
     try { postInfo(seller.id, `Ваш никнейм @${name} купили за ${listing.sale_price} FLUX`); } catch { /* best effort */ }
     hub.broadcastUser(req.userId, { type: 'user.updated', user: getUser(req.userId) });
     hub.broadcastUser(seller.id, { type: 'user.updated', user: getUser(seller.id) });
-    res.json({ ok: true, username: name, price: listing.sale_price, sellerId: seller.id });  });
+    res.json(meView(req.userId));  });
 
   function giftItemView(it) {
     return {

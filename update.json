@@ -1,7 +1,7 @@
 {
-  "versionCode": 107,
-  "versionName": "0.8.94",
-  "notes": "Версия 0.8.94: пересборка (подпись CI)",
+  "versionCode": 108,
+  "versionName": "0.8.95",
+  "notes": "Версия 0.8.95: фикс продажи/покупки ников (ответ сервера)",
   "serverUrl": "https://ryzik3489-ryzikchat.hf.space",
   "desktop": {
     "exe": "https://github.com/kataevilya/RyzikChat/releases/download/ryzikchat-latest/RyzikChat-Setup.exe",
