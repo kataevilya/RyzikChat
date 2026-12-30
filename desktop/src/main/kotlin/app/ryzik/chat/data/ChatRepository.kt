@@ -287,8 +287,10 @@ class ChatRepository(val prefs: Prefs) {
 
     /** Вход. Возвращает null, если вход завершён, или ответ с need2fa, если нужен второй пароль. */
     suspend fun login(username: String, password: String): LoginResponse? = withContext(Dispatchers.Default) {
-        val keys = E2E.derivePasswordKeys(username, password)
-        val res = api.login(username, keys.authKey, deviceName())
+        val ident = username.trim()
+        val realUsername = if (ident.contains("@")) api.lookup(ident) ?: ident else ident
+        val keys = E2E.derivePasswordKeys(realUsername, password)
+        val res = api.login(ident, keys.authKey, deviceName())
         if (res.need2fa && res.challengeId != null) {
             pendingLogin = res.challengeId to keys.vaultKey
             return@withContext res

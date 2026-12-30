@@ -1,7 +1,7 @@
 {
-  "versionCode": 109,
-  "versionName": "0.8.96",
-  "notes": "Версия 0.8.96: вкладка RyzikSell на десктопе",
+  "versionCode": 110,
+  "versionName": "0.8.97",
+  "notes": "Версия 0.8.97: фикс входа по почте на десктопе",
   "serverUrl": "https://ryzik3489-ryzikchat.hf.space",
   "desktop": {
     "exe": "https://github.com/kataevilya/RyzikChat/releases/download/ryzikchat-latest/RyzikChat-Setup.exe",
