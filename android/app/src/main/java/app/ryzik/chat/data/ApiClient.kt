@@ -174,6 +174,11 @@ class ApiClient(
             if (!email.isNullOrBlank()) put("email", email.trim())
         }, AuthResponse.serializer())
 
+    suspend fun lookup(login: String): String? = runCatching {
+        val obj = call<kotlinx.serialization.json.JsonObject>("POST", "/api/auth/lookup", buildJsonObject { put("login", login) }, kotlinx.serialization.json.JsonObject.serializer())
+        (obj["username"] as? kotlinx.serialization.json.JsonPrimitive)?.content
+    }.getOrNull()
+
     suspend fun login(username: String, password: String, device: String) =
         call("POST", "/api/auth/login", buildJsonObject {
             put("login", username)

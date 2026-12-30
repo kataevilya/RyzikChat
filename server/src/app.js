@@ -766,6 +766,16 @@ export function createApp({ db, dataDir, hub, adminUsernames = [], updateSource 
     res.status(201).json({ token: result.token, user: getUser(result.id, result.id), encryptedPrivateKey });
   });
 
+  app.post('/api/auth/lookup', (req, res) => {
+    const ident = String(req.body?.login ?? req.body?.username ?? '').trim();
+    if (!ident) throw new HttpError(400, 'bad_request', 'Введите логин или почту');
+    const row = ident.includes('@')
+      ? db.prepare('SELECT username FROM users WHERE lower(email) = lower(?)').get(ident.toLowerCase())
+      : db.prepare('SELECT username FROM users WHERE username = ?').get(ident);
+    if (!row) throw new HttpError(404, 'not_found', 'Аккаунт не найден');
+    res.json({ username: row.username });
+  });
+
   app.post('/api/auth/login', (req, res) => {
     const { username, login, password, device } = req.body ?? {};
     const ident = String(login ?? username ?? '').trim();
