@@ -220,7 +220,13 @@ fun ChatScreen(
     var streakInfo by remember { mutableStateOf(false) }
     if (streakInfo && chat != null) StreakInfoDialog(chat, myId) { streakInfo = false }
 
-    var input by remember { mutableStateOf("") }
+    // Черновик сообщения: сохраняется при выходе из чата и возвращается при входе.
+    val drafts = remember { context.getSharedPreferences("drafts", Context.MODE_PRIVATE) }
+    var input by remember { mutableStateOf(drafts.getString(chatId, "") ?: "") }
+    LaunchedEffect(chatId, input) {
+        if (input.isEmpty()) drafts.edit().remove(chatId).apply()
+        else drafts.edit().putString(chatId, input).apply()
+    }
     var replyTo by remember { mutableStateOf<UiMessage?>(null) }
     var showAi by remember { mutableStateOf(false) }
     var showWallpaperPicker by remember { mutableStateOf(false) }

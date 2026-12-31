@@ -1,7 +1,7 @@
 {
-  "versionCode": 111,
-  "versionName": "0.8.98",
-  "notes": "RyzikChat 0.8.98: компактные настройки в стиле Telegram",
+  "versionCode": 112,
+  "versionName": "0.8.99",
+  "notes": "RyzikChat 0.8.99: черновик сообщения сохраняется при выходе из чата",
   "serverUrl": "https://ryzik3489-ryzikchat.hf.space",
   "desktop": {
     "exe": "https://github.com/kataevilya/RyzikChat/releases/download/ryzikchat-latest/RyzikChat-Setup.exe",
