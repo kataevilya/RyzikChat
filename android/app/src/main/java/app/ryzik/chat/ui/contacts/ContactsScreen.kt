@@ -1,5 +1,10 @@
 package app.ryzik.chat.ui.contacts
 
+import android.content.Intent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.rounded.Group
 import androidx.compose.material.icons.rounded.SearchOff
 import androidx.compose.animation.AnimatedVisibility
@@ -42,6 +47,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -61,6 +67,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun ContactsScreen(onOpenChat: (String) -> Unit, onOpenProfile: (String) -> Unit) {
     val repo = RyzikApp.instance.repo
+    val context = LocalContext.current
     val contacts by repo.contacts.collectAsState()
     val users by repo.users.collectAsState()
     val scope = rememberCoroutineScope()
@@ -83,6 +90,11 @@ fun ContactsScreen(onOpenChat: (String) -> Unit, onOpenProfile: (String) -> Unit
     val q = query.trim()
     val mine = contacts.map { users[it.id] ?: it }.filter {
         q.isEmpty() || it.displayName.contains(q, ignoreCase = true) || it.username.contains(q, ignoreCase = true)
+    }.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.displayName })
+    // Группировка по первой букве для алфавитных заголовков.
+    val grouped = mine.groupBy {
+        val c = it.displayName.trim().firstOrNull()
+        if (c != null && c.isLetter()) c.uppercaseChar().toString() else "#"
     }
     val others = found.filter { f -> contacts.none { it.id == f.id } }
 
@@ -117,12 +129,15 @@ fun ContactsScreen(onOpenChat: (String) -> Unit, onOpenProfile: (String) -> Unit
                     }
                 }
                 if (mine.isNotEmpty()) item(key = "h_mine") { Header(if (q.isEmpty()) "Мои контакты · ${contacts.size}" else "В контактах") }
-                items(mine, key = { "c_" + it.id }) { u ->
-                    PersonRow(
-                        u, repo.avatarUrl(u.avatarFileId),
-                        trailing = null,
-                        modifier = Modifier.animateItem().combinedClickable(onClick = { open(u) }, onLongClick = { onOpenProfile(u.id) }),
-                    )
+                grouped.forEach { (letter, group) ->
+                    item(key = "h_$letter") { Header(letter) }
+                    items(group, key = { "c_" + it.id }) { u ->
+                        PersonRow(
+                            u, repo.avatarUrl(u.avatarFileId),
+                            trailing = null,
+                            modifier = Modifier.animateItem().combinedClickable(onClick = { open(u) }, onLongClick = { onOpenProfile(u.id) }),
+                        )
+                    }
                 }
                 if (others.isNotEmpty()) item(key = "h_found") { Header("Люди в RyzikChat") }
                 items(others, key = { "f_" + it.id }) { u ->
@@ -136,7 +151,39 @@ fun ContactsScreen(onOpenChat: (String) -> Unit, onOpenProfile: (String) -> Unit
                         modifier = Modifier.animateItem().combinedClickable(onClick = { onOpenProfile(u.id) }),
                     )
                 }
-                if (mine.isEmpty() && others.isEmpty()) item(key = "empty") {
+                item(key = "invite") {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
+                    .clip(RoundedCornerShape(28.dp))
+                    .background(MaterialTheme.colorScheme.primaryContainer)
+                    .clickable {
+                        val me = (repo.auth.value as? app.ryzik.chat.data.AuthState.LoggedIn)?.me
+                        val link = me?.username?.let { app.ryzik.chat.ui.channel.usernameLink(it) } ?: "ryzik://c/"
+                        val text = "Приглашаю тебя в RyzikChat! Открой $link и напиши мне"
+                        val send = Intent(Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(Intent.EXTRA_TEXT, text)
+                        }
+                        context.startActivity(Intent.createChooser(send, "Пригласить контакт"))
+                    }
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Rounded.PersonAdd, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                Spacer(Modifier.width(12.dp))
+                Column {
+                    Text("Пригласить контакт", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                    Text(
+                        "Отправить ссылку-приглашение в любом мессенджере",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+        if (mine.isEmpty() && others.isEmpty()) item(key = "empty") {
                     Column(Modifier.fillMaxWidth().padding(48.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         app.ryzik.chat.ui.components.EmptyIcon(if (q.isEmpty()) Icons.Rounded.Group else Icons.Rounded.SearchOff)
                         Spacer(Modifier.height(12.dp))

@@ -1,7 +1,7 @@
 {
-  "versionCode": 112,
-  "versionName": "0.8.99",
-  "notes": "RyzikChat 0.8.99: черновик сообщения сохраняется при выходе из чата",
+  "versionCode": 113,
+  "versionName": "0.9.01",
+  "notes": "RyzikChat 0.9.01: контакты по алфавиту и приглашение контакта",
   "serverUrl": "https://ryzik3489-ryzikchat.hf.space",
   "desktop": {
     "exe": "https://github.com/kataevilya/RyzikChat/releases/download/ryzikchat-latest/RyzikChat-Setup.exe",
