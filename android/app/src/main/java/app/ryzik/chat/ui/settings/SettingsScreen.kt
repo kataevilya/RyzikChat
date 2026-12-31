@@ -195,12 +195,12 @@ fun SettingsScreen(
         SettingsEntry("look", Icons.Rounded.AutoAwesome, SettingsColors.Pink, "Профиль", "Статус, цвет шапки, рамка", onOpenProfileLook),
     )
     val rows = buildList {
-        if (me.isAdmin) add(SettingsEntry("admin", Icons.Rounded.AdminPanelSettings, SettingsColors.Indigo, "Админ-панель", "Модерация, FLUX и NFT", onOpenAdmin))
         add(section(SettingsSection.Ai))
         add(section(SettingsSection.Data))
         add(section(SettingsSection.Updates))
         add(section(SettingsSection.Api))
         add(section(SettingsSection.About))
+        if (me.isAdmin) add(SettingsEntry("admin", Icons.Rounded.AdminPanelSettings, SettingsColors.Indigo, "Админ-панель", "Модерация, FLUX и NFT", onOpenAdmin))
     }
     val premiumEntry = SettingsEntry("premium", Icons.Rounded.Star, SettingsColors.Purple, "RyzikChat Премиум", if (me.isPremium) "Активен" else "Звезда у имени, файлы до 2 ГБ и не только", onOpenPremium)
     val fluxEntry = SettingsEntry("flux", Icons.Rounded.Bolt, SettingsColors.Orange, "FLUX", "Баланс: ${app.ryzik.chat.ui.flux.formatFlux(me.flux)}. Подарки и Премиум", onOpenFlux)
@@ -276,9 +276,9 @@ fun SettingsScreen(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).animateContentSize(),
                 ) {
                     Column {
-                        Row(Modifier.clickable { accountsOpen = !accountsOpen }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                            RoundIcon(Icons.Rounded.SwitchAccount, SettingsColors.Blue, 42.dp)
-                            Spacer(Modifier.width(14.dp))
+                        Row(Modifier.clickable { accountsOpen = !accountsOpen }.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            RoundIcon(Icons.Rounded.SwitchAccount, SettingsColors.Blue, 32.dp)
+                            Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
                                 Text("Аккаунты", style = MaterialTheme.typography.titleMedium)
                                 Text("${accounts.size} из ${app.ryzik.chat.data.MAX_ACCOUNTS} · переключение в одно касание", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -316,46 +316,34 @@ fun SettingsScreen(
                     }
                 }
             }
-            item(key = "email") {
-                val emailText = me.email?.takeIf { it.isNotBlank() }
-                SettingsCard(
-                    Icons.Rounded.AlternateEmail,
-                    SettingsColors.Cyan,
-                    "Почта",
-                    emailText ?: "Привяжите почту для входа и восстановления",
-                    { emailValue = me.email.orEmpty(); emailPass = ""; emailError = null; emailDialog = true },
-                )
-            }
-            item(key = "ryzikSell") {
-                Surface(
-                    shape = RoundedCornerShape(24.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainer,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-                ) {
-                    Row(Modifier.clickable(onClick = onOpenRyzikSell).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(42.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHigh), contentAlignment = Alignment.Center) {
-                            Image(
-                                painter = painterResource(R.drawable.ryzik_sell),
-                                contentDescription = "RyzikSell",
-                                modifier = Modifier.size(28.dp),
-                            )
-                        }
-                        Spacer(Modifier.width(14.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text("RyzikSell", style = MaterialTheme.typography.titleMedium)
-                            Text("Площадка продажи и покупки ников за FLUX", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
+            item(key = "group_ui") {
+                SettingsGroup {
+                    tiles.forEachIndexed { i, e ->
+                        SettingsRow(e.icon, e.color, e.title, e.subtitle, e.onClick, showDivider = i != tiles.lastIndex)
                     }
                 }
             }
-            item(key = "grid") {
-                Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    tiles.chunked(2).forEach { pair ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            pair.forEach { e -> SettingsTile(e.icon, e.color, e.title, e.subtitle, e.onClick, Modifier.weight(1f)) }
-                            if (pair.size == 1) Spacer(Modifier.weight(1f))
-                        }
-                    }
+            item(key = "group_account") {
+                val emailText = me.email?.takeIf { it.isNotBlank() }
+                SettingsGroup {
+                    SettingsRow(
+                        Icons.Rounded.AlternateEmail,
+                        SettingsColors.Cyan,
+                        "Почта",
+                        emailText ?: "Привяжите почту для входа и восстановления",
+                        { emailValue = me.email.orEmpty(); emailPass = ""; emailError = null; emailDialog = true },
+                        showDivider = true,
+                    )
+                    SettingsRow(
+                        title = "RyzikSell",
+                        subtitle = "Площадка продажи и покупки ников за FLUX",
+                        onClick = onOpenRyzikSell,
+                        icon = {
+                            Box(Modifier.size(32.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHigh), contentAlignment = Alignment.Center) {
+                                Image(painterResource(R.drawable.ryzik_sell), contentDescription = "RyzikSell", modifier = Modifier.size(20.dp))
+                            }
+                        },
+                    )
                 }
             }
             item(key = "premium") {
@@ -379,28 +367,33 @@ fun SettingsScreen(
                     }
                 }
             }
-            item(key = "flux") {
-                SettingsCard(fluxEntry.icon, fluxEntry.color, "FLUX", "Подарки, NFT и Премиум за FLUX", onOpenFlux) {
-                    app.ryzik.chat.ui.flux.FluxAmount(me.flux)
-                    Spacer(Modifier.width(4.dp))
-                    Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            item(key = "group_services") {
+                SettingsGroup {
+                    SettingsRow(
+                        fluxEntry.icon, fluxEntry.color, "FLUX", "Подарки, NFT и Премиум за FLUX", onOpenFlux,
+                        trailing = {
+                            app.ryzik.chat.ui.flux.FluxAmount(me.flux)
+                            Spacer(Modifier.width(4.dp))
+                            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                        },
+                        showDivider = rows.isNotEmpty(),
+                    )
+                    rows.forEachIndexed { i, e ->
+                        val trailing: (@Composable () -> Unit)? = if (e.key == SettingsSection.Updates.name) {
+                            { UpdateBadge() }
+                        } else null
+                        SettingsRow(e.icon, e.color, e.title, e.subtitle, e.onClick, trailing, showDivider = i != rows.lastIndex)
+                    }
                 }
-            }
-            items(rows.size, key = { "r_" + rows[it].key }) { i ->
-                val e = rows[i]
-                val trailing: (@Composable () -> Unit)? = if (e.key == SettingsSection.Updates.name) {
-                    { UpdateBadge() }
-                } else null
-                SettingsCard(e.icon, e.color, e.title, e.subtitle, e.onClick, trailing)
             }
             item(key = "logout") {
                 Surface(
-                    shape = RoundedCornerShape(24.dp),
+                    shape = RoundedCornerShape(16.dp),
                     color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f),
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                 ) {
-                    Row(Modifier.clickable { confirmLogout = true }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                        RoundIcon(Icons.AutoMirrored.Rounded.Logout, MaterialTheme.colorScheme.error, 42.dp)
+                    Row(Modifier.clickable { confirmLogout = true }.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        RoundIcon(Icons.AutoMirrored.Rounded.Logout, MaterialTheme.colorScheme.error, 32.dp)
                         Spacer(Modifier.width(14.dp))
                         Text("Выйти", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.error)
                     }
